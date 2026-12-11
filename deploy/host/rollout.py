@@ -291,7 +291,7 @@ install -m 0600 worker.env /etc/darkroom/env-releases/{digest}/worker.env
             + shlex.quote(
                 f"case $(systemctl show -p ActiveState --value {unit}) in active|activating) exit 0;; esac; "
                 f"systemctl reset-failed {unit} >/dev/null 2>&1 || true; "
-                f"systemd-run --collect --unit={unit} --property=Type=oneshot "
+                f"systemd-run --no-block --collect --unit={unit} --property=Type=oneshot "
                 f"/usr/bin/flock -w 1800 /run/lock/darkroom-install.lock /bin/bash /opt/darkroom/releases/{rev}/deploy/host/install.sh /etc/darkroom/env-releases/{digest} {mode}"
             ),
         )

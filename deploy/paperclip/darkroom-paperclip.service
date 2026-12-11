@@ -12,7 +12,7 @@ Environment=NODE_ENV=production
 Environment=HOME=/var/lib/darkroom-paperclip
 Environment=PAPERCLIP_HOME=/var/lib/darkroom-paperclip
 EnvironmentFile=/etc/darkroom/paperclip/paperclip.env
-ExecStart=/opt/darkroom-paperclip/node/bin/node /opt/darkroom-paperclip/release/node_modules/@paperclipai/server/dist/index.js
+ExecStart=/opt/darkroom-paperclip/node/bin/node --preserve-symlinks-main /opt/darkroom-paperclip/release/node_modules/@paperclipai/server/dist/index.js
 Restart=on-failure
 RestartSec=5
 KillMode=mixed
