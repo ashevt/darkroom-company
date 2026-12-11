@@ -1,0 +1,72 @@
+"""Run one untrusted frontend journey in a credential-free gVisor container."""
+import json
+import os
+import re
+import subprocess
+import sys
+import uuid
+
+from .exercise import Assets, browser_checks, recipe
+from .workers import WorkerError, editable_asset
+
+
+def isolated_checks(example, assets, image):
+    # Operator-configured image digest. Requests and project files never choose a runtime/image.
+    if not re.fullmatch(r"(?:[a-z0-9./:_-]+@)?sha256:[a-f0-9]{64}", image):
+        raise WorkerError("Pin the isolated browser image by its SHA-256 digest.")
+    files = {}
+    byte_count = 0
+    for name in sorted(assets.files):
+        if not editable_asset(name):
+            continue
+        status, _, text = assets.get("/" if name=="public/index.html" else name.removeprefix("public"))
+        if status != 200:
+            raise WorkerError("An asset for the agreed preview is unavailable: "+name)
+        byte_count += len(text.encode())
+        if byte_count > 512_000 or len(files) >= 48:
+            raise WorkerError("The product exceeds the isolated browser's asset bound.")
+        files[name] = text
+    payload=json.dumps({"example":example,"snapshot":{"revision":assets.revision,"files":files}}).encode()
+    name="darkroom-check-"+uuid.uuid4().hex
+    args=["docker","run","--rm","--pull=never","--name",name,"--runtime=runsc","--network=none",
+          "--read-only","--user=1000:1000","--cap-drop=ALL","--security-opt=no-new-privileges",
+          "--pids-limit=200","--memory=900m","--memory-swap=900m","--cpus=1.5","--shm-size=192m",
+          "--tmpfs","/tmp:rw,nosuid,nodev,size=128m","-i",image]
+    client_env={k:os.environ[k] for k in ("HOME","PATH","DOCKER_HOST","DOCKER_CONFIG","DOCKER_CONTEXT","XDG_RUNTIME_DIR")
+                if k in os.environ}
+    try:
+        result=subprocess.run(args,input=payload,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+                              env=client_env,timeout=75,check=False)
+    except subprocess.TimeoutExpired:
+        try:
+            subprocess.run(["docker","rm","-f",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                           env=client_env,timeout=10,check=False)
+        except (OSError,subprocess.TimeoutExpired):
+            pass
+        raise WorkerError("The isolated browser exceeded its time limit.") from None
+    except OSError:
+        raise WorkerError("The isolated browser runtime is unavailable.") from None
+    try:
+        if result.returncode!=0 or len(result.stdout)>12_000:
+            raise ValueError
+        observation=json.loads(result.stdout)
+        if (set(observation)!={"method","passed","expected","actual"} or
+                type(observation["passed"]) is not bool or observation["method"]!="isolated-browser"):
+            raise ValueError
+    except (ValueError,TypeError,KeyError):
+        raise WorkerError("The isolated browser did not return a valid user observation.") from None
+    return {**observation,"method":"gvisor-chromium"}
+
+
+def main():
+    data=sys.stdin.buffer.read(2_000_001)
+    if len(data)>2_000_000:raise ValueError("Oversized journey")
+    payload=json.loads(data)
+    ex=recipe({"example":payload["example"]})
+    # The parent assembled the exact pinned public responses. Here every read is in-memory;
+    # the container has no network, volumes, provider keys or factory database.
+    print(json.dumps(browser_checks(ex,Assets(payload["snapshot"]),isolated_container=True)))
+
+
+if __name__=="__main__":
+    main()

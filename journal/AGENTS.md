@@ -2,6 +2,8 @@
 
 - [December 11, 2026. File-based memory, human decisions, meeting intake and proof through review](2026-12-11.md)
 
+- [December 11, 2026. The first end-to-end delivery and its PM correction](2026-12-11-delivery-pilot.md)
+
 Add a dated entry when a real alternative was considered, a test surprised the team or an earlier hypothesis was checked. Record the problem, alternatives, choice, evidence and outstanding question. A paragraph and a link to the commit, scenario, PR or authorized observation are enough. Add a route here to each new entry.
 
 These are working notes for future articles. Private project material and participants' words stay in their project. Obtain permission for quotations, names and team-specific results before publication. Accepted obligations live in the [contract](../docs/behavior.md).

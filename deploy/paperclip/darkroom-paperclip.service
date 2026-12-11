@@ -1,0 +1,28 @@
+[Unit]
+Description=Darkroom Factory private Paperclip
+After=network.target
+
+[Service]
+Type=simple
+User=darkroom-paperclip
+Group=darkroom-paperclip
+WorkingDirectory=/opt/darkroom-paperclip/release
+Environment=PATH=/opt/darkroom-paperclip/node/bin:/usr/bin:/bin
+Environment=NODE_ENV=production
+Environment=HOME=/var/lib/darkroom-paperclip
+Environment=PAPERCLIP_HOME=/var/lib/darkroom-paperclip
+EnvironmentFile=/etc/darkroom/paperclip/paperclip.env
+ExecStart=/opt/darkroom-paperclip/node/bin/node /opt/darkroom-paperclip/release/node_modules/@paperclipai/server/dist/index.js
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=90
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/darkroom-paperclip
+
+[Install]
+WantedBy=multi-user.target

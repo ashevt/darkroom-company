@@ -1,0 +1,22 @@
+[Unit]
+Description=Darkroom authenticated factory portal
+After=network.target darkroom-paperclip.service
+
+[Service]
+User=darkroom-web
+Group=darkroom-data
+WorkingDirectory=/opt/darkroom/current
+Environment=DARKROOM_DATA=/var/lib/darkroom
+EnvironmentFile=/etc/darkroom/api.env
+ExecStart=/opt/darkroom/venv/bin/python -m uvicorn factory.app:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+UMask=0007
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/darkroom
+
+[Install]
+WantedBy=multi-user.target

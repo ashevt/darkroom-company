@@ -1,0 +1,8 @@
+{
+  "name": "darkroom-paperclip-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@paperclipai/server": "2026.1207.0"
+  }
+}

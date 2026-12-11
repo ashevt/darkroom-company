@@ -1,0 +1,319 @@
+"""Human authentication: Google authorization code + PKCE, or a single-use operator ticket."""
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import time
+from urllib import parse, request, error
+
+import jwt
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+
+from .db import connect, uid, write
+
+routes = APIRouter()
+session_cookie = "darkroom_session"
+state_cookie = "darkroom_oauth_state"
+google_keys = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", timeout=10)
+
+
+def db_dependency():
+    db = connect()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def email_address(value):
+    value = value.strip().lower()
+    if len(value) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+        raise ValueError("Enter a valid email address.")
+    return value
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def public_origin():
+    origin = os.environ.get("DARKROOM_ORIGIN", "").rstrip("/")
+    parts = parse.urlsplit(origin)
+    if (
+        not parts.hostname
+        or parts.username
+        or parts.password
+        or parts.path
+        or parts.query
+        or parts.fragment
+    ):
+        return ""
+    if parts.scheme == "https" or (
+        parts.scheme == "http" and parts.hostname in {"localhost", "127.0.0.1", "::1"}
+    ):
+        return origin
+    return ""
+
+
+def oauth_ready():
+    return bool(
+        public_origin()
+        and os.environ.get("DARKROOM_GOOGLE_CLIENT_ID")
+        and os.environ.get("DARKROOM_GOOGLE_CLIENT_SECRET")
+    )
+
+
+def session(db, req):
+    token = req.cookies.get(session_cookie)
+    if not token:
+        return None
+    return db.execute(
+        """SELECT p.id,p.name,p.email,p.operator,s.csrf FROM sessions s
+        JOIN people p ON p.id=s.user_id WHERE s.digest=? AND s.expires>?""",
+        (digest(token), time.time()),
+    ).fetchone()
+
+
+def actor(req: Request, db=Depends(db_dependency)):
+    login = session(db, req)
+    if login is None:
+        raise HTTPException(401, "Sign in to your factory workspace.")
+    if req.method not in {"GET", "HEAD", "OPTIONS"}:
+        from .recovery import paused
+
+        if paused(db) and req.url.path.startswith("/api/"):
+            raise HTTPException(
+                409,
+                "This restored workspace is read-only until an operator resumes it.",
+            )
+        csrf = req.headers.get("X-CSRF-Token", "")
+        if not hmac.compare_digest(csrf.encode(), login["csrf"].encode()):
+            raise HTTPException(403, "Reload the workspace and try again.")
+    return login
+
+
+def invited_person(db, email, name="", owner=False):
+    email = email_address(email)
+    db.execute(
+        """INSERT INTO people(id,email,name,operator) VALUES(?,?,?,?)
+                  ON CONFLICT(email) DO NOTHING""",
+        (uid(), email, (name or email.split("@")[0])[:120], int(owner)),
+    )
+    if owner:
+        db.execute("UPDATE people SET operator=1 WHERE email=?", (email,))
+    return db.execute("SELECT * FROM people WHERE email=?", (email,)).fetchone()
+
+
+def allows_login(db, person):
+    return person and (
+        person["operator"]
+        or db.execute(
+            """
+        SELECT 1 FROM company_members WHERE user_id=? UNION ALL
+        SELECT 1 FROM project_members WHERE user_id=? LIMIT 1""",
+            (person["id"], person["id"]),
+        ).fetchone()
+    )
+
+
+def create_ticket(db, address):
+    with write(db):
+        person = db.execute(
+            "SELECT * FROM people WHERE email=?", (email_address(address),)
+        ).fetchone()
+        if not allows_login(db, person):
+            raise ValueError(
+                "Add this owner or invite the member before issuing a login link."
+            )
+        token = secrets.token_urlsafe(40)
+        db.execute(
+            "DELETE FROM tickets WHERE expires<? OR user_id=?",
+            (time.time(), person["id"]),
+        )
+        db.execute(
+            "INSERT INTO tickets VALUES(?,?,?)",
+            (digest(token), person["id"], time.time() + 900),
+        )
+    return token
+
+
+def set_cookie(response, name, token, seconds, path="/"):
+    response.set_cookie(
+        name,
+        token,
+        httponly=True,
+        secure=not public_origin().startswith("http://"),
+        samesite="lax",
+        max_age=seconds,
+        path=path,
+    )
+
+
+def logged_in(db, person_id):
+    token, csrf = secrets.token_urlsafe(40), secrets.token_urlsafe(24)
+    db.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
+    db.execute(
+        "INSERT INTO sessions VALUES(?,?,?,?)",
+        (digest(token), person_id, csrf, time.time() + 43200),
+    )
+    response = RedirectResponse("/", status_code=303)
+    set_cookie(response, session_cookie, token, 43200)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@routes.get("/api/session")
+def get_session(req: Request, db=Depends(db_dependency)):
+    user = session(db, req)
+    return {
+        "user": {k: user[k] for k in ("id", "name", "email")} if user else None,
+        "csrf_token": user["csrf"] if user else None,
+        "can_create_company": bool(user and user["operator"]),
+        "setup_required": not oauth_ready(),
+        "login_url": "/auth/login" if oauth_ready() else None,
+    }
+
+
+@routes.get("/auth/login")
+def login(db=Depends(db_dependency)):
+    if not oauth_ready():
+        raise HTTPException(
+            503, "The operator must configure the factory's Google web client."
+        )
+    state, nonce, verifier = (secrets.token_urlsafe(40) for _ in range(3))
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+        .decode()
+        .rstrip("=")
+    )
+    with write(db):
+        db.execute("DELETE FROM oauth_states WHERE expires<=?", (time.time(),))
+        db.execute(
+            "INSERT INTO oauth_states VALUES(?,?,?,?)",
+            (digest(state), nonce, verifier, time.time() + 600),
+        )
+    query = parse.urlencode(
+        {
+            "client_id": os.environ["DARKROOM_GOOGLE_CLIENT_ID"],
+            "redirect_uri": public_origin() + "/auth/callback",
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "nonce": nonce,
+            "code_challenge_method": "S256",
+            "code_challenge": challenge,
+        }
+    )
+    response = RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + query)
+    set_cookie(response, state_cookie, state, 600, "/auth/callback")
+    return response
+
+
+@routes.get("/auth/callback")
+def callback(req: Request, state: str = "", code: str = "", db=Depends(db_dependency)):
+    if (
+        not oauth_ready()
+        or not code
+        or not state
+        or not hmac.compare_digest(
+            state.encode(), req.cookies.get(state_cookie, "").encode()
+        )
+    ):
+        raise HTTPException(400, "The sign-in request has expired. Start again.")
+    with write(db):
+        row = db.execute(
+            "DELETE FROM oauth_states WHERE digest=? AND expires>? RETURNING *",
+            (digest(state), time.time()),
+        ).fetchone()
+    if not row:
+        raise HTTPException(400, "The sign-in request has expired. Start again.")
+    client = os.environ["DARKROOM_GOOGLE_CLIENT_ID"]
+    payload = parse.urlencode(
+        {
+            "client_id": client,
+            "client_secret": os.environ["DARKROOM_GOOGLE_CLIENT_SECRET"],
+            "code": code,
+            "code_verifier": row["verifier"],
+            "redirect_uri": public_origin() + "/auth/callback",
+            "grant_type": "authorization_code",
+        }
+    ).encode()
+    try:
+        with request.urlopen(
+            request.Request("https://oauth2.googleapis.com/token", data=payload),
+            timeout=12,
+        ) as r:
+            token = json.load(r)["id_token"]
+        keys = google_keys.get_signing_key_from_jwt(token)
+        claims = jwt.decode(
+            token,
+            keys.key,
+            algorithms=["RS256"],
+            audience=client,
+            issuer=["https://accounts.google.com", "accounts.google.com"],
+            options={"require": ["iss", "sub", "aud", "exp", "iat", "email", "nonce"]},
+        )
+    except (jwt.PyJWTError, KeyError, ValueError, OSError):
+        raise HTTPException(401, "Google sign-in could not be verified.") from None
+    if claims.get("email_verified") is not True or claims["nonce"] != row["nonce"]:
+        raise HTTPException(403, "A verified Google email is required.")
+    with write(db):
+        person = db.execute(
+            "SELECT * FROM people WHERE email=?", (email_address(claims["email"]),)
+        ).fetchone()
+        if not allows_login(db, person) or person["subject"] not in (
+            None,
+            claims["sub"],
+        ):
+            raise HTTPException(
+                403, "This Google account has no invitation to this factory."
+            )
+        db.execute(
+            "UPDATE people SET subject=?,name=? WHERE id=?",
+            (
+                claims["sub"],
+                str(claims.get("name") or person["name"])[:120],
+                person["id"],
+            ),
+        )
+        response = logged_in(db, person["id"])
+    response.delete_cookie(state_cookie, path="/auth/callback")
+    return response
+
+
+@routes.post("/auth/ticket")
+def exchange(body: dict, db=Depends(db_dependency)):
+    token = body.get("token")
+    if not isinstance(token, str) or len(token) > 200:
+        raise HTTPException(400, "Invalid ticket.")
+    with write(db):
+        row = db.execute(
+            "DELETE FROM tickets WHERE digest=? AND expires>? RETURNING user_id",
+            (digest(token), time.time()),
+        ).fetchone()
+        if not row:
+            raise HTTPException(
+                403, "This one-time operator link has expired or was already used."
+            )
+        person = db.execute("SELECT * FROM people WHERE id=?", (row[0],)).fetchone()
+        if not allows_login(db, person):
+            raise HTTPException(403, "Membership expired.")
+        return logged_in(db, person["id"])
+
+
+@routes.post("/auth/logout")
+def logout(req: Request, user=Depends(actor), db=Depends(db_dependency)):
+    with write(db):
+        db.execute(
+            "DELETE FROM sessions WHERE digest=?",
+            (digest(req.cookies[session_cookie]),),
+        )
+    response = RedirectResponse("/", status_code=303)
+    response.delete_cookie(session_cookie)
+    return response

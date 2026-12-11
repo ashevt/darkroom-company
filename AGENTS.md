@@ -4,6 +4,7 @@ Start with one question. Each directory has a short local guide. Follow the rele
 
 - Product purpose and obligations → [docs](docs/AGENTS.md).
 - Assignment as PM, Developer or Reviewer → [role instructions](roles/AGENTS.md), then the current product.
+- Trace the running platform and its adapters → [implementation map](factory/AGENTS.md).
 - Check one promise → [specs](specs/AGENTS.md).
 - Implementation order, provider access and decision authority → [planning](planning/AGENTS.md).
 - Origin and adoption of engineering practices → [Control Center](control_center/AGENTS.md).

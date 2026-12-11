@@ -8,4 +8,6 @@
 - Integration boundaries, events and state → [architecture](architecture.md).
 - Provisioning a product team → [project template](project_template.md).
 
+- Creating an operator link, checkpoint or isolated restore → [operator recovery](recovery.md).
+
 Each requirement has one canonical clause. Reference its ID elsewhere.

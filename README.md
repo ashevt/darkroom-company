@@ -1,11 +1,12 @@
 # Darkroom Factory
 
-Darkroom is a design for a software company that a founder can run with a small team of agents. A founder describes an outcome, a Product Manager agrees on an example, a Developer ships a preview, and an independent Reviewer checks the revision. The founder can follow one initiative from the original request to the result, including what it cost.
+Darkroom Factory gives a founder a workspace for building software with a small team of agents. A founder describes an outcome, a Product Manager agrees on an example, a Developer ships a preview, and an independent Reviewer checks the revision. The founder can follow one initiative from the original request to the result, including what it cost.
 
-**Project status.** This repository contains the platform contract, acceptance scenarios, role instructions and a runnable Git exercise. The platform is in planning. Live integrations and end-to-end acceptance are implementation milestones.
+**Pilot status.** The portal and supervisor have delivered a manually authorized change through real OpenAI calls, an independent review and an exact-revision Vercel preview. The pilot used private local Git and a one-use founder login. A shared installation needs its own runtime grants. [Run the factory](docs/run_factory.md) · [Read the delivery evidence](journal/2026-12-11-delivery-pilot.md)
 
 | If you want to… | Start here |
 | --- | --- |
+| Start the web portal and connect the worker | [Run the factory](docs/run_factory.md) |
 | Understand the product, its users and the first release | [Product and glossary](docs/product.md) |
 | Find a particular promise or see what still needs proof | [Behavior contract](docs/behavior.md) and [coverage audit](planning/coverage.md) |
 | Follow the team from request to release | [Delivery](docs/delivery.md) |
