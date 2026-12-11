@@ -6,6 +6,8 @@ Start with the relevant clause in [the contract](../docs/behavior.md). Run the m
 | --- | --- |
 | Who can see a company, a project, an invitation or a transcript? | [Identity](identity.py), [membership](access.py), [project activity and search](activity.py), then [project memory](knowledge.py) |
 | Where do people work? | [Hosted Paperclip](../docs/paperclip.md), [personal sessions](board_auth.py), [proxy](../deploy/host/paperclip.nginx). The [legacy workspace](static/AGENTS.md) runs only in standalone mode. |
+| How does an agent answer a direct message? | [Chat routing](native_chat.py) and [native publication](native_adapter.py). Verify the saved reply after reloading Paperclip. |
+
 | How does a founder request become work? | [HTTP entry points](app.py), [transitions](engine.py), [supervisor](runtime.py), [role dispatch](dispatch.py) |
 | Which agent can spend, and what did a real call cost? | [Role adapters](workers.py), [ledger](ledger.py) |
 | Which source revision, preview or native issue is authoritative? | [Provisioning](provision.py), [GitHub product grants](github_auth.py), [user exercise](exercise.py), [Paperclip dispatch](native_delivery.py), [native state](native_sync.py) |

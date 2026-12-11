@@ -30,6 +30,10 @@ The [proxy](../deploy/host/paperclip.nginx) checks a pair of session cookies on 
 
 The private exe.dev host has its own access check. Product sign-in and prototype visibility are independent of both systems. The receipt demo is static and does not exercise Supabase or product sign-in.
 
+## What runs a direct message
+
+Paperclip represents a direct chat as an issue with a conversation agent and a user. The [chat handler](../factory/native_chat.py) checks the organization and unique installed agent binding before selecting the billing project. Only current conversation text and role guidance enter the model request. A separate turn key binds the saved comment, organization, conversation and role. The worker retains the reply for recovery in SQLite. The [process](../factory/native_adapter.py) uses its short-lived run credential to publish a native agent comment. Only the run ID goes to the worker. This path skips the delivery queue, repository and deployment providers.
+
 ## What runs a task
 
 1. **Start.** For a provisioned project, the owner assigns a new root task to PM. Paperclip starts a [process](../factory/native_adapter.py) that sends the run ID to the worker. The [receiver](../factory/native_delivery.py) reads the assignment from Paperclip and checks its company, private project, role and origin. The native route currently sets a $0.50 run ceiling within the company limit. Timer starts are rejected.

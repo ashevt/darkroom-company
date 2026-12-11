@@ -2,6 +2,12 @@
 
 Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu. In a provisioned project Developer and Reviewer report to PM. The old Factory URL returns to Paperclip.
 
+## Talk to an agent
+
+Open **Chat** and choose PM, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The role has no repository tools in chat. Use New task for implementation. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.
+
+An agent reply must appear under the agent's name after reload. A saved message or a running indicator alone is insufficient. If a previous attempt is held for recovery, inspect the run, the worker log and the accounting receipt before retrying. Never clear an unknown charge on the strength of a process exit alone. See the [incident record](../journal/2026-12-11-chat.md).
+
 ## Run one delivery
 
 1. Use New Task in a provisioned private project. Choose PM, set Todo and describe a concrete browser action and expected result. Leave the review policy empty. The adapter installs the delivery policy. An arbitrary project created solely in Paperclip has no product credentials.

@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 11, 2026. A saved chat message with no reply](2026-12-11-chat.md)
+
 - [Architecture and method audit](2026-12-11-architecture-audit.md) compares the course, Git history and a recorded delivery.
 - [December 11, 2026. File-based memory, human decisions, meeting intake and proof through review](2026-12-11.md)
 
