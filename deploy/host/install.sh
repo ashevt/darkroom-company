@@ -35,6 +35,11 @@ for account in darkroom-web darkroom-worker; do
     fi
 done
 install -d -m 2770 -o darkroom-worker -g darkroom-data /var/lib/darkroom
+# SQLite otherwise creates the first database with owner-only write access.
+touch /var/lib/darkroom/factory.sqlite3
+for file in /var/lib/darkroom/factory.sqlite3{,-shm,-wal}; do
+    if [[ -f "$file" ]]; then chgrp darkroom-data "$file"; chmod 0660 "$file"; fi
+done
 install -d -m 0700 -o darkroom-worker -g darkroom-data /var/lib/darkroom-worker
 install -d -m 0755 /opt/darkroom
 # A release owns its interpreter and dependencies. Switching back to a prior
@@ -69,7 +74,8 @@ else
 fi
 chmod 0600 /etc/darkroom/.browser.env.next
 bash "$src/deploy/paperclip/install.sh"
-previous="$(readlink -f /opt/darkroom/current || true)"
+previous=""
+if [[ -e /opt/darkroom/current/factory/app.py ]]; then previous="$(readlink -f /opt/darkroom/current)"; fi
 before="$(mktemp -d /etc/darkroom/.before-XXXXXX)"
 for name in api worker browser; do
     if [[ -f /etc/darkroom/$name.env ]]; then cp -p "/etc/darkroom/$name.env" "$before/$name.env"; fi
