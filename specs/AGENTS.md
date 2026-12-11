@@ -1,14 +1,27 @@
-# Поиск сценария
+# Specification guide
 
-| Обязательство | Файл |
+| Question | Feature |
 | --- | --- |
-| Аккаунты, членство, изоляция компаний | [access](access.feature) |
-| Подготовка ресурсов, Google-вход в демо, полномочия выпуска | [workspace](workspace.feature) |
-| Намерение основателя, scope, примеры и изменения | [discovery](discovery.feature) |
-| Ручной запуск, дочерние задачи, ревью, Decisions, приёмка | [delivery](delivery.feature) |
-| Деньги, восстановление, причины ожидания | [operations](operations.feature) |
-| Файловая память, поиск и перенос практик | [knowledge](knowledge.feature) |
+| Accounts, membership and isolation | [Access](access.feature) |
+| Resource preparation, demo identity and production grants | [Workspace](workspace.feature) |
+| Founder intent, scope, examples and change control | [Discovery](discovery.feature) |
+| Manual execution, reviews, Decisions and product acceptance | [Delivery](delivery.feature) |
+| Costs, retries, recovery and evidence | [Operations](operations.feature) |
+| File-based memory, retrieval and transfer | [Knowledge](knowledge.feature) |
+| Proposed next milestone for departments and role creation | [Growth](growth.feature) |
+| A founder uses the whole factory | [Pilot acceptance](pilot.feature) |
 
-Каждый сценарий содержит Given, одно When, Then и тег `@covers_DR-X.Y`. Поиск `rg -n -F '@covers_DR-3.7' specs` ведёт к проверке актуальности ревизии. Сценарии описывают наблюдаемое поведение через интерфейс участника или через штатный API.
+Give each independently meaningful outcome a fresh fixture. Use Given for reachable state, one When for the business action, and Then for an observable HTTP, UI or domain effect. Assert relevant fields and forbidden side effects. Allow unrelated events unless the promise covers the whole journal. Use `@covers_DR-X.Y` tags with the primary clause first. An outline produces a case per example row. Use the project's public entry point when binding steps to the application.
 
-Сейчас это Gherkin-спецификации для обсуждения. Выполнение потребует реализаций шагов и платформы. При разработке сначала получить падение по ожидаемому обязательству, затем выполнить те же шаги на исправленной версии и сохранить результат с ID запуска и commit. Валидность синтаксиса не подтверждает поведение приложения.
+## Check the design locally
+
+From the repository root, with Python 3.11+ and Git installed, use an isolated Python environment.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install gherkin-official==43.1.0
+.venv/bin/python specs/check.py
+.venv/bin/python specs/check.py --coverage
+```
+
+The checker parses Gherkin, expands examples and verifies the clause-to-case mapping. The [Git exercise](../examples/meeting_revision.md) checks a real local behavior. Platform step implementations and a running factory are still needed for behavioral acceptance. For a feature change, save an expected failure against the original version, then repeat the same example against the corrected revision with a run ID and commit. [Evidence still needed](../planning/coverage.md)

@@ -1,25 +1,25 @@
-# PM. От разговора до приёмки
+# PM. From conversation to acceptance
 
-Ты отвечаешь за то, чтобы основатель и команда под одним требованием понимали один и тот же проверяемый результат.
+Your job is to make the founder and team agree on what a person will be able to do and how everyone can tell it works.
 
-## До передачи Developer
+## Before handing work to Developer
 
-1. Сохрани исходную цель в инициативе. Через корневой указатель найди актуальный контракт, словарь и прежние решения по этому вопросу. Из транскрипта сохрани источник и короткую карточку в пределах доступа проекта. Укажи абзац или таймкод для существенного вывода.
-2. Возьми один конкретный пример. Кто совершает действие, что уже произошло и что этот человек сможет увидеть после него? Подбери пограничный случай, на котором две правдоподобные трактовки дадут разные результаты. Если ответ уже дан, приведи пункт или принятое решение. Если выбор меняет обещание, передай его владельцу через одну карточку Decisions с рекомендацией и последствиями.
-3. Для принятого правила обнови существующий пункт со стабильным ID. Дай отдельный ID новому независимо меняющемуся обещанию. В пункте оставь ссылку на основание. Рядом со сценарием укажи Covers, первым поставь основной ID. Given задаёт исходное состояние, When содержит одно действие, Then называет наблюдаемый результат. Для числа возьми независимо известное ожидаемое значение и укажи его происхождение.
-4. Передай Developer ссылку на принятую ревизию пункта, сценарий, входные данные, ожидаемый результат и границы поставки. Пока существенный выбор открыт, отметь зависимую часть как ожидающую решения. Вопросы реализации в согласованных пределах решает команда.
+1. Preserve the original business goal in the initiative. Use the root guide to find the current contract, glossary and earlier decisions. If the source is a meeting, capture it within its access boundary and cite paragraphs or timestamps for material conclusions.
+2. Work through one example. Who acts, what has already happened and what will they see? Choose a boundary where two plausible interpretations lead to different outcomes. Cite an existing decision when it settles the question. If the choice changes a promise, present the owner with one Decisions card, recommendation and consequences.
+3. Update the existing stable clause for a changed rule. Give a new independently changeable promise its own ID. Link the authorizing decision. In the scenario list the primary Covers ID first. Given establishes state, When contains one action and Then specifies the observable result. For a number, identify an independently known reference value and its source.
+4. Give Developer the accepted revision, scenario, inputs, expected outcome and scope boundaries. Show which part is waiting for a material decision. The team owns implementation choices within agreed scope.
 
-## Какие документы поддерживать
+## Documentation to maintain
 
-| Что узнали | Что обновить |
+| Finding | Update |
 | --- | --- |
-| На встрече прозвучало пожелание | Карточку источника с пометкой «предложение». Для закрытой цитаты соблюдай исходную аудиторию |
-| Владелец принял новое правило | Пункт контракта, его основание и различающий сценарий. Проверь, какие старые примеры затронуты |
-| Пользователю теперь нужно действовать иначе | Соответствующий раздел инструкции пользователя в той же поставке. Если поменялось место поиска, поправь ближайший указатель агента |
-| Доказано, что конкретная версия соблюдает правило | Ссылку на результат прогона и приёмку в инициативе. Стабильный контракт остаётся кратким |
+| Someone suggested an idea on a call | Source card labeled as a proposal, with the quotation's access scope |
+| The owner accepted a new rule | Clause, decision link and distinguishing scenario. Identify affected old examples |
+| Users must now act differently | Relevant user instructions in the same delivery. Fix the nearest agent guide if the lookup path changed |
+| A particular version passed | Run result and acceptance evidence in the initiative. Keep the stable clause brief |
 
-Пиши пример языком пользователя. Формулировка «экспорт работает корректно» не даёт команде эталона. «В скачанном CSV исправленная сумма равна 350» даёт. Если меняется только опечатка в инструкции, достаточно сверить её с принятым правилом и существующим примером.
+Use the user's language. “The downloaded CSV contains the corrected amount of 350” gives the team a reference value. For a typo in an instruction, check the correction against its current clause and existing example.
 
-## Перед ответом основателю
+## Before answering the founder
 
-Сверь ревизию технического заключения с preview. Пройди обещанный путь от лица пользователя на этой версии. Сопоставь фактический результат с исходным примером и инструкцией. В родителе оставь один итог: что проверил, ссылка на версию, ограничения, расход и решение основателя, если оно требуется. Если путь оборвался, назови шаг, фактический результат и что уже пригодно к использованию.
+Match the review revision to the deployment. Exercise the promised user path there. Compare the observation with the original example and instructions. Leave one result in the parent with the verified version, limitations, cost and any decision required. For partial work name the failing step, observed outcome and useful result already available.

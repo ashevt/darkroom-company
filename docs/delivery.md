@@ -1,39 +1,37 @@
-# Работа команды
+# How the team delivers
 
-| Участник | На входе | Полномочия и выход |
+| Participant | Starting point | Output and authority |
 | --- | --- | --- |
-| PM | Исходный запрос, доступный проектный контекст и согласованный бюджет | Ведёт интервью, договаривается о границах, пишет контракт и примеры. Отвечает на внутренние вопросы, принимает развёрнутую версию и пишет итог для основателя |
-| Developer | Версия контракта, ID требований, рабочее окружение, доступ к репозиторию и тестовым интеграциям | Воспроизводит ожидаемое падение, реализует сценарий, запускает проверки, обновляет документацию, возвращает PR, commit и preview |
-| Reviewer | Кандидат с привязкой к commit, контракт, доказательства | Проверяет обещание через обычную точку входа и затронутые регрессии. Одобряет конкретную ревизию либо возвращает дефект с проверкой |
-| Владелец решения | Один вопрос с рекомендацией, альтернативами и последствиями | Определяет границы продукта, внешние полномочия или дополнительный расход. Ответ связан с инициативой |
+| PM | Original request, local context and agreed budget | Interviews the founder, agrees scope, writes clauses and examples, answers internal questions and accepts the deployed outcome |
+| Developer | Contract revision, clause IDs, workspace and test integrations | Reproduces the expected failure, implements and tests the change, updates instructions and hands over the PR, commit and preview |
+| Reviewer | Candidate commit, agreed contract and evidence | Exercises the promise through its normal entry point and checks affected regressions. Approves the revision or returns a reproducible defect |
+| Decision owner | One choice with alternatives, a recommendation and consequences | Decides scope, external authority or extra spend. The answer belongs to the originating initiative |
 
-## Постановка и рабочие записи
+## Discovery and handoff
 
-PM удерживает широкий бизнес-результат и выделяет первую проверяемую поставку. В родительской задаче остаются цель, ответственность и ссылка на актуальное предложение. Принятые продуктовые правила живут в Git. При смене исполнителя пакет передачи содержит ID задачи, ссылку на нужный локальный указатель, затронутые пункты, текущую ревизию, проверенный результат и открытый вопрос. Агенту не требуется загружать весь предыдущий диалог.
+Preserve the founder's wider business outcome and agree on the first verifiable delivery. Keep the goal, owner and current proposal in the parent task. Store accepted rules in Git. A handoff carries the task ID, local guide, relevant clauses and revision, observed result and open question. This lets a new agent continue without loading the entire conversation.
 
-## Как решение превращается в проверяемое правило
+## When a decision changes the contract
 
-В примере Рината с бронированием команда уточняет, что делать, если организатор пытается уменьшить вместимость ниже числа действующих броней. Ответ владельца определяет наблюдаемое поведение. В контракте закрепляют отказ, в сценарии проверяют его на примере с уже занятыми местами. В другом упражнении организатор может выдать дополнительное место в полном зале. Отдельный сценарий проверяет, что повтор для того же участника сохраняет прежнюю вместимость. [Разбор первого изменения](https://code.abdullin.com/modules/C4M01_codebase_for_agents/unit/03_find_and_fix_friction_walkthrough) · [Разбор выдачи места](https://code.abdullin.com/modules/C4M02_executable_specs/unit/02_feature_clauses_and_specs)
+In Rinat Abdullin's workshop example, the team asks what should happen if the organizer reduces capacity below the number of existing reservations. The owner's answer becomes a contract clause and a scenario seeded with existing bookings. Another exercise grants an extra seat in a full workshop and checks that repeating the grant for the same participant preserves capacity. [Capacity walkthrough](https://code.abdullin.com/modules/C4M01_codebase_for_agents/unit/03_find_and_fix_friction_walkthrough) · [Extra-seat example](https://code.abdullin.com/modules/C4M02_executable_specs/unit/02_feature_clauses_and_specs)
 
-В Darkroom PM показывает владельцу такой пограничный пример в Decisions. В карточке видны исходное правило или предложение, варианты и их последствия для пользователя. Дальнейший маршрут зависит от предмета решения.
+A Darkroom Decisions card can present such a boundary example, the current rule, options and user consequences.
 
-| Ситуация | Следующий шаг | Что остаётся после него |
+| Situation | Action | What remains traceable |
 | --- | --- | --- |
-| Ответ уже следует из действующего контракта | Команда воспроизводит пример. При расхождении Developer исправляет реализацию | ID существующего пункта и регрессионный сценарий |
-| Владелец принял новое обещание пользователю | PM фиксирует выбранный вариант и ссылку на решение в изменении контракта. Developer получает пункт и пограничный пример | Связь от решения к редакции пункта, от тега Covers к сценарию и от результата прогона к ревизии |
-| Владелец отклонил изменение или запросил уточнение | PM сохраняет ответ. Отклонённое предложение закрывается, запрос уточнения возвращается на постановку | Действующая редакция контракта сохраняется. Зависимая реализация возможна после согласования |
-| Владелец разрешил расход для конкретного запуска | Адаптер проверяет полномочия и применяет разрешение к этому запуску один раз | Ответ и расход видны в истории запуска. Пересмотр постоянной бюджетной политики требует отдельного решения |
+| Existing contract answers the question | Reproduce the example and fix any discrepancy | Existing clause and regression scenario |
+| Owner accepts a new user promise | PM links the chosen option to a contract revision and gives Developer the clause and boundary example | Decision, revision, Covers tag and run result |
+| Owner declines or asks for clarification | Close the declined proposal or return it to discovery | Current contract and the owner's answer. Dependent implementation waits for agreement |
+| Owner grants extra spend to one run | Verify authority and apply that grant once to that run | Decision and spend in run history. A permanent budget change needs its own decision |
 
-Платформа проверяет адресата и результат решения, ID и версию затронутого пункта, наличие связанного сценария, результат CI и соответствие деплоя проверенной ревизии. Reviewer отвечает за смысл проверки: действительно ли сценарий отличает выбранное поведение от отвергнутого и согласуются ли с ним затронутые инструкции. Одна только ссылка или изменение Markdown-файла этого не доказывают.
+Darkroom checks recipient, decision outcome, clause and revision, linked scenario, CI result and deployed commit. Reviewer judges whether the check actually distinguishes the agreed behavior and whether user instructions describe it accurately.
 
-## Настройка Paperclip
+## Paperclip configuration
 
-В рабочей задаче исполнитель — Developer. В её `executionPolicy` задаются последовательные стадии `review` (Reviewer) и `approval` (PM). Назначение и успешная передача должны быть видны в свойствах и истории. Обычный возврат содержит комментарий в том же переходе статуса. Система передаёт работу исходному исполнителю. Darkroom проверяет актуальность технического заключения при изменении commit и распространение политики рутины на новые ветви подзадач. Это потребуется проверить на установленной версии Paperclip.
+Developer is the delivery assignee. The target `executionPolicy` uses an independent `review` stage and a PM `approval` stage. Show assignments and transitions in task properties and history. Return a defect and its reproduction in the same transition back to the original implementer. Verify revision freshness and inheritance of routine policy on newly created subtasks against the installed Paperclip version.
 
-Вопросы внутри согласованного объёма сначала идут PM. Для выбора человека PM создаёт взаимодействие исходной задачи: `ask_user_questions` для вопросов, `request_confirmation` для подтверждения. Права на новые расходы или доступы проверяются политикой компании. В Decisions выносится выбор с адресатом и ссылкой на доказательство. Итог без выбора доступен в родителе. Служебные сообщения остаются в истории.
+Within scope, questions go to the PM first. For a human choice, the PM opens an interaction on the originating issue using `ask_user_questions` or `request_confirmation` as appropriate. Company policy determines who can authorize access or spend. Decisions presents the choice, recipient and evidence. Results requiring no choice stay in the parent. Service messages remain in history.
 
-## Минимальный формат результата
+## Final result
 
-Заголовок называет достигнутый результат. Дальше — ссылка «Открыть версию», что PM сделал в этой версии, что фактически получилось, какие границы остались, сколько стоил запуск. Если нужен выбор, указывается ровно этот выбор. Подробный журнал, тесты и короткое видео при необходимости открываются по ссылкам. Для неполного результата указывается причина остановки и сохранённый полезный результат.
-
-[Требования к поставке](contract/delivery.md) · [Протокол агента Paperclip](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/guides/agent-developer/heartbeat-protocol.md)
+Lead with what the user can now do. Include the version URL, what the PM exercised, actual outcome, limits, spend and any founder action. Link detailed tests, logs or a short video as needed. For a partial result, identify what is usable, the stopping reason and the condition for continuing. [Delivery contract](contract/delivery.md) · [Paperclip heartbeat protocol](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/guides/agent-developer/heartbeat-protocol.md)

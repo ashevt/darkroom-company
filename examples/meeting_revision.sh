@@ -14,7 +14,7 @@ git init -q -b main
 git config user.email training@example.invalid
 git config user.name 'Darkroom training'
 git config commit.gpgSign false
-printf '%s\n' 'Встреча. Бюджет — 300 рублей.' > meeting.txt
+printf '%s\n' 'Meeting budget: 300 rubles.' > meeting.txt
 git add meeting.txt
 git commit -qm R1
 original_revision=$(git rev-parse HEAD)
@@ -25,13 +25,13 @@ case "$1" in
     revision) source_ref=$original_revision ;;
 esac
 printf '%s:meeting.txt\n' "$source_ref" > decision-source
-printf '%s\n' 'Встреча. Бюджет — 350 рублей.' > meeting.txt
+printf '%s\n' 'Meeting budget: 350 rubles.' > meeting.txt
 git add meeting.txt
 git commit -qm R2
 printf 'R1 %s\nR2 %s\n' "$original_revision" "$(git rev-parse HEAD)"
 
 current_quote=$(git show main:meeting.txt)
 decision_quote=$(git show "$(cat decision-source)")
-printf 'Текущая версия: %s\nЦитата из прежнего решения: %s\n' "$current_quote" "$decision_quote"
-test "$current_quote" = 'Встреча. Бюджет — 350 рублей.'
-test "$decision_quote" = 'Встреча. Бюджет — 300 рублей.'
+printf 'Current version: %s\nQuote from the earlier decision: %s\n' "$current_quote" "$decision_quote"
+test "$current_quote" = 'Meeting budget: 350 rubles.'
+test "$decision_quote" = 'Meeting budget: 300 rubles.'

@@ -1,5 +1,5 @@
-# Требования
+# Editing a clause
 
-Выбери тему: [права](access.md), [ресурсы](workspace.md), [разговор с основателем](discovery.md), [поставка](delivery.md), [деньги и восстановление](operations.md) или [знания](knowledge.md).
+Choose [access](access.md), [workspace](workspace.md), [discovery](discovery.md), [delivery](delivery.md), [operations](operations.md) [knowledge](knowledge.md) or [team growth](growth.md).
 
-Один идентификатор закрепляет одно самостоятельно меняющееся обещание. Измени смысл вместе со сценарием с соответствующим тегом `@covers_DR-…`. При изменении действующего контракта укажи решение владельца. Неизвестное до согласования записывай в предложение.
+Give each independently changeable promise one stable ID. Update its scenario with the matching `@covers_DR-…` tag. Record the owner's decision when the meaning of an accepted promise changes. Keep unresolved choices in the proposal.

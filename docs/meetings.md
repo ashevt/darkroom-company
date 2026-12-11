@@ -1,24 +1,20 @@
-# Как передать созвон PM
+# Give the PM a meeting transcript
 
-Основатель выбирает проект, прикладывает файл `.txt` или `.md` либо вставляет текст и пишет «Сохрани этот созвон». Этого достаточно для одного запуска. Когда проект уже выбран, PM использует его репозиторий. В общем чате без привязки к проекту PM просит выбрать место назначения до записи.
+Select the project, attach a `.txt` or `.md` file or paste the transcript, and ask the PM to save the meeting. This authorizes one run. The active project determines the destination. In an unbound chat the PM asks for the project before writing.
 
-## Что оказывается в репозитории проекта
-
-| Где искать | Что там лежит |
+| Project location | Contents |
 | --- | --- |
-| `knowledge/01_capture/meetings/` | Исходный текст без редактирования. Запись указывает происхождение, дату получения и дату встречи, если она известна. Для исправленного транскрипта сохраняется новая ревизия со ссылкой на прежнюю |
-| `knowledge/02_index/cards/` | Одна актуальная карточка встречи с понятным названием, кратким итогом и ссылками на исходную ревизию. Возле существенного вывода указан таймкод или номер абзаца исходника |
+| `knowledge/01_capture/meetings/` | Original text with provenance, receipt date and meeting date when known. An amended transcript gets a new revision linked to its predecessor |
+| `knowledge/02_index/cards/` | One current, clearly titled meeting card with a short summary and links to an immutable source revision. Cite the timestamp or paragraph for each material conclusion |
 
-PM добавляет маршрут к карточке в ближайший `AGENTS.md`. В следующий раз Developer может прочитать только релевантный вывод и открыть один фрагмент для проверки. Повторная передача того же созвона в той же версии использует прежнюю карточку.
+The PM adds a route from the nearest guide. A Developer can read one conclusion and open the cited passage. Receiving the same meeting version again reuses the card. If only some members may read the transcript, keep the original in authorized storage. Put only repository-safe material and links in Git. Return a restricted source link through a channel available to its audience. If there is no suitable destination, tell the sender before copying.
 
-Если оригинал могут читать только отдельные участники, PM оставляет его в разрешённом хранилище. В Git попадают только сведения и ссылки, разрешённые для аудитории репозитория. Ссылку на закрытый оригинал отправитель получает через доступный ему закрытый канал. Если подходящего места нет, PM сообщает об этом отправителю до копирования.
+## Write the card
 
-## Как выглядит карточка
+Lead with what the team can use. Include populated sections for existing decisions, new proposals, open questions and explicit assignments. Cite the clause or Decisions record for an accepted decision and the speaker's words for a proposal or assignment. Record owners and dates when someone actually named them. Preserve conflicting statements with both citations.
 
-Первая строка отвечает на вопрос «Что из разговора пригодится команде?». Дальше PM включает только заполненные разделы. У принятого решения есть ссылка на действующий пункт или запись Decisions. У предложения, открытого вопроса и явного поручения есть ссылка на слова участника. Исполнитель и срок указываются, когда участники их назвали. Противоречащие реплики сохраняются с обеими ссылками.
+Suppose the contract promises CSV and a participant suggests PDF. Link CSV to the accepted rule and record PDF as a proposal. If the current release needs a format choice, find or open one Decisions card with options and consequences. A suggestion can stay in the backlog without starting Developer.
 
-Например, команда согласовала экспорт CSV. На звонке звучит «А давайте добавим PDF». PM привязывает CSV к действующему требованию и сохраняет PDF как предложение. Если для текущего выпуска требуется выбрать формат, PM открывает или находит одну карточку Decisions с вариантами и последствиями. Обычное пожелание остаётся доступным для следующего планирования. Упоминание функции в транскрипте само по себе не запускает Developer.
+Verify that the card opens on the accepted revision and the sender can read the original. For a team-wide meeting, return both links in the original task. Show a pending PR as “Awaiting merge” with its link. After failure, resume from recorded progress.
 
-После записи PM проверяет, что карточка открывается в принятой ревизии и что отправителю доступен источник. Для обычного командного созвона обе ссылки приходят в исходное поручение. При открытом PR ответ показывает «Ожидает слияния» со ссылкой на PR. При сбое повтор продолжается с последнего сохранённого шага.
-
-За этот путь в первой версии отвечает PM. Если обработку файлов позднее поручат отдельному агенту, у основателя останутся тот же вход и проверяемый результат. [Контракт DR-6.2–6.8](contract/knowledge.md) · [Примеры приёмки](../specs/knowledge.feature)
+The PM owns this path in the first version. Later delegation of file processing can preserve the same user entry point and receipt. [Knowledge contract](contract/knowledge.md) · [Acceptance examples](../specs/knowledge.feature)

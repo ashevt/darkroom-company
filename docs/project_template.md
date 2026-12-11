@@ -1,36 +1,32 @@
-# Что получает новая компания
+# What a new company receives
 
-Владелец выбирает имя, соавторов, стартовый проект, предел расходов и доступные подключения. Из карточки подготовки видно, какие ресурсы готовы, какой шаг ждёт провайдера и кто вправе устранить препятствие. Статус «Готово» появляется после проверки привязок реальной ролью, включая чтение инструкций из рабочего окружения Developer.
+The owner selects a name, collaborators, initial project, spending limits and provider connections. The setup card shows ready resources, outstanding steps and who can resolve them. Readiness includes a check under each relevant role, including Developer reading instructions inside the assigned workspace.
 
-## Что входит в репозиторий продукта
-
-| Точка входа | Первое содержимое | Кто поддерживает |
+| Product entry point | Initial content | Owner |
 | --- | --- | --- |
-| Корневой README | Пользователь, цель продукта, ссылка на демо и маршрут для участника | PM |
-| Корневой AGENTS.md | Назначение и несколько маршрутов к локальному контексту | Developer вместе с PM |
-| docs/ | Короткий указатель; словарь, контракт со стабильными ID, краткая пользовательская инструкция по мере появления функций | PM за смысл поведения, Developer за соответствие поставке |
-| specs/ | Короткий указатель; наблюдаемые примеры, Covers и реальная команда запуска | Developer, Reviewer проверяет соответствие контракту |
-| Область реализации | Код выбранного стека и локальный указатель к его точкам входа, проверкам и границам | Developer |
-| knowledge/ | Указатель к источникам и коротким карточкам. С первым созвоном появляются оригинал и карточка по [правилам приёма встречи](meetings.md) | PM отвечает за приём и доступность контекста |
+| Root README | User, goal, demo and starting point for a participant | PM |
+| Root AGENTS.md | Purpose and routes to local context | Developer and PM |
+| docs/ | Short guide, glossary, stable contract IDs and user instructions as features arrive | PM owns meaning, Developer maintains consistency with the release |
+| specs/ | Local guide, observable examples, Covers and the actual run command | Developer, checked by Reviewer |
+| Implementation | Code and a local guide to entry points, checks and boundaries | Developer |
+| knowledge/ | Guide to sources and short cards. The first meeting adds a source and index entry | PM. [Meeting procedure](meetings.md) |
 
-Новый уровень навигации появляется с содержательной областью. Указатель называет владельца знания, каким вопросом сюда приходят и куда идти дальше. Послать агента к предыдущей ревизии можно только с явным основанием, например для аудита. При обновлении общего шаблона локальные продуктовые требования и данные сохраняются.
+Add a guide when a subject acquires content. Identify its owner, questions it answers and next reference. Use previous revisions explicitly for historical questions. Template updates preserve local requirements and data.
 
-## Что описать в роли
+## Install and verify roles
 
-При подготовке компании фабрика помещает версию [инструкций трёх ролей](../roles/AGENTS.md) в локальный каталог `roles/` продукта и добавляет маршрут в его корневой указатель. Стартовая инструкция в Paperclip называет назначенную роль, её файл (`roles/pm.md`, `roles/developer.md` или `roles/reviewer.md`) и корень текущего продукта. На новом запуске и после передачи агент открывает файл из привязанной версии шаблона и выбирает нужную ветку проектного контекста. При переносе шаблона доступ к репозиторию самой фабрики не требуется.
+During setup the factory copies a version of the [role instructions](../roles/AGENTS.md) to the product's `roles/` directory and links it from the root guide. The Paperclip start instruction names the assigned role, its file (`roles/pm.md`, `roles/developer.md` or `roles/reviewer.md`) and product root. At start or handoff the agent reads the bound version and follows the relevant project branch. Teams can use the installed template without access to the factory repository.
 
-При смене версии инструкций или модели проверь изменённую роль на [учебной поставке](../examples/meeting_revision.md) по её фактическому результату. Зафиксируй версию инструкции, модель, вход, действие и вывод. Этот контрольный запуск проводят по запросу с синтетическими данными. Проверку доступности файлов при подготовке проекта можно выполнить без вызова модели.
+A role definition specifies its task, recipient, permitted tools and resources, context, model and supported settings, completion condition, handoff format, limits and escalation route. Installing a role in another company binds credentials, repository, memory and budget afresh.
 
-Для каждой роли фиксируются задача и адресат результата, инструменты и ресурсы в пределах проекта, входной контекст, модель и доступные настройки, проверяемое условие завершения, формат передачи, собственный предел и маршрут эскалации. Ручной перенос касается версии этих инструкций. Привязка секретов, репозитория, памяти и бюджета оформляется заново внутри принимающей компании.
+When a role instruction or model changes, evaluate that role on the [training exercise](../examples/meeting_revision.md). Record instruction version, model, input, action and verdict. Run this exercise on demand with synthetic data. File access can be checked without a model call. The PM must find the contract and create an interaction, Developer must access the repo, runtime and test command, and Reviewer must reach the pinned preview, evidence and contract. A missing binding names the affected role and resource.
 
-При проверке PM должен найти продуктовый контракт и уметь создавать взаимодействие. Developer должен получить разрешённый репозиторий, рабочую среду и команду проверки. Reviewer должен открыть конкретный preview, доказательства и исходный контракт. Для роли без необходимой привязки показывается диагностируемая причина.
+## What the founder sees
 
-## Что видит основатель
+1. Accessible companies and an explicit active company when switching.
+2. An initiative with the original request, agreed scope, participants, status, resources and budget.
+3. Current step, assignee, waiting reason and a stop control. Detailed logs on demand.
+4. In Decisions, the choice owner, options, recommendation and consequences. Internal coordination goes through the PM.
+5. A verified version link, short result, limits and spend. A follow-up iteration starts from the same initiative.
 
-1. В списке компаний — только доступные рабочие пространства; при переключении видна текущая компания.
-2. В проекте — инициатива с исходным запросом, согласованный scope, участники, статус, ссылки на ресурсы и бюджет.
-3. В работе — активный шаг, исполнитель, причина ожидания и возможность остановить запуск. Журналы по требованию.
-4. В Decisions — владелец выбора, варианты, рекомендация и последствия. Для внутреннего согласования у PM отдельный рабочий поток.
-5. В результате — проверенный адрес версии, краткий итог, ограничения и расход. К следующей итерации можно перейти из этой же инициативы.
-
-Для калибровки шаблона повторить один сценарий на чистом проекте B после работы в A. Код, ссылки и данные A не должны попадать в B. [Наблюдаемые требования](behavior.md).
+Calibrate the template on a fresh B project after work in A. Check that code, links and data stay within their project. [Contract](behavior.md)

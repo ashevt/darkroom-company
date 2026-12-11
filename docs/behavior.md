@@ -1,14 +1,15 @@
-# Карта контракта платформы
+# Platform behavior contract
 
-Каждый пункт DR описывает наблюдаемое обещание. Его идентификатор остаётся стабильным при переносе файла. Текст предложения становится контрактом после согласования владельцем. Этот срез требований подготовлен к обсуждению до реализации. [Предложенные настройки](../planning/decisions.md) отмечены отдельно.
+Each DR clause describes something a participant can observe. Keep the identifier when reorganizing files. A proposal becomes a commitment when its owner agrees. These documents describe the target ahead of implementation. [Decisions and proposed settings](../planning/decisions.md)
 
-| Область | Перейти к требованиям |
+| Domain | Contract |
 | --- | --- |
-| DR-1. Постановка задачи | [Цель, scope и спецификации](contract/discovery.md) |
-| DR-2. Ресурсы и вход в демо | [Подготовка проекта](contract/workspace.md) |
-| DR-3. Поставка и решения | [Запуск, ревью и приёмка](contract/delivery.md) |
-| DR-4. Границы компаний | [Членство и права](contract/access.md) |
-| DR-5. Расходы и восстановление | [Учёт и контроль](contract/operations.md) |
-| DR-6. Знания | [Прогрессивное раскрытие, источники и проверка](contract/knowledge.md) |
+| DR-1. Discovery | [Outcome, scope and specifications](contract/discovery.md) |
+| DR-2. Workspace | [Provisioning, identity and release](contract/workspace.md) |
+| DR-3. Delivery | [Execution, review, decisions and acceptance](contract/delivery.md) |
+| DR-4. Access | [Membership and project isolation](contract/access.md) |
+| DR-5. Operations | [Spend, recovery and audit](contract/operations.md) |
+| DR-6. Knowledge | [Sources, retrieval and documentation](contract/knowledge.md) |
+| DR-7. Proposed growth milestone | [Departments, role creation and evaluation](contract/growth.md) |
 
-При изменении пункта начни с [локального указателя контракта](contract/AGENTS.md). Примеры использования привязаны к идентификаторам в [каталоге спецификаций](../specs/AGENTS.md). Изменение, которое затрагивает несколько областей, связывается с ними по идентификаторам.
+Use the [clause guide](contract/AGENTS.md) to edit a promise. Its ID leads to [acceptance scenarios](../specs/AGENTS.md). List every clause that a scenario directly interprets, primary clause first.

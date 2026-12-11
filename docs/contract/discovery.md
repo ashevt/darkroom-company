@@ -1,15 +1,15 @@
-# DR-1. От запроса к спецификации
+# DR-1. From request to specification
 
-**DR-1.1.** PM сохраняет исходную формулировку бизнес-результата в инициативе. В итоговой приёмке видно, какую часть исходного запроса взяли в поставку.
+**DR-1.1.** The PM records the founder's original business outcome in the initiative. Final acceptance identifies which part was included in the delivery.
 
-**DR-1.2.** Основатель и PM согласуют первую поставку до разработки. Предложение содержит пользователя, результат, условия применимости, исключения и хотя бы один проверяемый пример. Открытый вопрос, меняющий результат, остаётся виден до ответа.
+**DR-1.2.** The founder and PM agree on the first deliverable before development. The proposal identifies the user, outcome, applicable conditions, exclusions and at least one checkable example. An unresolved choice that changes the result stays visible.
 
-**DR-1.3.** PM сверяет запрос со словарём, контрактом и прежними решениями проекта. Основателю задаются вместе только оставшиеся вопросы, влияющие на объём, эталон или полномочия. Технические решения в согласованных пределах остаются у команды.
+**DR-1.3.** The PM checks the project glossary, contract and earlier decisions. Questions to the founder group the remaining choices affecting scope, reference outcomes or authority. The team owns technical choices within scope.
 
-**DR-1.4.** После согласования PM отражает ожидаемое поведение в репозитории продукта. Каждое самостоятельно изменяемое обещание имеет постоянный ID. В контракте можно найти связанное решение, а в сценарии — проверяемый ID.
+**DR-1.4.** After agreement, the PM records expected behavior in the product repository. Each independently changeable promise gets a stable ID. The clause identifies its authorizing decision and its scenario cites the ID.
 
-**DR-1.5.** Изменение обещания в ходе разработки требует отдельного решения владельца этого обещания. История сохраняет исходную и новую редакции и показывает, какие проверки требуется обновить.
+**DR-1.5.** Changing an agreed promise during delivery requires a decision from its owner. History preserves both versions and identifies affected checks.
 
-При отказе продолжает действовать прежняя редакция. При запросе уточнения зависимая работа возвращается к предложению. Принятие изменения относится к варианту и редакции правила, показанным владельцу. Если правило с тех пор изменилось по существу, PM предъявляет актуальный выбор перед изменением контракта.
+A rejection preserves the previous revision. A request for clarification returns dependent work to discovery. Acceptance applies to the option and revision the owner saw. If the rule has materially changed since then, the PM presents the current choice before changing the contract.
 
-**DR-1.6.** Сценарий изменения поведения задаёт начальные условия, одно значимое действие и наблюдаемый результат. Перед исправлением команда подтверждает ожидаемое расхождение, после исправления проверяет тот же пример. Для численного или предметного вывода PM фиксирует независимый эталон и его происхождение.
+**DR-1.6.** A behavior-change scenario specifies initial conditions, one meaningful action and an observable result. The team captures the expected discrepancy before a fix and checks the same example afterward. For numerical or domain-specific outcomes, the PM records an independent reference and its provenance.

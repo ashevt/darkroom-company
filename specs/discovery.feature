@@ -1,49 +1,49 @@
-Feature: Согласование результата и контракт
+Feature: Agreeing on outcomes and clauses
 
   @covers_DR-1.1
-  Scenario: Сохранение исходной цели
-    Given основатель попросил полностью подготовить итоговый документ
-    When PM предлагает первый ограниченный сценарий
-    Then в родительской задаче видны исходная цель и предложенная часть поставки
+  Scenario: Preserve the original goal
+    Given the founder requested a complete final document
+    When the PM proposes a narrower first delivery
+    Then the parent shows both the original goal and the proposed part
 
   @covers_DR-1.2
-  Scenario: Нерешённая граница результата
-    Given есть два варианта объёма с разными результатами и основатель ещё не выбрал
-    When PM завершает подготовку предложения
-    Then предложение содержит границы, пример и открытый выбор, реализация ждёт согласования
+  Scenario: Unresolved scope
+    Given two possible scopes produce different outcomes and the founder has not chosen one
+    When the PM finishes preparing the proposal
+    Then the proposal shows the boundaries, example and open choice, and implementation awaits agreement
 
   @covers_DR-1.3
-  Scenario: PM использует прежнее решение
-    Given в проекте уже согласованы вход через Google и поддерживаемый формат, неизвестен только язык итогового документа
-    When PM уточняет требования у основателя
-    Then вопрос относится к языку, известные условия приложены со ссылкой на принятое решение
+  Scenario: Reuse an earlier decision
+    Given Google sign-in and the file format are agreed and only the output language is unknown
+    When the PM asks the founder to clarify requirements
+    Then the question asks for the language and links to the decision that settled the other details
 
   @covers_DR-1.4
-  Scenario: Трассируемое обязательство
-    Given основатель согласовал результат, исходное решение имеет ID
-    When PM вносит новое наблюдаемое обещание в Git
-    Then у обещания есть стабильный ID и ссылка на решение, сценарий ссылается на этот ID
+  Scenario: Traceable promise
+    Given the founder agreed to the outcome in an identifiable decision
+    When the PM records the new observable promise in Git
+    Then the clause has a stable ID and decision link, and the scenario references that ID
 
   @covers_DR-1.5
-  Scenario: Изменилась договорённость
-    Given согласованный контракт требует экспорт A, в ходе реализации предложен экспорт B
-    When владелец принимает замену результата
-    Then история связывает исходную и новую редакции, видны затронутые проверки
+  Scenario: Change an agreement
+    Given the accepted contract requires export A and someone proposed export B during implementation
+    When the owner accepts the replacement
+    Then history connects both revisions and identifies affected checks
 
   @covers_DR-1.5
-  Scenario: Владелец отклонил предложенное поведение
-    Given контракт разрешает только формат A, а в Decisions предложена поддержка B
-    When владелец отклоняет предложение
-    Then решение связано с инициативой, действующий пункт по-прежнему обещает только A, разработка B не запускается
+  Scenario: Decline proposed behavior
+    Given the contract supports format A and a Decisions card proposes B
+    When the owner declines the proposal
+    Then the decision links to the initiative, the clause still promises only A and work on B has not started
 
   @covers_DR-1.5
-  Scenario: Ответ относится к устаревшему обещанию
-    Given карточка предлагает заменить A на B, но до ответа владелец согласовал для того же пункта C
-    When приходит подтверждение предложения о замене A на B
-    Then пункт сохраняет C и PM показывает владельцу актуальное расхождение перед новой правкой
+  Scenario: Answer for a superseded promise
+    Given a card proposes changing A to B but the owner has since agreed to C for that clause
+    When confirmation for the A-to-B proposal arrives
+    Then the clause retains C and the PM presents the current discrepancy before any change
 
   @covers_DR-1.6
-  Scenario: Проверка нового численного правила
-    Given PM зафиксировал согласованное правило, источник и независимый пример с итогом 125, исходная версия выдаёт 120
-    When Developer прогоняет тот же пример на исправленной версии
-    Then сохранены исходное расхождение 120 вместо 125 и успешная сверка с 125 на новой ревизии
+  Scenario: Independent numerical reference
+    Given the PM recorded an agreed rule, source and independent example totaling 125 and the baseline returns 120
+    When Developer runs the same example against the corrected revision
+    Then evidence shows the original 120 instead of 125 and the corrected result of 125

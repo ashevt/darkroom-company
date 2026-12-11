@@ -1,11 +1,11 @@
-# Документация
+# Documentation
 
-- Новый участник → [продукт, роли и словарь](product.md).
-- Изменение поведения → [указатель контракта](behavior.md), затем один тематический файл.
-- Ведение инициативы, передача и возврат работы → [порядок поставки](delivery.md).
-- Выбор основного места для данных → [карта знаний](knowledge.md).
-- Транскрипт созвона проекта → [приём и индексация у PM](meetings.md).
-- Границы интеграций и события → [архитектура](architecture.md).
-- Что получает проект после подготовки → [состав шаблона](project_template.md).
+- New to the project → [product, roles and vocabulary](product.md).
+- Changing behavior → [contract index](behavior.md), then one subject.
+- Delivering an initiative or requesting changes → [delivery](delivery.md).
+- Locating authoritative information → [knowledge map](knowledge.md).
+- Receiving a project call transcript → [meeting intake](meetings.md).
+- Integration boundaries, events and state → [architecture](architecture.md).
+- Provisioning a product team → [project template](project_template.md).
 
-Требование живёт в одном тематическом файле. В остальных документах ссылайся на его идентификатор.
+Each requirement has one canonical clause. Reference its ID elsewhere.

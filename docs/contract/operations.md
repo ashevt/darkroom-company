@@ -1,15 +1,21 @@
-# DR-5. Деньги, сбои и след работы
+# DR-5. Spend, recovery and audit
 
-**DR-5.1.** Владелец видит бюджет компании, доступный остаток и предел запуска до начала платной работы. При конкурирующих запусках доступный бюджет учитывает уже зарезервированные траты. Операция с неопределённым верхним пределом затрат требует явного разрешения или ограниченного режима.
+**DR-5.1.** Before paid work, the owner sees the company budget, available balance and per-run limit. Concurrent runs account for outstanding reservations. Work with an unknown upper cost bound requires explicit authorization or a bounded mode.
 
-**DR-5.2.** Для платного вызова фиксируются проект, инициатива, агент, поставщик, фактическая модель, время, единица потребления и стоимость. Учёт различает обычный вход, кэшированный вход и выход по семантике провайдера. Повтор одной квитанции не увеличивает сумму.
+**DR-5.2.** Each paid call records project, initiative, agent, provider, actual model, time, usage units and cost. Token accounting distinguishes uncached input, cached input and output according to the provider's definitions. Replaying a receipt cannot increase the total.
 
-**DR-5.3.** Итог показывает отдельно измеренное потребление, расчёт по тарифу и сверенную с провайдером сумму. Расхождение или расход без атрибуции остаются видимыми. Для сверки выбираются одинаковые проект провайдера, период, валюта и часовой пояс.
+**DR-5.3.** The result distinguishes metered usage, the price-based estimate and provider-reconciled spend. Differences and unattributed charges remain visible. Reconciliation uses the same provider project, period, currency and time zone.
 
-**DR-5.4.** При исчерпании доступного бюджета новый платный вызов останавливается до списания. Уже сделанная работа сохраняется. Повышение лимита требует решения уполномоченного человека. Владельцу доступна ручная остановка очереди данного запуска.
+**DR-5.4.** Exhausting available budget blocks the next paid call before dispatch. Completed work is preserved. Only an authorized human may raise a limit. The owner can manually stop a run's queue.
 
-**DR-5.5.** После рестарта фабрика продолжает с последнего подтверждённого шага. Если внешняя операция могла завершиться до потери ответа, фабрика сначала сверяет результат с провайдером по устойчивому идентификатору. Успешные операции не повторяются.
+**DR-5.5.** After restart, the factory resumes from the last confirmed step. If an external action may have completed before the response was lost, the factory checks the provider using a durable identifier before retrying. Successful actions are reused.
 
-**DR-5.6.** Временный сбой провайдера, отсутствие права и пустая успешная выдача имеют разные результаты. При временном сбое учитываются допустимая параллельность и сигнал повтора провайдера. Повторы ограничены бюджетом и числом попыток. Из интерфейса понятно, чего ждёт запуск.
+**DR-5.6.** A transient provider failure, a permission failure and an empty successful response have distinct outcomes. Retries respect allowed concurrency, provider retry guidance, budget and attempt limits. The UI explains what a run is waiting for.
 
-**DR-5.7.** По инициативе можно восстановить цепочку «поручение → версия контракта → запуск и вызовы → PR и commit → ревью → деплой → решение». Для платного события виден его идентификатор, для решения — автор. Доступ к истории ограничен правами проекта.
+**DR-5.7.** From an initiative an authorized member can trace the request, contract revision, run and calls, PR and commit, review, deployment and decision. Paid events expose their identifiers and decisions record their authors. Access follows project membership.
+
+## Operational requirements proposed in the coverage audit
+
+**DR-5.8.** When a run settles, the ledger converts confirmed usage to actual charges and releases unused reservations once. An uncertain provider outcome stays reserved until reconciled. Stopping a run preserves the cost of work already dispatched.
+
+**DR-5.9.** After loss of the factory's persistent state, an authorized operator can restore the last tested backup into an isolated environment. The restored project retains membership, decision history, spending records and revision references as of its recovery point. Report that point and reconcile external effects before enabling paid work. The owner chooses backup frequency, retention and recovery targets before using real data.

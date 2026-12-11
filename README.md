@@ -1,20 +1,18 @@
 # Darkroom Factory
 
-Darkroom Company строит фабрику, в которой основатель может поставить задачу обычными словами и получить работающую версию продукта, проверенную по согласованным примерам. Каждая компания работает в собственном пространстве Paperclip. Этот репозиторий — дом самой платформы, её требований и общих инженерных практик.
+Darkroom is a design for a software company that a founder can run with a small team of agents. A founder describes an outcome, a Product Manager agrees on an example, a Developer ships a preview, and an independent Reviewer checks the revision. The founder can follow one initiative from the original request to the result, including what it cost.
 
-**Состояние:** планирование. Контракт описывает целевую первую версию. Сценарии заданы до разработки. Для подтверждения работоспособности нужны реализация, привязка сценариев к приложению и сквозная приёмка.
+**Project status.** This repository contains the platform contract, acceptance scenarios, role instructions and a runnable Git exercise. The platform is in planning. Live integrations and end-to-end acceptance are implementation milestones.
 
-| Если хочется понять… | Начать здесь |
+| If you want to… | Start here |
 | --- | --- |
-| Что увидят основатель, сооснователь и тестировщик | [Продукт и границы первой версии](docs/product.md) |
-| Что именно должна делать фабрика | [Карта требований](docs/behavior.md) |
-| Как PM, Developer и Reviewer доводят запрос до поставки | [Порядок работы](docs/delivery.md) |
-| Какие инструкции получает каждый агент и как проверить их на практике | [Роли](roles/AGENTS.md) и [упражнение на одном изменении](examples/meeting_revision.md) |
-| Что автоматически получит новая компания | [Шаблон проекта и роли](docs/project_template.md) |
-| Как организованы источники, требования и память | [Карта знаний](docs/knowledge.md) |
-| Как передать PM транскрипт созвона своего проекта | [Инструкция и пример карточки](docs/meetings.md) |
-| Почему мы принимаем эти инженерные решения | [Журнал разработки фабрики](journal/AGENTS.md) |
-| В какой последовательности строить и как принимать платформу | [План поставки](planning/roadmap.md) и [сценарии](specs/AGENTS.md) |
-| Что уже решено и какие настройки ещё нужны | [Границы решений](planning/decisions.md) |
+| Understand the product, its users and the first release | [Product and glossary](docs/product.md) |
+| Find a particular promise or see what still needs proof | [Behavior contract](docs/behavior.md) and [coverage audit](planning/coverage.md) |
+| Follow the team from request to release | [Delivery](docs/delivery.md) |
+| Train the agents or try an exercise locally | [Role instructions](roles/AGENTS.md) and [meeting revision exercise](examples/meeting_revision.md) |
+| Set up a company and connect its providers | [Project template](docs/project_template.md) and [access checklist](planning/access.md) |
+| Understand project memory or give the PM a call transcript | [Knowledge map](docs/knowledge.md) and [meeting intake](docs/meetings.md) |
+| See how the design evolved | [Development journal](journal/AGENTS.md) |
+| Plan implementation and run structural checks | [Roadmap](planning/roadmap.md), [decisions](planning/decisions.md) and [specification guide](specs/AGENTS.md) |
 
-Для работы агентом начни с [AGENTS.md](AGENTS.md). Конкретную первую компанию и её задание выбирает основатель отдельно. [Учебный пример](examples/AGENTS.md) показывает формат разговора.
+Agents start at [AGENTS.md](AGENTS.md). The founder will choose the first real company and assignment separately. The [tax product walkthrough](examples/tax_platform.md) illustrates the interview and acceptance process.

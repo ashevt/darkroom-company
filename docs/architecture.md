@@ -1,37 +1,33 @@
-# Границы платформы
+# Platform boundaries
 
-## Компоненты и владельцы состояния
-
-| Компонент | Что хранит и за что отвечает | Чем подтверждается результат |
+| Component | State it owns | Evidence |
 | --- | --- | --- |
-| Paperclip в режиме с аутентификацией | Членство, компании, проекты, родительские задачи, подзадачи, назначения, стадии, взаимодействия, решения и переключение контекста | Проверка доступа от имени двух компаний, история задачи и карточка получателя |
-| Darkroom | Привязки ресурсов проекта, состояние подготовки и запусков, резервы бюджета, связь ревизии с ревью, деплоем и итогом | Устойчивая запись шага и внешние идентификаторы. После рестарта запись сверяется с провайдером |
-| GitHub | Приватный репозиторий продукта, локальные инструкции, контракт, сценарии, изменения и история ревизий | Commit и PR. У каждой версии требований есть воспроизводимая ссылка |
-| Среда исполнения | Рабочее место агента с доступом только к ресурсам проекта. Для размещения Paperclip и изолированной работы подходит exe.dev | Фактическая проверка разрешённого инструмента в среде исполнителя |
-| Vercel | Веб-проект, окружения, история сборки, адрес демо и идентификаторы деплоев | Проверка доступности и соответствия commit с развёрнутой версией. Продвижение в production отдельное |
-| Supabase через Vercel Marketplace | Google Auth приложения, продуктовые записи, закрытые файлы по пользователю | Повторный вход возвращает прежнюю запись. Другой пользователь не может прочитать чужие данные |
-| Хранилище секретов провайдера | Подключения и значения для среды проекта | В Darkroom видны только ссылка на секрет, окружение и состояние доступа |
+| Paperclip in authenticated mode | Companies, membership, projects, parent tasks, subtasks, assignments, stages, interactions and decisions | Access checks from two companies, task history and the recipient's decision card |
+| Darkroom | Project resource bindings, provisioning and run state, spending reservations and linkage from review to deployment | Durable step record and provider IDs reconciled after restart |
+| GitHub | Each product's private repository, local guides, contracts, scenarios, changes and revision history | PR, commit and a permanent reference to each requirements revision |
+| Execution environment | An isolated agent workspace with project resources. exe.dev is the proposed host for Paperclip and isolated workers | A role exercises an allowed tool from its actual environment |
+| Vercel | Web project, environments, build history, demo URL and deployment IDs | A reachability check and the deployed commit. Promotion requires separate authority |
+| Supabase through Vercel Marketplace | Product Google Auth, application records and per-user private files | Returning users recover their records and a different user cannot read them |
+| Provider secret store | Environment-specific connections and secret values | Darkroom exposes the reference, environment and access status |
 
-[Политика исполнения Paperclip](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/guides/execution-policy.md) · [Attention и Decisions](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/api/attention.md) · [Инструменты Vercel](https://vercel.com/docs/agent-resources/vercel-mcp/tools/projects) · [Интеграция Supabase](https://supabase.com/docs/guides/integrations/vercel-marketplace)
+[Paperclip execution policy](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/guides/execution-policy.md) · [Attention and Decisions](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/api/attention.md) · [Vercel project tools](https://vercel.com/docs/agent-resources/vercel-mcp/tools/projects) · [Supabase integration](https://supabase.com/docs/guides/integrations/vercel-marketplace)
 
-## Два Google-входа
+## Two Google sign-ins
 
-В Darkroom приглашение связывает подтверждённую identity с членством в конкретной компании. В прототипе любой посетитель может открыть страницу, войти через Google и получить запись пользователя продукта. Постоянный адрес демо и разрешённый OAuth callback входят в подготовку проекта. Права на продуктовые данные проверяет сам продукт. Доступы, выданные инструменту в чате основателя, нужно отдельно предоставить среде фабрики.
+In Darkroom, an invitation ties a verified identity to membership in a company. At a public prototype URL, any visitor can sign in with Google and create an account in that product. Provisioning includes a stable demo address and authorized OAuth callback. The product enforces permissions on its data. A tool connected in the founder's chat requires a separate grant to the factory runtime.
 
-## Один запуск
+## One run
 
-Родительская задача связывает подзадачи и результаты по ID компании и проекта. До вызова адаптер проверяет полномочия и резерв бюджета. Для операции с внешним эффектом он сохраняет устойчивый ключ и результат провайдера. Ключ создания проекта, ID доставки события, ID платной квитанции и ревизия ревью относятся к разным операциям. После сбоя каждый из них нужен для своей сверки.
+The parent task links work and results by company and project. Before a call the adapter checks authority and spending headroom. For an external effect it persists an operation key and provider result. A provisioning key, event delivery ID, billing receipt ID and reviewed revision identify different things. Recovery reconciles each against its own source.
 
-Воспроизводимая история содержит события и их причины. Рабочие состояния выводятся по подтверждённым действиям. Это позволяет проверять переходы, не обязывая каждый продукт использовать event sourcing. Контракт определяет то, что видит пользователь; выбор конкретных таблиц и очереди остаётся за реализацией.
+Record events and their causes. Derive run state from confirmed actions. The product contract governs observable outcomes. Teams can choose their storage and queues, including designs that do not use event sourcing. With Git deployments, configure branch and release controls so that creating or accepting a preview alone cannot promote it. Log the verified deployment and the person who authorized release.
 
-У продуктов с Git-деплоем правила защиты ветки и конфигурация production должны исключать выпуск при одном лишь создании или приёмке preview. В приёмочном журнале отдельно отмечаются проверенный деплой и автор решения о выпуске.
-
-| Ситуация | Следующее допустимое действие |
+| Observation | Next permitted action |
 | --- | --- |
-| Основатель подтвердил объём | PM оформляет контракт и направляет работу Developer |
-| Зависимости готовы | Продолжить текущий ручной запуск в пределах полномочий и бюджета |
-| Provider принял запрос, подтверждение потеряно | Найти ранее созданный ресурс и завершить шаг |
-| Reviewer вернул проверяемый дефект | Developer исправляет и представляет актуальную ревизию |
-| Истёк бюджет или внешний доступ | Сохранить результат, поставить работу в ожидание, показать условие продолжения |
-| Человек ответил на открытую карточку | Уполномоченный участник фиксирует ответ и продолжает нужную стадию один раз |
-| Ревизия принята PM | Опубликовать карточку итога с проверенной ссылкой |
+| Founder confirmed scope | PM records the contract and hands work to Developer |
+| Dependencies are ready | Continue the existing manual run within its authority and budget |
+| Provider accepted a request but its reply was lost | Look up the existing resource and finish recording the step |
+| Reviewer reproduced a defect | Developer fixes it and submits the current revision |
+| Budget or external access ran out | Save the result, pause and show what would allow work to resume |
+| Owner answered an open decision | Record the authorized answer and continue the affected stage once |
+| PM accepted the revision | Publish the result card with a verified link |

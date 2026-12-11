@@ -1,3 +1,3 @@
-# Индекс знаний
+# Knowledge index
 
-Для выбора источника открой [карточки](cards/AGENTS.md). Если вопрос объединяет несколько наблюдений, открой [тематические заметки](arcs/AGENTS.md). В начало агентской сессии достаточно загрузить этот указатель.
+Use [cards](cards/AGENTS.md) to select a source. Use [thematic notes](arcs/AGENTS.md) when a question connects multiple observations. Start a session with this guide and open material relevant to its task.

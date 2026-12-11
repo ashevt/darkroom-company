@@ -1,5 +1,5 @@
-# Как проследить обещание до проверки
+# Trace a promise to a check
 
-Искать по словам «контракт», «Covers», «Given», «прогрессивное раскрытие». В [перечне источников](../../01_capture/course_sources.md) перейти к From product to feature clauses and specs для связи требования и сценария, к Make the approach work in your own projects для структуры общей памяти. Проверено по материалам 11 декабря 2026 года.
+Search terms include contract, Covers, Given and progressive disclosure. In the [source list](../../01_capture/course_sources.md), use *From product to feature clauses and specs* for clause-to-scenario mapping and *Make the approach work in your own projects* for the structure of shared memory. Checked against the teaching materials on December 11, 2026.
 
-Если вопрос касается применения в Darkroom, дальше ведёт [запись о принятии](../../03_apply/practice.md).
+For local application, continue to the [adoption record](../../03_apply/practice.md).

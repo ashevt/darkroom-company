@@ -1,3 +1,3 @@
-# Тематические заметки
+# Thematic notes
 
-[От документа к доказательству](context_and_proof.md) связывает навигацию по источникам и проверку поведения. Новую заметку имеет смысл завести, когда несколько карточек вместе меняют ответ на содержательный вопрос.
+[From source to proof](context_and_proof.md) connects source navigation and behavior verification. Add a note when multiple cards together change the answer to a substantive question.

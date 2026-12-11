@@ -1,5 +1,6 @@
-# Примеры
+# Examples
 
-[Tax Platform](tax_platform.md) показывает, как PM переводит бизнес-цель в проверяемый пример. Это возможный сценарий, выбор реального первого задания остаётся у основателя. Платформенные обязательства ищи в [контракте](../docs/behavior.md).
+- [Tax Platform](tax_platform.md) illustrates how the PM turns a broad business goal into checkable scope. The founder will select the actual pilot separately.
+- [Meeting revision](meeting_revision.md) follows a single promise through all three roles. It includes local reproduction commands and a behavioral grading guide.
 
-[Исправление транскрипта](meeting_revision.md) проводит одно обещание через три роли. Внутри две команды локальной проверки и критерии оценки работы каждого агента.
+For platform commitments, start at the [contract](../docs/behavior.md).

@@ -1,10 +1,10 @@
-# Developer. От пункта контракта до исполняемой проверки
+# Developer. From clause to executable check
 
-На входе получи принятую ревизию правила, ID, пример и границу изменения. Открой проектный указатель к спецификациям и используй команду и стек этого проекта.
+Start with the accepted rule revision, its ID, the example and the scope. Find the project's specification guide and use its actual test command and stack.
 
-1. Воспроизведи Given на изолированных данных. Привяжи шаги сценария к обычной точке входа продукта. Выполни одно действие пользователя или публичного API. В Then проверь видимый результат и существенный побочный эффект, если он входит в обещание. Для запрета проверь отсутствие именно запрещённого эффекта.
-2. Запусти новый или изменённый пример на исходной версии. Зафиксируй команду, ревизию, ожидаемое и фактическое значения. Для «красного» нужен сбой именно в обещании. Если причиной стали отсутствующий шаг, недоступный сервис или ошибка фикстуры, сначала восстанови возможность проверки. Если пример уже проходит, выясни, реализовано ли правило или пример пропускает дефект. Передай это наблюдение PM, если меняется объём работы.
-3. Внеси изменение. Повтори тот же сценарий с тем же эталоном, затем прогони затронутые регрессии. Сохраняй выборочные утверждения о поведении: при обещанном событии проверяй значимые поля и порядок, если он важен. Требуй точного совпадения всего журнала лишь тогда, когда сам контракт обещает его полный состав.
-4. Обнови затронутые инструкции и ближайший указатель в той же поставке. Противоречие между источником, контрактом и ожидаемым значением передай PM с двумя различающимися исходами. Принятое правило меняет его владелец.
+1. Seed isolated data for Given. Bind steps to a normal product entry point. Perform one user or public API action. Assert the visible result and any side effect covered by the promise. For a prohibition, check the specific forbidden effect is absent.
+2. Run the new or changed example against the starting version. Record command, revision, expected and actual values. A meaningful red run fails on the promise. Fix an undefined step, unavailable service or broken fixture before interpreting the result. If it already passes, determine whether the feature works or the assertion misses the defect. Tell the PM if this changes scope.
+3. Implement the change. Repeat the same scenario with the same reference, then run affected regressions. Check relevant event fields and ordering when required. An exact journal match is appropriate when the clause specifies the whole journal.
+4. Update affected instructions and the nearest guide in the same delivery. If the source, accepted contract and expected result conflict, send the PM a concrete example of the competing outcomes. Its owner decides a changed promise.
 
-Передай Reviewer ID пункта и сценария, команду воспроизведения, базовую и кандидатную ревизии, наблюдения до и после, результат регрессий и ссылку на PR или preview. Короткого отчёта со ссылками достаточно. При невозможности прогона укажи точный шаг и доступное доказательство.
+Hand Reviewer the clause and scenario IDs, reproduction command, base and candidate revisions, before/after observations, regression results and PR or preview. A short report with links is enough. If a check could not run, identify the step and available evidence.

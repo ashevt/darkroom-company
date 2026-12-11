@@ -1,5 +1,5 @@
-# От документа к доказательству
+# From source to proof
 
-У агента два разных вопроса: где узнать действующее обещание и как проверить, что оно исполнено. Указатель ведёт к обязательству в Git; его ID ведёт к наблюдаемому сценарию. Решение и результат прогона принадлежат конкретной инициативе и ревизии.
+An agent needs to find the current promise and verify that the implementation keeps it. The guide leads to the clause in Git. The clause ID leads to an observable scenario. The decision and run result belong to a specific initiative and revision.
 
-Открытый вопрос пилота: сможет ли свежий агент найти последнюю принятую ревизию после изменения контракта, открыв только нужную ветку? Для ответа потребуется [проверка знаний](../../../specs/knowledge.feature). [Карточка источника](../cards/course_method.md).
+The pilot should test whether a fresh agent can find the latest accepted revision after a contract change by following only the relevant branch. [Knowledge checks](../../../specs/knowledge.feature) · [Source card](../cards/course_method.md)

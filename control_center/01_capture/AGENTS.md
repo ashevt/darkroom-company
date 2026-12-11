@@ -1,3 +1,3 @@
-# Сохранённые источники
+# Captured sources
 
-Ищи оригинал по автору, дате и версии. [Материалы Рината](course_sources.md) сохранены как ссылки с описанием происхождения. Для исправления оставь новую версию со ссылкой на предыдущую. Интерпретация и поисковые слова принадлежат [индексу](../02_index/AGENTS.md).
+Find originals by author, date and version. [Course sources](course_sources.md) records references and provenance. Preserve original bytes and attribution for authorized copies. Put a correction alongside the prior version and record the relationship. Interpretation and search terms belong in the [index](../02_index/AGENTS.md).

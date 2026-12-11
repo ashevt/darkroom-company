@@ -1,3 +1,3 @@
-# Применение
+# Applying a practice
 
-[Принятая практика Darkroom](practice.md) ведёт к её конкретному воплощению. [Реестр проектов](projects.md) показывает владельца контракта. При переносе запиши проект, изменение, основание и результат проверки.
+The [adopted practice](practice.md) points to its implementation. The [project registry](projects.md) identifies the owner of each contract. When applying a practice, record the project, change, reason and verification outcome.

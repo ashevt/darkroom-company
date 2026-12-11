@@ -1,61 +1,61 @@
-Feature: Членство и видимость
+Feature: Membership and visibility
 
   @covers_DR-4.1
-  Scenario: Вход по приглашению
-    Given у Лены приглашение в A на её подтверждённый Google-адрес
-    When Лена входит в фабрику через Google
-    Then в компании A появляется одно членство Лены
+  Scenario: Accept a Google invitation
+    Given Lena holds an invitation to A for her verified Google address
+    When Lena signs in to the factory through Google
+    Then Lena has one membership in A
 
   @covers_DR-4.1
-  Scenario: Чужой адрес приглашения
-    Given приглашение в A адресовано Лене
-    When друг открывает приглашение и входит под своим подтверждённым адресом
-    Then друг не получает членства и не видит проекты A
+  Scenario: Invitation opened with another address
+    Given the invitation to A is addressed to Lena
+    When a friend opens it and signs in with their own verified address
+    Then the friend gains no membership and sees no projects in A
 
   @covers_DR-4.1
-  Scenario: Повторный вход участника
-    Given Лена уже приняла приглашение в A и имеет открытые задачи
-    When Лена повторно входит в фабрику с той же Google identity
-    Then открывается прежний аккаунт с тем же членством и теми же доступными задачами
+  Scenario: Returning member
+    Given Lena accepted an invitation to A and has open tasks
+    When Lena signs in with the same Google identity
+    Then the original account opens with its membership and accessible tasks
 
   @covers_DR-4.2
-  Scenario: Прямая ссылка чужой компании
-    Given у Лены есть доступ только к A и известен идентификатор закрытого проекта B
-    When Лена запрашивает проект B по идентификатору
-    Then она не получает его название, задачи или содержимое
+  Scenario: Direct link to another company
+    Given Lena belongs only to A and knows the identifier of a private project in B
+    When Lena requests B's project by ID
+    Then its name, tasks and contents are withheld
 
   @covers_DR-4.2
-  Scenario: Поиск соблюдает границу доступа
-    Given только B содержит решение с уникальным названием, а Лена состоит только в A
-    When Лена ищет это название из A
-    Then закрытое решение отсутствует в результатах и счётчиках
+  Scenario: Search respects membership
+    Given B alone has a decision with a unique title and Lena belongs only to A
+    When Lena searches for the title from A
+    Then search results and counts reveal no private decision
 
   @covers_DR-4.3
-  Scenario: Смена активной компании
-    Given Ира состоит в A и B и переключилась с A на B
-    When Ира создаёт инициативу в проекте B
-    Then инициатива и её финансовая привязка принадлежат B
+  Scenario: Switch the active company
+    Given Ira belongs to A and B and has switched from A to B
+    When Ira creates an initiative in a B project
+    Then the initiative and its spending allocation belong to B
 
   @covers_DR-4.4
-  Scenario: Отзыв во время сессии
-    Given Ира вошла в A и B, владелец отозвал доступ Иры к проекту A
-    When Ира повторяет запрос к закрытому проекту A в открытой сессии
-    Then в запросе отказано, а её членство в B сохранено
+  Scenario: Revoke access during a session
+    Given Ira is signed in to A and B and the owner revoked her access to a project in A
+    When Ira requests the restricted project again in her existing session
+    Then access is denied and her membership in B is preserved
 
   @covers_DR-4.4
-  Scenario: Совместный проект для двух сооснователей
-    Given у компании A есть проекты X и Y и у Иры уже есть аккаунт фабрики
-    When владелец предоставляет Ире доступ только к X
-    Then Ира открывает X и не видит закрытый проект Y
+  Scenario: Share one project with a co-founder
+    Given A owns projects X and Y and Ira already has a factory account
+    When the owner grants Ira access to X only
+    Then Ira can open X and cannot see private project Y
 
   @covers_DR-4.5
-  Scenario: Перенос Developer
-    Given версия роли Developer из A установлена в B со своими ресурсами
-    When Developer компании B обращается к приватному репозиторию A
-    Then доступ отклонён, история запусков A исполнителю B недоступна
+  Scenario: Transfer a Developer role
+    Given A's Developer template was installed in B with B's own resources
+    When Developer in B requests A's private repository
+    Then access is denied and A's run history is unavailable
 
   @covers_DR-4.6
-  Scenario: Разделение тестировщиков
-    Given два тестировщика вошли в публичное демо, один сохранил приватный файл
-    When второй запрашивает файл первого по известному идентификатору
-    Then содержимое файла недоступно и членство в фабрике у тестировщика не появляется
+  Scenario: Isolate two testers
+    Given two testers signed in to a public demo and one saved a private file
+    When the other requests that file using its known ID
+    Then the file is inaccessible and demo sign-in has granted no factory membership

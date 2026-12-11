@@ -1,19 +1,25 @@
-# DR-2. Подготовка проекта
+# DR-2. Workspace provisioning
 
-**DR-2.1.** Запрос «Создать компанию из шаблона» подготавливает рабочее место команды. Повтор одной операции, в том числе одновременный, возвращает созданные ресурсы и продолжает незавершённые шаги.
+**DR-2.1.** Creating a company from a template prepares the team's workspace. Repeating the same request, even concurrently, reuses created resources and resumes missing steps.
 
-**DR-2.2.** Общедоступный адрес демо позволяет новому тестировщику войти через Google. Первый успешный вход создаёт запись пользователя этого продукта, повторный вход находит ту же запись.
+**DR-2.2.** A public demo URL lets a new tester sign in with Google. First sign-in creates a product user record and subsequent visits recover it.
 
-**DR-2.3.** Перед первым запуском владелец видит привязанные к проекту приватный репозиторий, изолированную среду исполнения, тестовый деплой, базу и хранилище, файловую базу знаний, бюджет и команду PM / Developer / Reviewer. Статус готовности требует проверки доступности ресурсов от имени соответствующих ролей.
+**DR-2.3.** Before the first run the owner sees the project's private repository, isolated runtime, test deployment, database and storage, file-based knowledge base, budget and PM / Developer / Reviewer team. Readiness requires successful access checks under the relevant roles.
 
-**DR-2.4.** При отсутствии внешнего разрешения владелец видит конкретный сервис, требуемое действие и ссылку для подключения. После однократного подключения команда переиспользует разрешённую привязку на следующих задачах. Секрет вводится в предназначенном для этого хранилище.
+**DR-2.4.** When an external permission is missing, the owner sees the service, required action and connection link. After one-time authorization, subsequent tasks reuse the permitted binding. Secret values are entered in the designated secret store.
 
-**DR-2.5.** Исполнитель получает инструменты и ссылки на секреты для своего окружения. Значения секретов скрыты от задач, коммитов, логов, доказательств и передаваемых шаблонов.
+**DR-2.5.** An agent receives its environment's tools and secret references. Secret values stay out of tasks, commits, logs, evidence and portable role templates.
 
-**DR-2.6.** Ресурс с ошибкой, работающий preview и недоступный деплой различимы по статусу. Доступная тестировщику ссылка ведёт на проверяемый деплой. Состояние сохраняет провайдера, идентификатор проекта, ревизию и результат проверки доступности.
+**DR-2.6.** A failed resource, a working preview and an unreachable deployment have distinguishable statuses. The tester's link opens the deployment under test. The record includes provider, project ID, revision and reachability check.
 
-**DR-2.7.** Приёмка preview и выпуск в production имеют раздельные полномочия. Production получает только явно разрешённую версию. Решение о выпуске относится к конкретному проекту и ревизии.
+**DR-2.7.** Preview acceptance and production release have separate permissions. Production receives only a revision explicitly authorized for the project.
 
-**DR-2.8.** Владелец видит выбранную для роли модель, поддерживаемые параметры рассуждения и разрешённые инструменты. Недоступная конфигурация показывается до первого платного запуска. Использование резервной модели следует явно заданной политике компании.
+**DR-2.8.** The owner sees each role's selected model, supported reasoning settings and allowed tools. Unsupported configurations are visible before the first paid call. Fallback models follow explicit company policy.
 
-**DR-2.9.** При открытии работы в чистой сессии каждый из трёх агентов получает назначенную ролевую инструкцию и корневой указатель своего продукта. Команда может установить, какая версия инструкции действовала в запуске. Если файл нужной версии недоступен этой роли, подготовка показывает роль и недостающий файл до платного запуска.
+**DR-2.9.** In a fresh session each of the three agents receives its role instructions and product root guide. The team can identify the instruction version used by a run. If that version is inaccessible, setup identifies the role and missing file before paid execution.
+
+## Operational requirements proposed in the coverage audit
+
+**DR-2.10.** An authorized release owner can restore a previously accepted application deployment in the same project and see the resulting live revision and release history. When the older version is incompatible with the current data schema, surface the incompatibility before promotion. Database recovery is a separate operation.
+
+**DR-2.11.** On project retirement the authorized owner can see and stop future runs, inspect project-owned provider resources, and choose which to retain or release. Retirement preserves the audit trail and shows outstanding billable resources and provider confirmations. Destructive release requires an explicit choice for that resource and project.

@@ -1,9 +1,9 @@
-# Как работать в своей роли
+# Working in your role
 
-Открой свою инструкцию, затем пройди по корневому `AGENTS.md` текущего продукта к одному нужному пункту и его проверке.
+Open your instructions, then follow the product's root guide to the relevant local clause and check.
 
-- [PM](pm.md) согласует обещание, ведёт документацию и принимает версию как пользователь.
-- [Developer](developer.md) превращает пример в исполняемую проверку и передаёт проверенную ревизию.
-- [Reviewer](reviewer.md) независимо воспроизводит обещанное поведение и выносит техническое заключение.
+- [PM](pm.md) agrees on the promise, maintains documentation and accepts the version as a user.
+- [Developer](developer.md) makes the example executable and delivers a verified revision.
+- [Reviewer](reviewer.md) independently reproduces the promise and issues a technical verdict.
 
-У связанного изменения один маршрут: решение → пункт со стабильным ID → сценарий с Covers → результат прогона на конкретной ревизии → приёмка этой версии. При передаче укажи, где следующий участник может проверить твой вывод. Используй доступы и бюджет текущего проекта.
+Follow a change from decision to stable clause ID, Covers scenario, run result at a revision and acceptance of that version. At handoff, tell the next person where to verify your conclusion. Use the current project's grants and budget.

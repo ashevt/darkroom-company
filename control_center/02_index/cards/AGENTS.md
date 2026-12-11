@@ -1,3 +1,3 @@
-# Карточки источников
+# Source cards
 
-[Метод курса](course_method.md) — дерево контекста, feature clauses, Covers и приёмка. У новой карточки укажи источник, слова для поиска, конкретный раздел и дату проверки. Сохраняй ровно столько, чтобы решить, стоит ли читать оригинал.
+The [course method](course_method.md) covers context trees, feature clauses, Covers and acceptance. For each card identify its source, search terms, useful passage and verification date. Include enough for a reader to decide whether to open the original.

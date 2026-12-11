@@ -1,13 +1,13 @@
-# DR-4. Участники и изоляция
+# DR-4. Membership and isolation
 
-**DR-4.1.** Приглашённый человек входит через Google с подтверждённым адресом приглашения и получает членство в указанной компании. Повторный вход восстанавливает тот же аккаунт.
+**DR-4.1.** A person invited to a company signs in through Google with the verified address on the invitation. Returning with the same identity restores the account and membership.
 
-**DR-4.2.** Участник видит компании и проекты, на которые ему выдан доступ. Поиск, прямые ссылки, API, карточки решений и ссылки на внутренние доказательства соблюдают одинаковую границу доступа.
+**DR-4.2.** Members see the companies and projects they can access. Search, direct links, APIs, Decisions and internal evidence links enforce the same boundary.
 
-**DR-4.3.** Один аккаунт может состоять в нескольких компаниях. После переключения новый запрос, задача и расход относятся к явно выбранным компании и проекту.
+**DR-4.3.** An account can belong to several companies. After a switch, new requests, tasks and charges belong to the explicitly selected company and project.
 
-**DR-4.4.** Владелец может добавить или отозвать доступ коллеги к выбранному проекту. Отзыв действует и на новые запросы существующей сессии. Участие человека в других проектах сохраняется.
+**DR-4.4.** An owner can grant or revoke a colleague's access to a selected project. Revocation applies to new requests from existing sessions. Membership in other projects is preserved.
 
-**DR-4.5.** Назначенный агент может использовать только ресурсы своего проекта в пределах роли. Ручная установка той же роли в другой компании создаёт отдельного исполнителя со своими полномочиями, бюджетом и историей.
+**DR-4.5.** Agents can use only their project's resources within their role. Installing the same role in another company creates a distinct agent with its own grants, budget and history.
 
-**DR-4.6.** Вход внешнего тестировщика в прототип открывает его данные в этом продукте. Членство в фабрике выдаётся отдельным приглашением. Данные другого тестировщика закрыты и при прямом запросе к API.
+**DR-4.6.** An external tester who signs in to a prototype can access their own product data. Factory membership requires a separate invitation. Direct API requests enforce isolation between testers.

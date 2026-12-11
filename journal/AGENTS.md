@@ -1,7 +1,7 @@
-# Журнал разработки Darkroom Factory
+# Factory development journal
 
-- [11 декабря 2026. Файловая память, граница человеческого решения и первый путь для созвонов](2026-12-11.md).
+- [December 11, 2026. File-based memory, human decisions, meeting intake and proof through review](2026-12-11.md)
 
-Добавляй запись в ходе работы, когда выбрали между реальными вариантами, столкнулись с неожиданным результатом или проверили прежнюю гипотезу. Укажи дату, исходную проблему, варианты, причину выбора, свидетельство и то, что пока неизвестно. Достаточно абзаца и ссылки на commit, сценарий, PR или разрешённое наблюдение. Новую запись добавь в этот указатель.
+Add a dated entry when a real alternative was considered, a test surprised the team or an earlier hypothesis was checked. Record the problem, alternatives, choice, evidence and outstanding question. A paragraph and a link to the commit, scenario, PR or authorized observation are enough. Add a route here to each new entry.
 
-Это рабочие заметки для будущих статей. Закрытые материалы и слова участников остаются в репозитории их проекта. Для публичного текста отдельно согласуются цитаты, названия и сведения о результатах конкретной команды. Изменения обязательств по-прежнему ищи в [контракте](../docs/behavior.md).
+These are working notes for future articles. Private project material and participants' words stay in their project. Obtain permission for quotations, names and team-specific results before publication. Accepted obligations live in the [contract](../docs/behavior.md).

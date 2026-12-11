@@ -1,26 +1,26 @@
-# Иллюстрация интервью и приёмки
+# Example interview and acceptance
 
-Пример служит для обсуждения метода. Конкретную первую компанию и её рабочее задание основатель выберет отдельно.
+This is an illustration of the method. The first company and its production work remain the founder's choice.
 
-Исходный запрос основателя: «Хочу минимальный продукт, в который загружаю необходимые налоговые документы и получаю рассчитанную полную налоговую декларацию».
+The founder asks, “I want a minimal product where I upload the necessary tax documents and get a fully calculated tax return.”
 
-## Первый разговор
+## The first conversation
 
-PM сохраняет этот запрос и уточняет границу слова «полная». Для какой юрисдикции, налогового года и категории налогоплательщика готовим декларацию? Какие документы достаточны? Результат — набор заполненных форм для проверки или также подача в налоговый орган? Какой пример с независимо известным результатом можно использовать при приёмке? Ответы определит основатель вместе с предметным экспертом.
+Keep the goal intact and explore what “full” means for this user. Which jurisdiction, tax year and taxpayer profile apply? Which documents are sufficient? Does the outcome include submission to the tax authority or completed forms for review? Which independently verified example will establish correctness? The founder and a domain expert answer these questions.
 
-## Предложение для обсуждения
+## A scope proposal
 
-Выбрать один согласованный профиль налогоплательщика и все требуемые для него формы, один год и синтетический комплект. До разработки зафиксировать применимую версию официальных форм и инструкций. Получить проверенный специалистом либо опубликованный эталон с ожидаемыми суммами по строкам, включая округления и ключевые итоги. Действия для неподдерживаемого профиля и неполного комплекта согласовать отдельно. Цель пилота — оценить пригодность декларации, а не только распознавание полей.
+Choose one agreed taxpayer profile, one year, a synthetic input packet and all forms that profile needs. Pin the applicable official forms and instructions. Obtain a published or expert-verified reference with expected line values, rounding and totals. Agree separately on incomplete inputs and unsupported profiles. Acceptance should establish that the return is usable for its agreed purpose.
 
-Следующие формулировки — кандидаты в контракт Tax Platform. Они не являются принятыми правилами продукта или исполняемыми тестами.
+These are candidate product clauses for discussion.
 
-| Пункт | Наблюдаемое обещание | Как его проверить |
+| Candidate | Promise | Acceptance example |
 | --- | --- | --- |
-| TAX-1 | Для согласованного профиля и полного набора документов пользователь получает все предусмотренные для него формы с рассчитанными строками. | Given проверенный комплект и официальная версия формы, When пользователь создаёт декларацию, Then набор форм и значения согласованных строк совпадают с независимым эталоном. Covers TAX-1. |
-| TAX-2 | При отсутствии обязательного документа пользователь видит, что добавить. Статус декларации отражает неполноту. | Given тот же комплект без одного обязательного документа, When пользователь просит декларацию, Then назван недостающий документ и результат не помечен готовым. Covers TAX-2. |
+| TAX-1 | For the agreed profile and a complete packet, the user receives all required forms with calculated entries. | Given the reference packet and form revision, when the user generates the return, the form set and agreed lines match the independent reference. Covers TAX-1. |
+| TAX-2 | If a required document is absent, the user sees what to add and the return is marked incomplete. | Given the same packet missing one required document, when the user requests the return, the result names that document and withholds ready status. Covers TAX-2. |
 
-Developer пишет исполняемые сценарии в репозитории Tax Platform после согласования. Reviewer проверяет их на нужной ревизии. PM входит в preview через Google, загружает синтетический комплект, получает формы и сравнивает строки с эталоном. В родительскую задачу возвращаются ссылка на демо, ревизия, фактический результат проверки и границы применимости. Короткая запись экрана может показать путь основателю. Полноту и правильность расчёта подтверждает сверка с эталоном.
+After agreement, Developer writes the executable examples in the product repository. Reviewer checks them on the candidate revision. The PM signs in to the preview with Google, uploads the synthetic packet, generates the forms and compares the relevant lines with the reference. The parent task records the URL, revision, observations and limits. A short recording can show the user journey. The independent reference establishes the numerical result.
 
-## Что доказывает этот сценарий для Darkroom
+## What this demonstrates for Darkroom
 
-Основатель сформулировал бизнес-результат, подтвердил предложенные границы, а затем смог самостоятельно проверить рассчитанную декларацию по ссылке. История передачи, решение о пределах версии и доказательства приёмки доступны из одной родительской задачи. Если проверку пройти не удалось, основатель видит конкретно какой пример разошёлся и какой следующий выбор от него требуется.
+The founder states the business outcome, confirms its boundaries and can verify a calculated return from one link. The parent task retains the handoff history, scope decision and evidence. On failure, it identifies which example diverged and any next choice that belongs to the founder.

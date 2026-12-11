@@ -1,85 +1,103 @@
-Feature: Управление поставкой
+Feature: Delivery management
 
   @covers_DR-3.1
-  Scenario: Явное поручение будит агента
-    Given у назначенного PM отключено расписание, активной инициативы нет
-    When основатель отправляет PM поручение из проекта
-    Then возникает один относящийся к поручению запуск
+  Scenario: An explicit assignment wakes the agent
+    Given the assigned PM has scheduling disabled and no active initiative
+    When the founder sends an instruction to the PM from the project
+    Then exactly one run is associated with the request
 
   @covers_DR-3.1
-  Scenario: Черновик за ночь
-    Given у основателя сохранён черновик поручения, расписания выключены
-    When проходит ночь без ручного запуска
-    Then число платных запусков по черновику равно нулю
+  Scenario: Draft left overnight
+    Given the founder has a saved draft and schedules are off
+    When a night passes without a manual start
+    Then paid runs for the draft total zero
 
   @covers_DR-3.2
-  Scenario: Проверяемый возврат
-    Given Developer сдал commit C, в нём исправленное поле теряется после обновления страницы
-    When Reviewer запрашивает изменение с приведёнными действиями
-    Then задача возвращается Developer с вводом, ожидаемым и фактическим значением
+  Scenario: Return an actionable defect
+    Given Developer submitted commit C where a corrected field is lost on refresh
+    When Reviewer requests a change with reproduction steps
+    Then the task returns to Developer with inputs, expected value and actual value
 
   @covers_DR-3.3
-  Scenario: Приёмка со ссылкой
-    Given Reviewer одобрил C, PM прошёл согласованный сценарий на деплое V этой ревизии
-    When PM принимает поставку
-    Then в родителе один итог с V, C, проверенным результатом, ограничениями и расходом
+  Scenario: Accept with a version link
+    Given Reviewer approved C and the PM exercised the agreed path on deployment V of C
+    When the PM accepts the delivery
+    Then the parent contains one result with V, C, verified outcome, limitations and cost
 
   @covers_DR-3.4
-  Scenario: Повтор уведомления об одном выборе
-    Given в родителе уже открыта адресованная основателю карточка о формате итогового документа
-    When событие о том же выборе доставлено повторно
-    Then в Decisions основателя ровно одна открытая карточка по выбору со ссылкой на родителя
+  Scenario: Duplicate notification for one choice
+    Given the parent already has an open decision for the founder on the output format
+    When the same choice event is redelivered
+    Then the founder sees exactly one open Decisions card for this choice linked to the parent
 
   @covers_DR-3.4
-  Scenario: Ответ доставлен дважды
-    Given основатель ответил на карточку и первая доставка ответа уже возобновила задачу
-    When обработчик получает тот же ответ повторно
-    Then остаётся одно решение и одно продолжение работы
+  Scenario: Answer delivered twice
+    Given the founder answered the card and the first delivery already resumed the task
+    When the handler receives the same answer again
+    Then there is one decision and one continuation
 
   @covers_DR-3.4 @covers_DR-5.4
-  Scenario: Дополнительный расход разрешён одному запуску
-    Given запуски X и Y ожидают бюджета, уполномоченному владельцу показана карточка о дополнительных 3 USD для X
-    When владелец разрешает расход по этой карточке
-    Then для X доступно дополнительно 3 USD, Y остаётся в ожидании, постоянная бюджетная политика и контракт продукта сохраняются
+  Scenario: Extra spend authorized for one run
+    Given X and Y are waiting for budget and an authorized owner sees a card granting USD 3 extra for X
+    When the owner authorizes the spend on that card
+    Then X has USD 3 extra, Y stays on hold, and standing budget policy and product contract retain their values
 
   @covers_DR-3.5
-  Scenario: Запуск дерева по требованию
-    Given у родителя одна завершённая работа, одна готовая и одна зависимая
-    When основатель выбирает Run with subtasks
-    Then готовая работа стартует один раз, зависимая ждёт, а завершённая сохраняет результат
+  Scenario: Run a task tree on demand
+    Given a parent has a completed child, a ready assignment and a child waiting on that assignment
+    When the founder selects Run with subtasks
+    Then the ready child starts once, the dependent child waits and the completed child is skipped
 
   @covers_DR-3.5
-  Scenario: Готовность зависимости
-    Given дерево уже запущено вручную и подзадача B ждёт успешного результата A
-    When поступает подтверждение завершения A
-    Then B получает один старт от исходного запуска
+  Scenario: Dependency becomes ready
+    Given a manual tree run is active and subtask B waits for successful completion of A
+    When completion of A is confirmed
+    Then B receives one start in the original run
 
   @covers_DR-3.6
-  Scenario: Поздний потомок ручной рутины
-    Given корневая задача ручной рутины использует Reviewer R и PM P без локального переопределения
-    When Developer создаёт подзадачу второго уровня после старта рутины
-    Then в свойствах новой работы назначены R и P
+  Scenario: Late descendant of a manual routine
+    Given the routine root uses Reviewer R and PM P and has no local override
+    When Developer creates a second-level subtask after the run started
+    Then the new task's stages identify R and P
 
   @covers_DR-3.7
-  Scenario: Ревью устарело
-    Given Reviewer одобрил C1, затем Developer выпустил C2 и PM открыл preview C2
-    When PM пытается принять C2 по заключению на C1
-    Then C2 возвращается на техническую проверку, финальная приёмка C2 отсутствует
+  Scenario: Review is stale
+    Given Reviewer approved C1 and the PM has opened Developer's newer preview at C2
+    When the PM attempts to accept C2 using the verdict on C1
+    Then C2 returns to technical review with no final acceptance for C2
 
   @covers_DR-3.8
-  Scenario: Вопрос в пределах полномочий PM
-    Given контракт допускает оба варианта интерфейса и PM вправе выбрать один
-    When Developer передаёт выбор PM после проверки контракта
-    Then PM фиксирует выбор в инициативе без человеческой карточки
+  Scenario: Question within the PM's authority
+    Given the contract allows both interface choices and the PM has authority to decide
+    When Developer refers the choice to the PM after checking the contract
+    Then the PM records a choice in the initiative without a human decision card
 
   @covers_DR-3.9
-  Scenario: Исчерпаны итерации
-    Given лимит задачи три попытки, третья не достигла результата, сохранён полезный промежуточный артефакт
-    When исполнитель заканчивает третью попытку
-    Then четвёртый платный проход не стартует, видны частичный артефакт, причина и условие продолжения
+  Scenario: Iteration limit reached
+    Given the run limit is three attempts, the third missed its target and a useful partial artifact exists
+    When the implementer finishes the third attempt
+    Then no fourth paid pass starts and the partial artifact, reason and resumption condition are visible
 
   @covers_DR-3.10
-  Scenario: Следующая итерация
-    Given у инициативы уже есть принятая версия V1
-    When основатель просит конкретное исправление из результата
-    Then новая итерация связана с исходной инициативой, V1 доступна в истории
+  Scenario: Next iteration
+    Given the initiative already has an accepted version V1
+    When the founder requests a specific correction from that result
+    Then the new iteration links to the original initiative and V1 remains accessible
+
+  @covers_DR-3.4 @covers_DR-5.4
+  Scenario: A collaborator cannot approve extra spending
+    Given a run awaits extra spend and its open decision names an authorized billing owner
+    When a collaborator with project access but no spending authority submits approval
+    Then the decision remains pending for its owner and the run acquires no funds or continuation
+
+  @covers_DR-3.6
+  Scenario: An explicit reviewer override applies to the selected subtask
+    Given a routine assigns R by default and the project owner may override one child's reviewer
+    When the owner assigns S to that child with a reason
+    Then the child shows S, the owner and the reason and its sibling still shows R
+
+  @covers_DR-3.9
+  Scenario: Stop early when a new pass would repeat the same evidence
+    Given an attempt remains but Reviewer can name no new source or distinguishing check
+    When the team concludes the current review
+    Then the parent shows the partial evidence and missing fact, with no further paid search queued

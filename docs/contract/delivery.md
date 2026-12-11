@@ -1,21 +1,21 @@
-# DR-3. Запуск, ревью и приёмка
+# DR-3. Execution, review and acceptance
 
-**DR-3.1.** Сообщение основателя с поручением, явное создание назначенной работы или ручной запуск начинает работу по запросу. Сохранение черновика и течение времени сами по себе не расходуют бюджет модели. Периодические запуски выключены по умолчанию. Передачи и ограниченное восстановление продолжают исходный запуск.
+**DR-3.1.** A founder's instruction, explicit creation of assigned work or a manual run starts the requested work. Drafts and elapsed time incur no model spend. Periodic runs are off by default. Handoffs and bounded recovery continue the original run.
 
-**DR-3.2.** До продуктовой приёмки кандидат проходит независимое техническое ревью. Возврат даёт проверяемый дефект либо конкретный новый способ проверить недостающий результат. Возврат назначается исполнителю.
+**DR-3.2.** A candidate passes independent technical review before product acceptance. A return to the implementer includes a reproducible defect or a specific new check for missing evidence.
 
-**DR-3.3.** PM проверяет согласованный путь пользователя на зафиксированной развёрнутой версии и оставляет один итог в родительской задаче. В нём есть ссылка, ревизия, проверенное поведение, ограничения, расход и требуемое действие основателя, если оно есть. Короткое видео или скриншот дополняют доказательства при необходимости.
+**DR-3.3.** The PM exercises the agreed user journey on a pinned deployment and leaves one result in the parent task. It contains the link, revision, observed behavior, limitations, spend and any required founder action. A screenshot or short video can supplement the evidence.
 
-**DR-3.4.** Один вопрос, требующий выбора человека, порождает одну открытую карточку Decisions в контексте исходной задачи. В ней видны адресат, варианты, рекомендация и последствия. Ответ сохраняется и возобновляет связанную работу один раз.
+**DR-3.4.** One choice that belongs to a human produces one open Decisions card in the originating task. It names the recipient, options, recommendation and consequences. The answer is recorded and resumes the relevant work once.
 
-**DR-3.5.** При ручном запуске родителя с подзадачами каждая готовая назначенная работа получает один старт в рамках запуска. Успешное завершение зависимости открывает следующий шаг. Завершённые подзадачи пропускаются, а повторная доставка события не создаёт двойной запуск.
+**DR-3.5.** Manually running a parent with subtasks starts each ready assignment once in that run. Satisfying a dependency releases the next step. Completed subtasks are skipped and redelivery of an event cannot start duplicates.
 
-**DR-3.6.** При развёртывании рутины её политика ревью применяется к корневой задаче и ко всем подзадачам, включая созданные позднее и вложенные. Разрешённое явное переопределение сохраняет автора и причину. У каждой задачи видны исполнитель и участники стадий.
+**DR-3.6.** A routine's review policy applies to its root and every descendant, including nested tasks created later. An authorized explicit override records who made it and why. Each task shows its assignee and stage participants.
 
-**DR-3.7.** После изменения принятой на техническом ревью ревизии продуктовая приёмка требует технического заключения для новой ревизии. Приёмка связывает commit, deployment и доказательства одной версии.
+**DR-3.7.** A change to a technically approved revision requires a technical verdict on the new revision before product acceptance. The commit, deployment and evidence identify the same version.
 
-**DR-3.8.** Исполнитель сначала использует локальный контракт, прежнее решение и доступную проверку. Внутренний вопрос получает PM. Человек подключается при изменении согласованного объёма, внешних полномочий или бюджета, либо когда доступные проверки исчерпаны и выбор влияет на дальнейшую работу.
+**DR-3.8.** An agent first checks the local contract, prior decision and an available test. Internal questions go to the PM. A human chooses when scope, external authority or budget must change, or the team has exhausted useful checks and the choice affects further work.
 
-**DR-3.9.** Если достигнут предел итераций или очередной проход повторит прежнюю проверку, задача заканчивает этот запуск с явным частичным результатом или блокером. Сохраняются полученный результат, попытки и условие продолжения. Частичный результат нельзя принять за полное выполнение.
+**DR-3.9.** Reaching the iteration limit or running out of useful new checks ends the run with an explicit partial result or blocker. The team preserves useful output, attempts and the condition for resumption. Only complete work qualifies for full acceptance.
 
-**DR-3.10.** Правку по уже выданному результату можно начать из той же инициативы. Доступны прежний итог и новая версия. В Decisions попадает новый самостоятельный выбор, а обычные комментарии и промежуточные шаги доступны в истории.
+**DR-3.10.** A user can request a correction from the same initiative. The earlier result and new revision remain accessible. A distinct new choice goes to Decisions. Ordinary comments and intermediate steps remain in history.

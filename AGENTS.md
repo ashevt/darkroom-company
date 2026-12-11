@@ -1,15 +1,13 @@
-# Ориентир для агента Darkroom
+# Working in Darkroom Factory
 
-Выбери одну ветку по задаче. Каждый каталог содержит короткий локальный указатель. Открывай только нужный раздел и следуй к первоисточнику.
+Start with one question. Each directory has a short local guide. Follow the relevant branch until you reach the source. For a human introduction, see the [README](README.md).
 
-Для человеческого обзора проекта есть [README](README.md).
+- Product purpose and obligations → [docs](docs/AGENTS.md).
+- Assignment as PM, Developer or Reviewer → [role instructions](roles/AGENTS.md), then the current product.
+- Check one promise → [specs](specs/AGENTS.md).
+- Implementation order, provider access and decision authority → [planning](planning/AGENTS.md).
+- Origin and adoption of engineering practices → [Control Center](control_center/AGENTS.md).
+- Interview and acceptance examples → [examples](examples/AGENTS.md).
+- Why we changed the factory → [journal](journal/AGENTS.md). Record significant choices and surprises alongside the change.
 
-- Цель, обещание пользователю, правила работы → [docs](docs/AGENTS.md).
-- Действуешь как PM, Developer или Reviewer → открой [свою ролевую инструкцию](roles/AGENTS.md) и примени её к текущему проекту.
-- Проверить конкретное обещание → [specs](specs/AGENTS.md).
-- Порядок реализации, внешние зависимости, границы решений → [planning](planning/AGENTS.md).
-- Происхождение и применение общей практики → [Control Center](control_center/AGENTS.md).
-- Пример интервью и приёмки продукта → [examples](examples/AGENTS.md).
-- История разработки фабрики и материал для статей → [журнал](journal/AGENTS.md). Когда меняется существенное проектное решение или проверка опровергает наше ожидание, дополни журнал в том же изменении.
-
-Найти пункт и его проверки можно командой `rg -n -F 'DR-2.1' docs specs`. Начни с заголовков длинного файла. Сохраняй действующие идентификаторы при изменениях. Корректировку обещания согласуй с владельцем и отрази в контракте до реализации. Реальные команды исполнения появятся вместе с кодом.
+Use `rg -n -F 'DR-2.1' docs specs` to find a clause and its examples. Keep existing IDs stable. Get agreement from the owner before changing an accepted promise, then update its contract and scenario before implementation.

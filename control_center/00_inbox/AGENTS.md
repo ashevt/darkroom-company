@@ -1,3 +1,3 @@
-# Входящие
+# Inbox
 
-Запиши название, ссылку или разрешённую копию, откуда материал пришёл, предполагаемую область доступа и вопрос, ради которого его сохраняем. Проверь, есть ли уже такая версия в [фиксации источников](../01_capture/AGENTS.md). Разбор запускается по поручению. Сам факт поступления не меняет требования продукта.
+Record a title, link or permitted copy, provenance, intended audience and the question it may answer. Look for the same version in [capture](../01_capture/AGENTS.md). Process it on request. Receiving material does not change product requirements.

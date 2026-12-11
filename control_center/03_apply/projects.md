@@ -1,7 +1,7 @@
-# Зарегистрированные проекты
+# Project registry
 
-| Проект | Точка входа | Состояние |
+| Project | Starting point | Status |
 | --- | --- | --- |
-| Darkroom Factory | [AGENTS.md](../../AGENTS.md) | Контракт платформы и приёмочные сценарии на обсуждении |
+| Darkroom Factory | [Root guide](../../AGENTS.md) | Platform contract and acceptance scenarios under discussion |
 
-Запись первого продуктового проекта добавится после выбора основателем. Реестр указывает на первоисточник и учитывает права читателя. Закрытые названия и адреса не публикуются для чужой команды.
+Register the first product after the founder selects it. Point to the source of truth and respect the reader's access. Private project names and addresses stay within their authorized audience.

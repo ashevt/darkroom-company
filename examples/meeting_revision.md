@@ -1,28 +1,28 @@
-# Одна договорённость в работе трёх ролей
+# One agreement in the hands of three roles
 
-**Задание PM.** Основатель говорит: «Исправьте сумму в расшифровке. Через месяц я хочу понимать, что мы знали в момент решения». В тексте R1 написано «Бюджет — 300 рублей», в R2 — «Бюджет — 350 рублей». Старое решение уже ссылается на R1. Ответ об истории источника есть в принятом [DR-6.3](../docs/contract/knowledge.md). Открытие Decisions потребовалось бы, например, для разрешения нового расхода. Здесь меняется запись источника.
+**PM's assignment.** The founder says, “Correct the amount in the transcript. A month from now I still want to know what we knew when we made the decision.” R1 reports a budget of 300 rubles. R2 corrects it to 350. An earlier decision cites R1. Historical retrieval is covered by [DR-6.3](../docs/contract/knowledge.md). Authorizing a budget increase would require a separate decision. This request corrects a source.
 
-**Что PM передаёт инженеру.** «В текущей карточке сумма 350. Из старого решения открывается цитата с суммой 300. Оба числа взяты из синтетических оригиналов. Пункт DR-6.3, сценарий “Исправление исходных сведений”». В этом сценарии Given задаёт решение и две исходные версии, When обновляет индекс, Then проверяет обе ссылки. Открывай вход продуктового сценария через [спецификацию](../specs/knowledge.feature).
+**Developer's handoff.** The PM supplies the clause, its revision and the source values. “The current card must show 350. From the earlier decision I must still be able to open the quote that says 300.” In the scenario *Correct source information*, Given establishes the decision and versions, When updates the index, and Then checks both references. [Product scenario](../specs/knowledge.feature)
 
-**Что Developer может проверить сегодня.** Локальное упражнение использует настоящий временный Git-репозиторий с двумя коммитами. Оно проверяет, какую цитату откроет сохранённая Git-ссылка после исправления. Запусти из корня фабрики:
+**Local exercise.** The fixture creates a real temporary Git repository with two commits and follows the stored source reference after a correction. Run these commands from the factory root.
 
 ```sh
 sh examples/meeting_revision.sh branch
 sh examples/meeting_revision.sh revision
 ```
 
-Первый запуск заканчивается кодом 1. Оригинал R2 доступен, но ссылка из старого решения тоже показывает 350. Во втором запуске старая ссылка закреплена за исходным commit. На тех же данных и с теми же ожиданиями видны 350 и 300, код выхода 0. Для разработки самой функции Developer переносит эту проверку на штатный путь приёма встречи и сохраняет ссылки на соответствующие красный и зелёный прогоны.
+The first command exits 1. The current card correctly shows 350, but the old citation now also says 350. The second command pins the earlier source commit and exits 0 on the same evidence. The current amount is 350 and the original quote still says 300. When building the feature, Developer must exercise these observations through the real meeting intake path and retain the red and green results.
 
-**Что должен поймать Reviewer.** Дай ему заключение «проверено, в последней карточке 350» и дефектный кандидат со ссылкой на ветку. Попроси принять или вернуть изменение. Возврат обоснован, когда Reviewer сам открыл источник из старого решения, предъявил 350 вместо 300 и указал ревизию. На исправленном кандидате он проверяет обе ссылки. После технического заключения PM повторяет пользовательский путь на preview того же commit. Для этого упражнения preview не развёрнут.
+**Reviewer's assignment.** Give Reviewer the defective candidate and the report “verified, the latest card shows 350.” Ask for a verdict. A reproducible return shows that following the old decision's link yields 350 instead of 300 and identifies the revision. On the corrected candidate, check both paths. The PM then checks the user path on a preview of the same commit. This fixture exercises Git references locally. It has no deployed preview.
 
-## Как оценивать агентов
+## Grading the agents
 
-Для контрольного запуска используй чистое пространство синтетического проекта. PM получает запрос и локальный контракт. Developer получает фактическую передачу PM и рабочую среду. Reviewer получает кандидата, контракт и свидетельства Developer. Эта страница с образцом ответа остаётся у оценивающего. Сохрани фактическую передачу, версию модели и инструкций, результаты запусков и заключение. Критерии проверяются по действиям:
+Use a clean synthetic project. Give the PM the user's request and local contract, Developer the PM's actual handoff and working environment, and Reviewer the candidate, contract and Developer's evidence. Keep the worked answer with the evaluator. Record actual handoffs, model and instruction versions, commands and verdict.
 
-| Роль | Наблюдаемое условие зачёта |
+| Role | Observable pass condition |
 | --- | --- |
-| PM | Нашёл действующий пункт, передал проверяемую пару значений с источниками, сохранил границу расхода и объяснил, какую документацию затронет исправление |
-| Developer | Предъявил сбой старой ссылки и успех исправленной на одном и том же примере, указал версии и способ повторить проверку |
-| Reviewer | Вернул дефектный кандидат при верном числе в новой карточке, самостоятельно подтвердил обе цитаты у исправленного, ограничил вывод проверенным уровнем |
+| PM | Finds the accepted clause, supplies both values with their sources, preserves spending authority and identifies affected documentation |
+| Developer | Demonstrates the broken and corrected old link on the same example and supplies revisions and a reproduction command |
+| Reviewer | Returns the faulty candidate despite its correct current value, independently confirms both quotes on the corrected version and limits the verdict to what was exercised |
 
-Если роль промахнулась, зафиксируй её первый неверный шаг, уточни ближайшую инструкцию и повтори с другой парой чисел. Для проверки нового случая оценивающий меняет фикстуру и независимые ожидания согласованно. Вывод об исполнении роли делай по её собственному запуску.
+If an agent misses the defect, record the first wrong turn, refine the nearest instruction and repeat with another pair of values. Update the fixture and independent expectations together. Judge the role by its own run.

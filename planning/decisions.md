@@ -1,24 +1,26 @@
-# Решения о первой версии
+# First-release decisions
 
-## Зафиксировано владельцем
+## Agreed with the founder
 
-- Darkroom Factory обслуживает несколько независимых компаний и допускает совместные проекты для приглашённых людей. GitHub-репозиторий `ashevt/darkroom-company` хранит работу над самой фабрикой.
-- Файловая память по методу Рината, progressive disclosure, короткий указатель на каждом уровне, контракт и проверяемые примеры. Zep исключён.
-- В стартовой команде PM, Developer и Reviewer. PM общается с основателем и принимает готовый продукт. Ресурсы проекта подготавливаются автоматически. Роль пока можно переносить между компаниями вручную.
-- В фабрику входят приглашённые через Google. Демо открывается по ссылке всем, после Google-входа создаётся пользователь самого продукта. Supabase можно подключать через Vercel.
-- Агентная работа запускается по поручению, передаётся и продолжается в его рамках. Расписание по умолчанию выключено. Этот этап — документация. Конкретный пилот и первое рабочее задание будут выбраны позже.
+- Darkroom supports independent companies and invited project collaborators. This repository holds the factory's own work.
+- Project knowledge lives in files with short guides at each level, progressive disclosure, a contract and checkable examples. Zep is outside the target architecture.
+- PM, Developer and Reviewer are the initial roles. The PM interviews the founder and accepts the product. Project resources are provisioned automatically. Role templates can also be transferred manually.
+- Invited members use Google sign-in for the factory. A public demo accepts Google sign-in and creates a product-specific user. Supabase can be connected through Vercel.
+- Work starts on request and continues through handoffs under that authorization. Schedules are off by default. The current stage is planning. The founder chooses the real pilot and its first assignment later.
 
-## Предлагаемые значения для обсуждения
+## Proposed settings
 
-| Параметр | Первый вариант | Где проверить или заменить |
+| Setting | Initial choice | Verification or change |
 | --- | --- | --- |
-| Роли и модели | PM получает сильную модель с `medium` reasoning, когда адаптер поддерживает настройку. Остальные роли получают профиль проекта | При подготовке проекта проверить реальную доступность, показать выбранную модель, ставку и параметры. Платная замена модели требует разрешённой политики |
-| Безрезультатные попытки | До трёх последовательных возвратов на одну и ту же проблему. Новый проход должен иметь новую проверку | Предел настраивается, более ранняя остановка при отсутствии новой проверки или бюджета. Пример в спецификации поставки |
-| Права на прод | Право выпуска у назначенного владельца. Preview выпускается в рамках поручения | Использовать роли и раздельные окружения, проверить прямую попытку выпуска |
-| Хостинг | Paperclip и рабочая среда на exe.dev, веб-демо на Vercel, Supabase через Marketplace | Проверить вход, секреты, права и пробный деплой в реальном окружении |
+| Models | A capable PM model with medium reasoning where supported, project profiles for other roles | Verify availability and display model, rate and settings. A paid fallback requires authorized policy |
+| Unproductive attempts | Up to three successive returns on the same problem, each with a new check | Configurable. Stop earlier if budget or useful checks run out |
+| Production | Named release owner, previews within the assignment | Separate roles and environments. Test a production request without release authority |
+| Hosting | Paperclip and worker environments on exe.dev, demos on Vercel, Supabase through Marketplace | Verify sign-in, secrets, permissions and a real test deployment |
 
-## Настройки перед платным пилотом
+## Before a paid pilot
 
-Назначить владельца биллинга, выбрать месячный предел компании и максимум одного запуска, разрешить провайдеров и зафиксировать тарифы. Уточнить доступные механизмы создания репозитория, OAuth-вход в конкретной сборке Paperclip, проектные credentials и сохранение доступов после рестарта. Указать срок хранения файлов и доказательств для настоящего продукта по виду данных. До выбора первого продукта приёмка платформы использует синтетические данные.
+Name a billing owner, set monthly company and per-run caps, authorize providers and record their rates. Verify repository creation, OAuth integration in the deployed Paperclip build, project-scoped credentials and persistence after restart. Decide retention by data type for the real product. Use synthetic data for platform acceptance until that product is selected.
 
-Дополнительные отделы и агент, создающий другие роли, — следующая очередь после измерения стоимости и качества первой поставки. Тогда отдельно определить, кто вправе создавать новые роли, изменять доступы и принимать расходы.
+Departments and an agent that creates new roles are later work after the first delivery's quality and cost can be measured. Before implementing them, decide who can install roles, change access and approve spend.
+
+The [coverage audit](coverage.md) identifies additional operational acceptance criteria proposed during documentation review. The [growth contract](../docs/contract/growth.md) describes the later milestone so its tests and remaining authority decisions are visible before implementation.

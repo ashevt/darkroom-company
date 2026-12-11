@@ -1,3 +1,3 @@
-# Планирование
+# Planning
 
-[Порядок поставки](roadmap.md) связывает этапы с доказательствами готовности. [Границы решений](decisions.md) фиксируют согласованное, рекомендации и открытые настройки. Для требований переходи в [контракт](../docs/behavior.md).
+Follow the [roadmap](roadmap.md) for implementation order and evidence. Use [decisions](decisions.md) for agreed scope and open settings, the [access checklist](access.md) for provider accounts, and the [coverage audit](coverage.md) for the difference between specified, exercised and still deferred. The [contract](../docs/behavior.md) owns the requirements.
