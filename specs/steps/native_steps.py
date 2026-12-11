@@ -399,15 +399,30 @@ def restore_chat(w):
 
     original = dict(w.chat_run, status="failed")
     fetch = w.chat_client._request.side_effect
-    old_id = "aeb64abb-e2cf-48ee-bc18-3faa08a7c90d"
+    old_id = "11111111-1111-4111-8111-111111111111"
+    retried_id = "22222222-2222-4222-8222-222222222222"
+    retried = dict(
+        original,
+        contextSnapshot={
+            "issueId": w.chat_id,
+            "previousRunId": old_id,
+            "conversationSessionGeneration": 1,
+            "conversationMode": True,
+            "wakeReason": "task_retry",
+        },
+    )
     w.chat_client._request.side_effect = lambda method, path: (
-        original if path == "heartbeat-runs/" + old_id else fetch(method, path)
+        original
+        if path == "heartbeat-runs/" + old_id
+        else retried
+        if path == "heartbeat-runs/" + retried_id
+        else fetch(method, path)
     )
     w.chat_run.update(
         invocationSource="automation",
         contextSnapshot={
             "issueId": w.chat_id,
-            "retryOfRunId": old_id,
+            "retryOfRunId": retried_id,
             "conversationSessionGeneration": 1,
             "conversationMode": True,
             "wakeReason": "issue_recovery_action_restored",

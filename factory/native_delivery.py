@@ -40,7 +40,7 @@ def receive(server, db):
             logger.warning("Paperclip adapter failed: %s", type(exc).__name__)
             message = "Error: delivery unavailable. Check the factory worker."
         try:
-            conn.sendall(message.encode()[:4000])
+            conn.sendall(message.encode())
         except OSError:
             pass
     return True
@@ -58,19 +58,28 @@ def dispatch(db, client, heartbeat):
     ):
         raise PermissionError
 
-    def idle(message):
+    try:
+        return handle(db, client, run, iid)
+    finally:
+        # Even a rejected dispatch emits an unpriced Paperclip process event.
+        # Reconcile only known agents, and never price an uncertain model call at zero.
         if db.execute(
             """SELECT 1 FROM mirrors c JOIN mirrors a ON a.project=c.project
             WHERE c.local_key='company' AND c.remote_id=? AND a.local_key LIKE 'agent/%' AND a.remote_id=?""",
             (run["companyId"], run["agentId"]),
         ).fetchone():
             record(db, heartbeat, run["companyId"], run["agentId"], before)
-        return message
 
+
+def handle(db, client, run, iid):
     if not iid:
-        return idle("OK Assign a project task to PM to start a delivery.")
+        return "OK Assign a project task to PM to start a delivery."
     iid = str(uuid.UUID(iid))
     issue = client._request("GET", "issues/" + iid)
+    if issue.get("scope") == "chat":
+        from .native_chat import answer
+
+        return answer(db, client, run, issue)
     binding = db.execute(
         """SELECT p.id,p.company,c.creator FROM projects p
         JOIN companies c ON p.company=c.id JOIN setup_jobs s ON s.project=p.id
@@ -94,7 +103,7 @@ def dispatch(db, client, heartbeat):
         issue["status"] not in ("todo", "in_progress", "blocked", "in_review")
         or issue.get("assigneeAgentId") != run["agentId"]
     ):
-        return idle("OK Assignment has changed.")
+        return "OK Assignment has changed."
     access.project(db, pid, owner)
     row = db.execute(
         "SELECT local_key FROM mirrors WHERE project=? AND remote_id=? AND local_key LIKE 'run/%'",
@@ -110,7 +119,7 @@ def dispatch(db, client, heartbeat):
             or issue.get("executionPolicy")
             or issue.get("originKind") == "routine_execution"
         ):
-            return idle("OK Only a new owner task assigned to PM can start a delivery.")
+            return "OK Only a new owner task assigned to PM can start a delivery."
         goal = issue["title"] + "\n" + (issue.get("description") or "")
         with write(db):
             result = engine.start(
@@ -127,10 +136,10 @@ def dispatch(db, client, heartbeat):
     if not db.execute(
         "SELECT 1 FROM dr_runs WHERE id=? AND request_key=?", (rid, "paperclip/" + iid)
     ).fetchone():
-        return idle("OK Existing factory assignment.")
+        return "OK Existing factory assignment."
     state = engine.get(cid, pid, rid)
     if agents.get(state["role"].lower()) != run["agentId"]:
-        return idle("OK Waiting for the assigned delivery role.")
+        return "OK Waiting for the assigned delivery role."
     if state["status"] == "awaiting_decision":
         resolve_scope(db, client, issue, state)
         state = engine.get(cid, pid, rid)
@@ -139,13 +148,12 @@ def dispatch(db, client, heartbeat):
             client._request("GET", "companies/" + team["company_id"])["status"]
             != "active"
         ):
-            return idle("OK Company paused.")
+            return "OK Company paused."
 
         def memory(ctx, query):
             return project_store(root(), db, cid, pid, ctx.agent).context(query)
 
         tick(db, cid, pid, rid, knowledge=memory)
-    record(db, heartbeat, team["company_id"], run["agentId"], before)
     state = engine.get(cid, pid, rid)
     return (
         "OK "
@@ -260,7 +268,7 @@ def record(db, heartbeat, company, agent, before):
     # The single worker serializes role execution. Never infer zero from an open reservation.
     total, pending = db.execute(
         """SELECT coalesce(sum(estimate),0),
-        count(*) filter(where state!='settled' or estimate is null)
+        count(*) filter(where state!='released' and (state!='settled' or estimate is null))
         FROM dr_calls WHERE rowid>?""",
         (before,),
     ).fetchone()

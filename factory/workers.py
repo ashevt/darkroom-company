@@ -94,6 +94,7 @@ PRICES = {
 DEFAULT_MODEL = "gpt-4.1-mini-2025-04-14"
 ROLE_PATHS = {"PM": "roles/pm.md", "Developer": "roles/developer.md", "Reviewer": "roles/reviewer.md"}
 OUTPUT_LIMITS = {
+    "chat": 600,
     "scope": 1500,
     "pm_choice": 600,
     "develop": 6000,

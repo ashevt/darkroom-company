@@ -78,6 +78,9 @@ def atomic(db):
 
 
 LEDGER_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS dr_chat_turns (
+        id TEXT PRIMARY KEY, company TEXT NOT NULL, project TEXT NOT NULL, run_limit INTEGER NOT NULL,
+        status TEXT NOT NULL, reply TEXT)""",
     """CREATE TABLE IF NOT EXISTS dr_budget_owners (company TEXT PRIMARY KEY, owner TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS dr_budget_changes (
         id INTEGER PRIMARY KEY, company TEXT NOT NULL, actor TEXT NOT NULL, cap INTEGER NOT NULL,
@@ -149,6 +152,11 @@ class Ledger:
             "SELECT * FROM dr_runs WHERE company=? AND project=? AND id=?",
             (company, project, run_id),
         ).fetchone()
+        if run is None and run_id.startswith("chat/"):
+            run = self.db.execute(
+                "SELECT * FROM dr_chat_turns WHERE company=? AND project=? AND id=?",
+                (company, project, run_id),
+            ).fetchone()
         if run is None:
             raise WorkflowError("Run not found")
         return run
