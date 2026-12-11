@@ -23,8 +23,9 @@ The baseline had 46 clauses and 70 compiled examples. Every original clause had 
 - Proposed four operational promises: restoring a compatible deployment, retiring a project with explicit resource disposition, settling reservations and restoring persistent state. Their IDs are DR-2.10, DR-2.11, DR-5.8 and DR-5.9. They are review proposals for first-release operations. They do not authorize infrastructure changes.
 - Recorded three separate proposed clauses for later company growth, DR-7.1 through DR-7.3. Installing departments and creating agents are outside the initial fixed-role pilot.
 - Added a cross-component pilot journey and a second-company acceptance example. They identify integration failures that isolated features might miss.
+- Added four founder-facing checks in the final review. Switching companies changes the agent roster and visible workspace. An outstanding provider receipt stays with its original run after a switch. Accepting a PM proposal hands the agreed clause and example to the project's engineering team. Saving a routine's reviewer persists the selection without starting work.
 
-The reviewed tree contains **53 clauses and 96 compiled cases** across eight feature files. The inventory includes the proposals. An outline contributes one case per example row. Recalculate after edits and inspect the clause-to-case listing using the [specification checker](../specs/AGENTS.md).
+The reviewed tree contains **53 clauses and 100 compiled cases** across eight feature files. The inventory includes the proposals. An outline contributes one case per example row. Recalculate after edits and inspect the clause-to-case listing using the [specification checker](../specs/AGENTS.md).
 
 ## Alignment with the course
 

@@ -4,7 +4,7 @@
 
 **DR-4.2.** Members see the companies and projects they can access. Search, direct links, APIs, Decisions and internal evidence links enforce the same boundary.
 
-**DR-4.3.** An account can belong to several companies. After a switch, new requests, tasks and charges belong to the explicitly selected company and project.
+**DR-4.3.** An account can belong to several companies. Switching selects the company whose agents, projects, conversations, artifacts, inbox and Decisions the member sees. New work belongs to the explicitly selected company and project. Results and charges for work already dispatched stay with the company and run that authorized it.
 
 **DR-4.4.** An owner can grant or revoke a colleague's access to a selected project. Revocation applies to new requests from existing sessions. Membership in other projects is preserved.
 

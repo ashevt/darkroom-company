@@ -10,7 +10,7 @@
 
 **DR-3.5.** Manually running a parent with subtasks starts each ready assignment once in that run. Satisfying a dependency releases the next step. Completed subtasks are skipped and redelivery of an event cannot start duplicates.
 
-**DR-3.6.** A routine's review policy applies to its root and every descendant, including nested tasks created later. An authorized explicit override records who made it and why. Each task shows its assignee and stage participants.
+**DR-3.6.** In a manual routine's settings, an authorized owner can select reviewers from the project team and save the review policy. The saved selection is visible when the owner reopens the routine. Its policy applies to its root and every descendant, including nested tasks created later. An authorized explicit override records who made it and why. Each task shows its assignee and stage participants.
 
 **DR-3.7.** A change to a technically approved revision requires a technical verdict on the new revision before product acceptance. The commit, deployment and evidence identify the same version.
 

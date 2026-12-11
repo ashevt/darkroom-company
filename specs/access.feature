@@ -59,3 +59,18 @@ Feature: Membership and visibility
     Given two testers signed in to a public demo and one saved a private file
     When the other requests that file using its known ID
     Then the file is inaccessible and demo sign-in has granted no factory membership
+
+  @covers_DR-4.3 @covers_DR-4.2 @covers_DR-4.5
+  Scenario: A founder switches from the fund team to the tax team
+    Given the founder belongs to Fund and Tax and each company installed distinct PM, Developer and Reviewer agents
+    And Fund has a private chat, a project artifact, an inbox item and an open decision while Tax has none
+    When the founder selects Tax in the company switcher
+    Then Tax is displayed as the active company and its agent directory and task assignee picker show the Tax agent IDs
+    And the Tax workspace shows no Fund agents, chat or artifact and its inbox and open decision counts are zero
+
+  @covers_DR-4.3 @covers_DR-5.2
+  Scenario: Switching the interface preserves the owner of in-flight work
+    Given a Fund run dispatched a billable call before the founder switched to Tax
+    When the provider returns the result and its final receipt for that call
+    Then the result and charge belong to the original Fund run and agent
+    And Tax's run history and spending total are unchanged

@@ -60,6 +60,13 @@ Feature: Delivery management
     When Developer creates a second-level subtask after the run started
     Then the new task's stages identify R and P
 
+  @covers_DR-3.6 @covers_DR-3.1
+  Scenario: Set a manual routine's reviewer in its settings
+    Given a project owner has a manual routine with no reviewer and its project team includes Reviewer R
+    When the owner selects R in the routine's reviewer field and saves the settings
+    Then reopening the routine shows R as the default reviewer and its instruction text is unchanged
+    And saving the setting has started zero runs
+
   @covers_DR-3.7
   Scenario: Review is stale
     Given Reviewer approved C1 and the PM has opened Developer's newer preview at C2

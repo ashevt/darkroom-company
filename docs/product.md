@@ -13,4 +13,6 @@ A founder creates a company, invites collaborators and commissions a product in 
 
 A **company** sets the membership, resource and budget boundary. A **project** owns one product and repository. An **initiative** is the parent task carrying the original goal and final result. A **run** is the chain of work a user authorized. A **release candidate** pairs a code revision with its deployment. **Acceptance** means the PM checked the promised outcome on that deployment.
 
+For example, a founder invited to Fund and Tax can switch between two Paperclip companies, each with its own agent instances, projects, project knowledge and spending history.
+
 The first release supports concurrent independent companies, three initial roles, on-demand work and automatic workspace setup after provider authorization. Role instructions can be transferred manually. Department installation, a role-building agent and a team catalog are later capabilities. Each product's domain behavior belongs in its own repository once the founder selects and scopes it.
