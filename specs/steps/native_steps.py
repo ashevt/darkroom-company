@@ -391,3 +391,35 @@ def chat_no_spend(w):
         ).fetchone()[0]
         == 0
     )
+
+
+@when("Paperclip restores the failed turn with only its original run identifier")
+def restore_chat(w):
+    from factory.native_delivery import dispatch
+
+    original = dict(w.chat_run, status="failed")
+    fetch = w.chat_client._request.side_effect
+    old_id = "aeb64abb-e2cf-48ee-bc18-3faa08a7c90d"
+    w.chat_client._request.side_effect = lambda method, path: (
+        original if path == "heartbeat-runs/" + old_id else fetch(method, path)
+    )
+    w.chat_run.update(
+        invocationSource="automation",
+        contextSnapshot={
+            "issueId": w.chat_id,
+            "retryOfRunId": old_id,
+            "conversationSessionGeneration": 1,
+            "conversationMode": True,
+            "wakeReason": "issue_recovery_action_restored",
+        },
+    )
+    w.restored_chat = dispatch(w.db, w.chat_client, "restored")
+
+
+@then("the PM replies to the original message without processing a newer one")
+def restored_chat_result(w):
+    import json
+
+    assert json.loads(w.restored_chat)["body"] == "What should the receipt show?"
+    assert "Help plan a receipt." in w.chat_inputs[0]["input"]
+    assert "NOT YET" not in w.chat_inputs[0]["input"]

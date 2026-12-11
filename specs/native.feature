@@ -87,3 +87,9 @@ Feature: Private Paperclip projections
     Given an owner opened a projectless chat with PM in Paperclip
     When the chat points to an unrelated company
     Then the worker refuses the message and records zero provider usage for the rejected attempt
+
+  @covers_DR-1.7
+  Scenario: Resume a stopped chat through Paperclip recovery
+    Given an owner opened a projectless chat with PM in Paperclip
+    When Paperclip restores the failed turn with only its original run identifier
+    Then the PM replies to the original message without processing a newer one
