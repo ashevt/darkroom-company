@@ -292,6 +292,12 @@ async function load({ preserve = false, forceFocus = false } = {}) {
       s.session = await api('/api/session').catch(() => ({ user: null, login_url: null }));
       render('');
     } else if (err.code === 403 || err.code === 404 || !preserve || !same) {
+      if (err.code === 403 || err.code === 404) {
+        closeDialog();
+        discardWorkspace();
+        s.projects = [];
+        s.canManageProject = s.canManageCompany = false;
+      }
       s.w = null;
       s.detail = null;
       s.decisionCount = 0;

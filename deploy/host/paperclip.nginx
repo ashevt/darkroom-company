@@ -16,6 +16,12 @@ server {
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $connection_upgrade;
     proxy_read_timeout 1h;
+    location = /_board_access {
+        internal;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_pass http://127.0.0.1:8100/auth/board-access;
+    }
     location /factory/ {
         proxy_pass http://127.0.0.1:8100/;
         proxy_set_header Host darkroom-factory.exe.xyz;
@@ -26,7 +32,12 @@ server {
     location /static/ {
         proxy_pass http://127.0.0.1:8100;
     }
+    location = /api/health {
+        proxy_pass http://127.0.0.1:3100;
+    }
     location = / {
+        auth_request /_board_access;
+        error_page 401 403 = @login;
         if ($http_cookie !~ "paperclip-default[.]session_token=") { return 302 /auth/board; }
         proxy_pass http://127.0.0.1:3100;
     }
@@ -34,7 +45,24 @@ server {
         add_header Set-Cookie "darkroom_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax" always;
         proxy_pass http://127.0.0.1:3100;
     }
+    location @login {
+        return 302 /auth/board;
+    }
+    location /api/ {
+        auth_request /_board_access;
+        proxy_pass http://127.0.0.1:3100;
+        proxy_buffering off;
+    }
     location / {
+        auth_request /_board_access;
+        error_page 401 403 = @login;
+        proxy_set_header Host darkroom-factory.exe.xyz;
+        proxy_set_header X-Forwarded-Host darkroom-factory.exe.xyz;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Accept-Encoding "";
+        sub_filter '</head>' '<script defer src="/static/board.js"></script></head>';
         proxy_pass http://127.0.0.1:3100;
         proxy_buffering off;
     }

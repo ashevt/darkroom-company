@@ -54,7 +54,9 @@ class GoogleIdentityTest(unittest.TestCase):
     def exchange(self, email="founder@example.org", **changes):
         redirect = self.client.get("/auth/login")
         query = parse_qs(urlsplit(redirect.headers["Location"]).query)
-        self.assertEqual(query["redirect_uri"], ["https://factory.example/auth/callback"])
+        self.assertEqual(
+            query["redirect_uri"], ["https://factory.example/auth/callback"]
+        )
 
         def exchange(request, timeout):
             payload = parse_qs(request.data.decode())
@@ -70,7 +72,9 @@ class GoogleIdentityTest(unittest.TestCase):
                 },
             )
             computed = (
-                base64.urlsafe_b64encode(hashlib.sha256(payload["code_verifier"][0].encode()).digest())
+                base64.urlsafe_b64encode(
+                    hashlib.sha256(payload["code_verifier"][0].encode()).digest()
+                )
                 .decode()
                 .rstrip("=")
             )
@@ -86,7 +90,9 @@ class GoogleIdentityTest(unittest.TestCase):
                 "nonce": query["nonce"][0],
                 **changes,
             }
-            signed = jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": "fixture"})
+            signed = jwt.encode(
+                claims, self.key, algorithm="RS256", headers={"kid": "fixture"}
+            )
             return io.BytesIO(json.dumps({"id_token": signed}).encode())
 
         callback = "/auth/callback?state=" + query["state"][0] + "&code=fixture"
@@ -99,7 +105,9 @@ class GoogleIdentityTest(unittest.TestCase):
         session = self.client.get("/api/session").json()
         self.assertEqual(session["user"]["email"], "founder@example.org")
         self.assertEqual(self.client.get(callback).status_code, 400)
-        self.assertEqual(self.client.post("/api/companies", json={"name": "Studio"}).status_code, 403)
+        self.assertEqual(
+            self.client.post("/api/companies", json={"name": "Studio"}).status_code, 403
+        )
         self.assertEqual(
             self.client.post(
                 "/api/companies",
@@ -109,7 +117,9 @@ class GoogleIdentityTest(unittest.TestCase):
             200,
         )
         _, _ = self.exchange()
-        self.assertEqual(self.client.get("/api/session").json()["user"]["id"], session["user"]["id"])
+        self.assertEqual(
+            self.client.get("/api/session").json()["user"]["id"], session["user"]["id"]
+        )
 
     def test_wrong_audience_or_nonce_is_refused(self):
         self.assertEqual(self.exchange(aud="different-project")[0].status_code, 401)
@@ -119,3 +129,16 @@ class GoogleIdentityTest(unittest.TestCase):
         self.assertEqual(self.exchange(email="tester@example.org")[0].status_code, 403)
         self.assertEqual(self.exchange(email_verified=False)[0].status_code, 403)
         self.assertIsNone(self.client.get("/api/session").json()["user"])
+
+    def test_native_access_requires_the_current_configured_operator(self):
+        self.client.cookies.set("paperclip-default.session_token", "stale")
+        self.assertEqual(self.client.get("/auth/board-access").status_code, 401)
+        self.exchange()
+        user = self.client.get("/api/session").json()["user"]
+        with patch.dict(os.environ, {"DARKROOM_BOARD_OWNER": "someone-else"}):
+            self.assertEqual(self.client.get("/auth/board-access").status_code, 403)
+        with patch.dict(os.environ, {"DARKROOM_BOARD_OWNER": user["id"]}):
+            self.assertEqual(self.client.get("/auth/board-access").status_code, 200)
+            csrf = self.client.get("/api/session").json()["csrf_token"]
+            self.client.post("/auth/logout", headers={"X-CSRF-Token": csrf})
+            self.assertEqual(self.client.get("/auth/board-access").status_code, 401)

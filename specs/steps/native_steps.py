@@ -95,16 +95,40 @@ def admitted(w):
 
     with patch.dict("os.environ", {"DARKROOM_NATIVE_DELIVERY": "1"}):
         for role, details in w.native.roles.items():
-            details.update(role_adapter(), metadata={"darkroomProjectId": w.x})
+            details.update(
+                role_adapter(),
+                reportsTo=None if role == "pm" else "pm",
+                metadata={"darkroomProjectId": w.x, "darkroomRoleId": role},
+            )
+            details["adapterConfig"].update(
+                instructionsBundleMode="managed",
+                instructionsRootPath="/managed/" + role,
+                instructionsEntryFile="AGENTS.md",
+                instructionsFilePath="/managed/" + role + "/AGENTS.md",
+            )
             w.native.grants[role] = []
+    w.native.empty_bundle = None
     original = w.native._request
 
     def get(method, path):
         if method == "GET" and path == f"projects/{w.x}/access-members":
             return [{"subjectType": "agent", "subjectId": r} for r in w.native.roles]
+        if method == "GET" and path.endswith("/instructions-bundle"):
+            role = path.split("/")[1]
+            entry = dict(path="AGENTS.md", isEntryFile=True, size=300)
+            return dict(
+                managedRootPath="/managed/" + role,
+                mode="managed",
+                files=[] if role == w.native.empty_bundle else [entry],
+            )
         return original(method, path)
 
     w.native._request = get
+
+
+@given("the reviewer has no saved instruction file")
+def empty_reviewer(w):
+    w.native.empty_bundle = "reviewer"
 
 
 @given("the developer command is different from the registered adapter")
@@ -126,3 +150,74 @@ def demand(w):
     for role in w.native.roles.values():
         heartbeat = role["runtimeConfig"]["heartbeat"]
         assert heartbeat["enabled"] is False and heartbeat["wakeOnDemand"] is True
+
+
+@given("a native scope proposal with a concrete acceptance example")
+def scope_fixture(w):
+    w.provider_fixture = True
+    w.native_card = {
+        "id": "decision",
+        "kind": "scope",
+        "title": "Scope",
+        "status": "open",
+        "data": {
+            "conditions": "Download the receipt.",
+            "example": {"given": "Receipt", "when": "Download", "then": "USD 12.50"},
+        },
+    }
+    w.documents = {}
+    w.requests = []
+
+    class Provider:
+        def _request(self, method, path, body=None):
+            if method == "GET":
+                if path not in w.documents:
+                    raise PaperclipError("Missing", 404)
+                return w.documents[path]
+            if method == "PUT":
+                assert path not in w.documents
+                w.documents[path] = dict(
+                    body,
+                    issueId="issue",
+                    key="scope-decision",
+                    id="doc",
+                    latestRevisionId="rev",
+                    latestRevisionNumber=1,
+                )
+            else:
+                assert method == "POST" and path == "issues/issue/interactions"
+                w.requests.append(body)
+
+    w.provider = Provider()
+
+
+@when("the same scope confirmation is published twice")
+def publish(w):
+    from factory.native_delivery import scope_card
+
+    for _ in range(2):
+        scope_card(w.provider, "issue", {"decisions": [w.native_card]})
+
+
+@then("both confirmations point to the same saved document revision and decision key")
+def pinned(w):
+    assert len(w.requests) == 2 and w.requests[0] == w.requests[1]
+    assert w.requests[0]["idempotencyKey"] == "scope/decision"
+    assert w.requests[0]["payload"]["target"]["revisionId"] == "rev"
+    assert "USD 12.50" in w.documents["issues/issue/documents/scope-decision"]["body"]
+
+
+@when("a second company tries to bind that same native organization")
+def bind_other(w):
+    try:
+        remember(w.db, w.z, {"company": w.a, "project": w.z})
+    except PaperclipError:
+        return
+    raise AssertionError("Conflicting binding was allowed")
+
+
+@then("the second company has no saved native binding")
+def different(w):
+    from factory.native_sync import mapping
+
+    assert mapping(w.db, w.z) == {} and mapping(w.db, w.x)["company"] == w.a

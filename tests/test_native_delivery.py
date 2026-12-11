@@ -66,7 +66,62 @@ class NativeDelivery(unittest.TestCase):
         native.resolve_scope(self.db, self.client, {"id": "i"}, state)
         engine.return_value.answer.assert_not_called()
         self.client._request.return_value = [item]
-        native.resolve_scope(self.db, self.client, {"id": "i"}, state)
+        with self.assertRaises(PermissionError):
+            native.resolve_scope(self.db, self.client, {"id": "i"}, state)
+        engine.return_value.answer.assert_not_called()
+        saved = dict(issueId="i", key="scope-d", documentId="doc", revisionId="rev")
+        item["payload"] = {"target": saved}
+        with patch.object(native.native_documents, "scope_target", return_value=saved):
+            native.resolve_scope(self.db, self.client, {"id": "i"}, state)
         engine.return_value.answer.assert_called_once_with(
             "c", "p", "r", "d", "owner", "approve", "answer", ""
         )
+
+    @patch.object(native, "Engine")
+    @patch.object(native.native_documents, "scope_target")
+    def test_changed_revision_cannot_approve(self, target, engine):
+        state = dict(
+            company_id="c",
+            project_id="p",
+            id="r",
+            owner_id="owner",
+            decisions=[dict(id="d", kind="scope", status="open")],
+        )
+        target.return_value = {"issueId": "i", "key": "scope-d", "revisionId": "new"}
+        self.client.identity.return_value = {"userId": "board"}
+        self.client._request.return_value = [
+            dict(
+                status="accepted",
+                resolvedByUserId="board",
+                idempotencyKey="scope/d",
+                id="answer",
+                payload={"target": dict(target.return_value, revisionId="old")},
+            )
+        ]
+        with self.assertRaises(PermissionError):
+            native.resolve_scope(self.db, self.client, {"id": "i"}, state)
+        engine.return_value.answer.assert_not_called()
+
+    def test_process_hire_saves_empty_bundle_once_and_preserves_edits(self):
+        from factory.paperclip import install_role_guide
+
+        entries = {}
+        writes = []
+
+        def request(method, path, body=None):
+            if method == "PUT":
+                self.assertIsNone(body["baseRevisionId"])
+                writes.append(path)
+                entries[body["path"]] = body["content"]
+            elif path.endswith("/instructions-bundle"):
+                return dict(mode=None, entryFile="AGENTS.md", files=list(entries))
+            else:
+                return dict(isEntryFile=True, content=entries["AGENTS.md"])
+
+        self.client._request.side_effect = request
+        install_role_guide(self.client, "pm-id", "pm", "Verify scope")
+        self.assertIn("roles/pm.md", entries["AGENTS.md"])
+        entries["AGENTS.md"] = "Owner's customized description"
+        install_role_guide(self.client, "pm-id", "pm", "Verify scope")
+        self.assertEqual(writes, ["agents/pm-id/instructions-bundle/file"])
+        self.assertEqual(entries["AGENTS.md"], "Owner's customized description")

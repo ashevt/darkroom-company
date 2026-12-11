@@ -40,6 +40,20 @@ def mapping(db, project):
 
 def remember(db, project, entries):
     with db:
+        if "company" in entries:
+            # Obtain a write lock before checking the cross-project invariant.
+            if not db.in_transaction:
+                db.execute("BEGIN IMMEDIATE")
+            if db.execute(
+                """SELECT 1 FROM mirrors m JOIN projects p ON p.id=m.project
+                    JOIN projects dest ON dest.id=? WHERE m.local_key='company'
+                    AND ((p.company!=dest.company AND m.remote_id=?) OR
+                         (p.company=dest.company AND m.remote_id!=?))""",
+                (project, entries["company"], entries["company"]),
+            ).fetchone():
+                raise PaperclipError(
+                    "Native company mapping conflicts with another tenant."
+                )
         for key, val in entries.items():
             db.execute(
                 "INSERT OR IGNORE INTO mirrors(project,local_key,remote_id) VALUES(?,?,?)",
@@ -80,20 +94,43 @@ def verify_team(client, team):
             "GET", "projects/" + team["project_id"] + "/access-members"
         )
         allowed = {m["subjectId"] for m in members if m["subjectType"] == "agent"}
-        if not set(team["agents"].values()).issubset(allowed):
-            raise PaperclipError("Missing native project membership.")
-    for agent in team["agents"].values():
+        if len(allowed) != 3 or set(team["agents"].values()) != allowed:
+            raise PaperclipError("Unexpected native project membership.")
+    for role, agent in team["agents"].items():
         detail = client._request("GET", "agents/" + agent)
         grant = client._request("GET", "agents/" + agent + "/project-access")
         native = os.getenv("DARKROOM_NATIVE_DELIVERY") == "1"
         if native:
             config = detail.get("adapterConfig") or {}
             expected = role_adapter()["adapterConfig"]
+            bundle = client._request("GET", f"agents/{agent}/instructions-bundle")
+            folder = bundle["managedRootPath"]
+            has_entry = any(
+                entry.get("isEntryFile")
+                and entry["path"] == "AGENTS.md"
+                and entry["size"] > 0
+                for entry in bundle["files"]
+            )
+            if not folder or not has_entry or bundle["mode"] != "managed":
+                raise PaperclipError("Missing managed role instructions.")
+            expected.update(
+                instructionsBundleMode="managed",
+                instructionsRootPath=folder,
+                instructionsEntryFile="AGENTS.md",
+                instructionsFilePath=folder + "/AGENTS.md",
+            )
             if (
                 (detail.get("metadata") or {}).get("darkroomProjectId")
                 != team["project_id"]
                 or detail.get("adapterType") != "process"
-                or any(config.get(key) != expected[key] for key in ("command", "args"))
+                or config != expected
+                or detail.get("reportsTo")
+                != (None if role == "pm" else team["agents"]["pm"])
+                or (detail.get("metadata") or {}).get("darkroomRoleId") != agent
+                or detail.get("runtimeConfig", {})
+                .get("heartbeat", {})
+                .get("maxConcurrentRuns")
+                != 1
                 or detail.get("permissions", {}).get("canCreateAgents")
                 or detail.get("permissions", {}).get("canAssignTasks")
                 or detail.get("permissions", {}).get("canCreateSkills")
@@ -392,6 +429,16 @@ def sync_run(db, company, project, run_id, *, client=None):
                 "Technical review and PM acceptance recorded in Darkroom. "
                 + str(run["result"].get("observed", ""))
             )
+        if evidence and os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+            from .native_documents import report
+
+            issue = client._request("GET", "issues/" + root_id)
+            if (
+                issue["companyId"] != team["company_id"]
+                or issue["projectId"] != team["project_id"]
+            ):
+                raise PaperclipError("Issue moved outside its registered project.")
+            evidence = report(client, issue, run) + "\n\n" + evidence
         current = _align_issue(
             client,
             root_id,

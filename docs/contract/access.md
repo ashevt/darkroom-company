@@ -6,7 +6,7 @@
 
 **DR-4.3.** An account can belong to several companies. Switching selects the company whose agents, projects, conversations, artifacts, inbox and Decisions the member sees. New work belongs to the explicitly selected company and project. Results and charges for work already dispatched stay with the company and run that authorized it.
 
-**DR-4.4.** An owner can grant or revoke a colleague's access to a selected project. Revocation applies to new requests from existing sessions. Membership in other projects is preserved.
+**DR-4.4.** An owner can grant or revoke a colleague's access to a selected project. Revocation applies to new requests from existing sessions. Removing a project grant preserves membership in other projects. A company grant includes future projects, subject to explicit project exclusions. Removing a company member also removes their direct project grants in that company. Access in other companies is preserved.
 
 **DR-4.5.** Agents can use only their project's resources within their role. Installing the same role in another company creates a distinct agent with its own grants, budget and history.
 

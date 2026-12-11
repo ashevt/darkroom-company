@@ -1,6 +1,6 @@
 # Acceptance evidence
 
-The English contract has 53 clauses and 108 compiled examples. On December 11 the strict local runner passed all 108. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Fifty used controlled responses for an external model, identity, billing, deployment or Paperclip service. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
+The English contract has 53 clauses and 111 compiled examples. On December 11 the strict local runner passed all 111. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Fifty-three used controlled responses for an external model, identity, billing, deployment or Paperclip service. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
 
 | Feature | Local factory | With provider fixtures | Unbound |
 | --- | ---: | ---: | ---: |
@@ -9,11 +9,11 @@ The English contract has 53 clauses and 108 compiled examples. On December 11 th
 | Discovery | 5 | 3 | 0 |
 | Growth | 5 | 1 | 0 |
 | Knowledge | 11 | 4 | 0 |
-| Native Paperclip | 0 | 7 | 0 |
+| Native Paperclip | 0 | 10 | 0 |
 | Operations | 13 | 4 | 0 |
 | Pilot | 0 | 3 | 0 |
 | Workspace | 0 | 22 | 0 |
-| **Total** | **58** | **50** | **0** |
+| **Total** | **58** | **53** | **0** |
 
 Run the structural audit and the [behavior runner](../specs/acceptance.py) separately. Every behavior case starts with a fresh factory and temporary product storage. The sessions exercise the actual authorization and CSRF checks. Git operations use a real, isolated local product. The runner blocks outbound Python network connections. Amounts in Then steps are independent expected values from the contract. For example, changing the expected cached-input charge from 2.20 to 3.20 makes the scenario fail on the same metered call. The [runner regressions](../tests/test_gherkin_behavior.py) exercise both this failure and selection of an unbound case.
 
@@ -30,7 +30,7 @@ Each JSON case lists its feature and clauses. A missing English step marks the w
 
 The founder-handoff case uses actual HTTP approval, workflow claims, scoped agent identities and two real Git commits to a private product. The model proposal, Developer response and preview provider are scripted. The check follows the accepted decision through the versioned product clause and Gherkin example, through the Developer's edit, to the independent Reviewer of the same initiative. The deployment cases give the actual provisioner a lost reply, an unreachable health response or a preview serving the wrong revision and check its recorded outcome.
 
-Local tests also exercise role delegation, a revoked session's access on its next request, two-company scope, source corrections, restricted originals, explicitly approved method sharing and owner-attested application with pinned proof. The separate [Python suite](../tests/) exercises more individual components. Its component regressions complement the 108 business examples.
+Local tests also exercise role delegation, a revoked session's access on its next request, two-company scope, source corrections, restricted originals, explicitly approved method sharing and owner-attested application with pinned proof. The separate [Python suite](../tests/) exercises more individual components. Its component regressions complement the 111 business examples.
 
 The knowledge scenarios pin a decision to the source version and date actually used. A second run demonstrates that a corrected local guide changes what the PM receives while the historical Git object remains readable. The separate [API and supervisor regressions](../tests/test_knowledge_http.py) exercise queued remote publication with a lost reply. The [browser checks](../tests/test_workspace_browser.py) attach a transcript to an initiative and retrieve its exact bytes from the decision dialog.
 

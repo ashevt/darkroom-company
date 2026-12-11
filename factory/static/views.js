@@ -607,6 +607,11 @@ export function team(s) {
         ? btn('Invite a collaborator', 'invite', { primary: true, sym: 'plus' })
         : '',
     ) +
+    (s.canManageCompany ? panel('Company access',
+      items(w.company_members).map(m => '<div class="list-row"><div class="row-main">' +
+      esc(m.email) + '</div>' + btn('Remove from company','remove-company-member',{id:m.id,small:true,danger:true}) + '</div>').join('') ||
+      smallInfo('Only the owner has company-wide access. Project collaborators are listed separately.'),
+      {action:btn('Invite to company','invite-company',{small:true,sym:'plus'})}) : '') +
     panel('Agents', teamList(agents, true, s.canManageProject && !s.w.project.retired), {
       action: Array.isArray(w.role_proposals)
         ? btn('Propose agent', 'role', { small: true, sym: 'plus' })

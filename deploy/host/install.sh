@@ -68,7 +68,7 @@ if [[ "$browser_mode" == isolated ]]; then
     "$src/.venv/bin/python" "$src/deploy/browser/build.py"
     image_id="$(docker image inspect darkroom-browser:verified --format '{{.Id}}')"
     docker run --rm --pull=never --runtime=runsc --network=none --entrypoint /bin/true "$image_id"
-    printf 'DARKROOM_BROWSER_IMAGE=%s\nDARKROOM_BROWSER_AVAILABLE=true\n' "$image_id" > /etc/darkroom/.browser.env.next
+    printf 'DARKROOM_BROWSER_IMAGE=%s\nDARKROOM_BROWSER_AVAILABLE=true\nDARKROOM_BROWSER_BROKER=1\n' "$image_id" > /etc/darkroom/.browser.env.next
 else
     echo DARKROOM_BROWSER_AVAILABLE=false > /etc/darkroom/.browser.env.next
 fi
@@ -118,7 +118,8 @@ trap rollback ERR
 mv /etc/darkroom/.browser.env.next /etc/darkroom/browser.env
 if [[ "$browser_mode" == isolated ]]; then
     install -d -m 0755 "$(dirname "$dropin")"
-    printf '[Service]\nSupplementaryGroups=docker\n' > "$dropin"
+    install -m 0644 "$src"/deploy/host/darkroom-browser{.socket,@.service} /etc/systemd/system/
+    printf '[Unit]\nRequires=darkroom-browser.socket\nAfter=darkroom-browser.socket\n' > "$dropin"
 else
     rm -f -- "$dropin"
 fi
@@ -132,6 +133,9 @@ ln -sfn "$src" /opt/darkroom/current.next
 mv -Tf /opt/darkroom/current.next /opt/darkroom/current
 for role in api worker; do install -m 0644 "$src/deploy/host/darkroom-$role.service" /etc/systemd/system/; done
 systemctl daemon-reload
+if [[ "$browser_mode" == static && -f /etc/systemd/system/darkroom-browser.socket ]]; then
+    systemctl disable --now darkroom-browser.socket
+fi
 systemctl enable darkroom-api darkroom-worker
 systemctl restart darkroom-api
 api_port=8000

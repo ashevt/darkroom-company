@@ -6,7 +6,7 @@ import time
 import uuid
 from pathlib import Path
 
-from . import access, native_sync, recovery
+from . import access, native_sync, recovery, native_documents
 from .db import root, write
 from .engine import Engine
 from .paperclip import PaperclipClient
@@ -160,6 +160,7 @@ def dispatch(db, client, heartbeat):
 def scope_card(client, iid, state):
     for card in state["decisions"]:
         if card["status"] == "open" and card["kind"] == "scope":
+            target = native_documents.scope_target(client, iid, card)
             return client._request(
                 "POST",
                 "issues/" + iid + "/interactions",
@@ -170,6 +171,7 @@ def scope_card(client, iid, state):
                     "continuationPolicy": "wake_assignee",
                     "payload": {
                         "version": 1,
+                        "target": target,
                         "prompt": "Approve this delivery scope?",
                         "detailsMarkdown": card["data"]["conditions"][:20000],
                         "acceptLabel": "Approve",
@@ -196,6 +198,18 @@ def resolve_scope(db, client, issue, state):
             and item["status"] in ("accepted", "declined", "rejected")
             and item.get("resolvedByUserId") == client.identity()["userId"]
         ):
+            target = (item.get("payload") or {}).get("target")
+            if item["status"] == "accepted":
+                if not isinstance(target, dict):
+                    raise PermissionError(
+                        "Approval needs a saved requirements revision."
+                    )
+                saved = native_documents.scope_target(client, issue["id"], card)
+                if any(
+                    target.get(k) != saved[k]
+                    for k in ("key", "revisionId", "issueId", "documentId")
+                ):
+                    raise PermissionError("The approved revision has changed.")
             Engine(db).answer(
                 state["company_id"],
                 state["project_id"],

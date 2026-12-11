@@ -190,6 +190,8 @@ def revoke_company(cid: str, person: str, db=Depends(db_dependency), user=Depend
         )
         if not removed.rowcount:
             raise HTTPException(404, "No revocable company membership found.")
+        db.execute("""DELETE FROM project_members WHERE user_id=? AND project IN
+                      (SELECT id FROM projects WHERE company=?)""",(person,cid))
         audit(db, cid, None, user["id"], "company.membership.revoked", person)
     return {"revoked": True}
 
@@ -288,6 +290,10 @@ def workspace(pid: str, db=Depends(db_dependency), user=Depends(actor)):
         "setup": setup,
         "budget": eng.budget(cid, pid),
         "members": access.roster(db, pid),
+        "company_members": [dict(row) for row in db.execute(
+            """SELECT p.id,p.email FROM people p JOIN company_members m ON p.id=m.user_id
+               WHERE m.company=? AND m.role='member' ORDER BY p.email""",(cid,)
+        )] if p["role"]=="owner" else [],
         "routines": routines,
         "drafts": drafts(db, pid, user["id"]),
         "knowledge": notes,

@@ -39,6 +39,25 @@ class DynamicBrowser(unittest.TestCase):
                 self.assertEqual(seen["passed"], expected, seen)
 
 
+class BrowserBroker(unittest.TestCase):
+    def test_only_the_host_image_and_a_bounded_payload_can_run(self):
+        from io import BytesIO
+        from unittest.mock import patch
+
+        from factory import browser_box
+
+        image = "sha256:" + "a" * 64
+        header = image.encode() + b"\n"
+        with patch.object(browser_box, "run_container") as run:
+            for request in (b"another-image\n{}", header, header + b"x" * 2_000_001):
+                with self.assertRaises(ValueError):
+                    browser_box.broker(BytesIO(request), image)
+            run.assert_not_called()
+            run.return_value = b'{"method":"isolated-browser","passed":true,"expected":"ok","actual":"ok"}'
+            self.assertEqual(browser_box.broker(BytesIO(header + b"{}"), image), run.return_value)
+            run.assert_called_once_with(image, b"{}")
+
+
 class RuntimeReceipt(unittest.TestCase):
     def test_receipt_binds_host_and_image_and_a_failed_repeat_replaces_it(self):
         from tempfile import TemporaryDirectory

@@ -43,6 +43,28 @@ def role_adapter():
     }
 
 
+def install_role_guide(client, agent, role, guide):
+    """Process adapter hires can silently omit the managed instruction bundle."""
+    path = f"agents/{agent}/instructions-bundle"
+    bundle = client._request("GET", path)
+    if bundle.get("mode") == "external" or bundle.get("entryFile") != "AGENTS.md":
+        raise PaperclipError("Unexpected role instruction location.")
+    if not bundle["files"]:
+        content = (
+            f"> Darkroom role template. During delivery the worker reads roles/{role}.md "
+            "from the selected product revision. Edit that file in the product repository "
+            "to change behavior.\n\n" + guide
+        )
+        client._request("PUT", path + "/file", {
+            "path": "AGENTS.md", "content": content, "baseRevisionId": None
+        })
+    saved = client._request("GET", path + "/file?path=AGENTS.md")
+    if not saved.get("isEntryFile") or not saved["content"].strip():
+        raise PaperclipError("Missing native role instructions.")
+    if not bundle["files"] and saved["content"] != content:
+        raise PaperclipError("The saved role instructions differ from the template.")
+
+
 class PaperclipError(RuntimeError):
     def __init__(self, message, status=None):
         super().__init__(message)
@@ -176,6 +198,7 @@ class PaperclipClient:
                 if approval.get("status") == "pending":
                     self._request("POST", f"approvals/{_id(approval['id'])}/approve", {})
                 if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+                    install_role_guide(self, aid, role, role_guides[role])
                     self._request("POST", f"projects/{pid}/access-members", {
                         "subjectType": "agent", "subjectId": aid,
                     })

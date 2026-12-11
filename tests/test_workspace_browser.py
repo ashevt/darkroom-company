@@ -383,3 +383,50 @@ class FactoryBrowser(unittest.TestCase):
         expect(page.locator("#main")).to_contain_text("Retired")
         self.go(page, "Initiatives")
         expect(page.get_by_role("button", name="New initiative")).to_have_count(0)
+
+    def test_company_grant_and_revocation_preserve_other_company(self):
+        actor = self.owner["id"]
+        first = access.add_company(self.db, actor, "Alpha", "a")["id"]
+        second = access.add_company(self.db, actor, "Beta", "b")["id"]
+        x = access.add_project(self.db, first, actor, "Alpha shared", "x")["id"]
+        y = access.add_project(self.db, first, actor, "Alpha internal", "y")["id"]
+        z = access.add_project(self.db, second, actor, "Beta shared", "z")["id"]
+        email = "member@example.test"
+        access.invite(self.db, x, actor, email)
+        access.invite(self.db, z, actor, email)
+        founder = self.signed_in(self.owner["email"])
+        founder.goto(self.origin + f"/#/{first}/{x}/team/")
+        member = self.signed_in(email)
+
+        def read(pid):
+            return member.request.get(
+                self.origin + "/api/projects/" + pid + "/workspace"
+            )
+
+        self.assertEqual(read(x).status, 200)
+        self.assertEqual(read(y).status, 404)
+        self.assertEqual(read(z).status, 200)
+        self.assertEqual(
+            member.request.get(self.origin + "/auth/board-access").status, 403
+        )
+        founder.get_by_role("button", name="Invite to company").click()
+        founder.locator("dialog [name=email]").fill(email)
+        self.save(founder)
+        expect(
+            founder.get_by_role("button", name="Remove from company")
+        ).to_be_visible()
+        founder.reload()
+        self.assertEqual(read(y).status, 200)
+        self.assertEqual(read(y).json()["company_members"], [])
+        member.goto(self.origin + f"/#/{first}/{y}/team/")
+        expect(member.locator("#main")).to_contain_text("Project team")
+        expect(member.get_by_role("button", name="Invite to company")).to_have_count(0)
+        founder.get_by_role("button", name="Remove from company").click()
+        self.save(founder)
+        self.assertEqual(read(x).status, 404)
+        self.assertEqual(read(y).status, 404)
+        self.assertEqual(read(z).status, 200)
+        member.reload()
+        expect(member.locator("body")).not_to_contain_text("Alpha internal")
+        member.goto(self.origin + f"/#/{second}/{z}/overview/")
+        expect(member.locator("#main")).to_contain_text("Beta shared")

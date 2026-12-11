@@ -42,6 +42,11 @@ export function safeUrl(value) {
   if (!value) return '';
   try {
     const url = new URL(value, location.origin);
+    if (location.pathname.startsWith('/factory/') && url.origin === location.origin) {
+      if (url.pathname.startsWith('/api/projects/') || (url.pathname === '/' && url.hash.startsWith('#/'))) {
+        url.pathname = '/factory' + url.pathname;
+      }
+    }
     return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password
       ? url.href
       : '';

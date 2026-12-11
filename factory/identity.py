@@ -12,7 +12,7 @@ from urllib import parse, request, error
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 
 from .db import connect, uid, write
 
@@ -154,15 +154,21 @@ def set_cookie(response, name, token, seconds, path="/"):
     )
 
 
-def logged_in(db, person_id):
+def logged_in(db, person_id, *, ticket=False):
     token, csrf = secrets.token_urlsafe(40), secrets.token_urlsafe(24)
     db.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
     db.execute(
         "INSERT INTO sessions VALUES(?,?,?,?)",
         (digest(token), person_id, csrf, time.time() + 43200),
     )
-    response = RedirectResponse("/", status_code=303)
+    response = (
+        JSONResponse({"signed_in": True})
+        if ticket and os.getenv("DARKROOM_BOARD_OWNER")
+        else RedirectResponse("/", status_code=303)
+    )
     set_cookie(response, session_cookie, token, 43200)
+    if os.getenv("DARKROOM_BOARD_OWNER"):
+        response.delete_cookie("paperclip-default.session_token")
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
@@ -306,7 +312,7 @@ def exchange(body: dict, db=Depends(db_dependency)):
         person = db.execute("SELECT * FROM people WHERE id=?", (row[0],)).fetchone()
         if not allows_login(db, person):
             raise HTTPException(403, "Membership expired.")
-        return logged_in(db, person["id"])
+        return logged_in(db, person["id"], ticket=True)
 
 
 @routes.post("/auth/logout")
@@ -316,8 +322,13 @@ def logout(req: Request, user=Depends(actor), db=Depends(db_dependency)):
             "DELETE FROM sessions WHERE digest=?",
             (digest(req.cookies[session_cookie]),),
         )
-    response = RedirectResponse("/", status_code=303)
+    response = (
+        JSONResponse({"signed_out": True})
+        if os.getenv("DARKROOM_BOARD_OWNER")
+        else RedirectResponse("/", status_code=303)
+    )
     response.delete_cookie(session_cookie)
+    response.delete_cookie("paperclip-default.session_token")
     return response
 
 
@@ -360,3 +371,14 @@ def open_board(req: Request, db=Depends(db_dependency)):
     except OSError:
         pass
     raise HTTPException(503, "Native board session unavailable.")
+
+
+@routes.get("/auth/board-access")
+def board_access(req: Request, db=Depends(db_dependency)):
+    """nginx auth_request gate. A native cookie alone never grants Board authority."""
+    user = session(db, req)
+    if not user:
+        raise HTTPException(401, "Sign in to the factory.")
+    if not user["operator"] or user["id"] != os.getenv("DARKROOM_BOARD_OWNER"):
+        raise HTTPException(403, "Use your company workspace.")
+    return {"ok": True}

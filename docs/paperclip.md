@@ -11,6 +11,16 @@ The private pilot serves the upstream Paperclip board at the site root. Sign in 
 
 The native entry point in this pilot accepts a single owner-created root issue. Its model allowance is $0.50 per delivery within the existing company cap. A timer cannot initiate it. The worker can request one recovery wake per queued transition or due retry of an authorized run. Periodic agent heartbeats stay off.
 
+## Find the reviewed version
+
+Open Approved in the task history to read the reviewed requirements. The saved document includes the scope, exclusions and acceptance example when supplied. The worker compares its issue, document, key and revision against the approval. An older receipt without a target can open a matching first revision through the [compatibility script](../factory/static/board.js). This cannot approve work. Open Delivery and review in Artifacts for the accepted commit, technical review, PM observation, limitations and available preview and pull request links.
+
+## Share a workspace
+
+In Factory, select the company and project, then open Team. Invite a collaborator grants access to that project. Invite to company includes current and future projects except explicit exclusions. Remove from company also revokes direct grants there. Use project removal for a project-only guest. Each request checks current membership. Share the private Factory URL separately and allow access at the exe.dev layer. The guest signs in with the invited Google address. The board and native API require the current operator session. A product preview has its own visibility policy.
+
+Each provisioned company maps to a distinct Paperclip organization. Each private project admits the three registered agents. Their managed AGENTS.md entries describe the roles. The process worker passes the product revision's roles/pm.md, roles/developer.md or roles/reviewer.md to the model. Update the corresponding file in the product repository to change behavior. Setup fills an empty native bundle and preserves existing edits.
+
 ## Boundaries
 
 Paperclip owns the board, organization, assignments, confirmations, run log and budget enforcement. Darkroom retains its SQLite workflow, reservations, Git-based knowledge, acceptance checks and provider integrations. The worker relays terminal review evidence through the Board identity. See [adapter](../factory/native_delivery.py), [team provisioning](../factory/paperclip.py) and [native scenarios](../specs/native.feature).

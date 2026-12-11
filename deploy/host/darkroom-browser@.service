@@ -1,0 +1,22 @@
+[Unit]
+Description=Run a fixed networkless browser check
+Requires=docker.service
+After=docker.service
+
+[Service]
+DynamicUser=true
+SupplementaryGroups=docker
+WorkingDirectory=/opt/darkroom/current
+EnvironmentFile=/etc/darkroom/browser.env
+ExecStart=/opt/darkroom/current/.venv/bin/python -Es -m factory.browser_box --broker
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=100
+RestrictAddressFamilies=AF_UNIX
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+InaccessiblePaths=/var/lib/darkroom /etc/darkroom

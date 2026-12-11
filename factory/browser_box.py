@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import uuid
@@ -20,7 +21,9 @@ def isolated_checks(example, assets, image):
     for name in sorted(assets.files):
         if not editable_asset(name):
             continue
-        status, _, text = assets.get("/" if name == "public/index.html" else name.removeprefix("public"))
+        status, _, text = assets.get(
+            "/" if name == "public/index.html" else name.removeprefix("public")
+        )
         if status != 200:
             raise WorkerError("An asset for the agreed preview is unavailable: " + name)
         byte_count += len(text.encode())
@@ -30,6 +33,21 @@ def isolated_checks(example, assets, image):
     payload = json.dumps(
         {"example": example, "snapshot": {"revision": assets.revision, "files": files}}
     ).encode()
+    if os.environ.get("DARKROOM_BROWSER_BROKER") == "1":
+        try:
+            with socket.socket(socket.AF_UNIX) as channel:
+                channel.settimeout(95)
+                channel.connect("/run/darkroom-browser.sock")
+                channel.sendall(image.encode("ascii") + b"\n" + payload)
+                channel.shutdown(socket.SHUT_WR)
+                with channel.makefile("rb") as stream:
+                    return validate_observation(stream.read(12001))
+        except OSError:
+            raise WorkerError("The isolated browser service is unavailable.") from None
+    return validate_observation(run_container(image, payload))
+
+
+def run_container(image, payload):
     name = "darkroom-check-" + uuid.uuid4().hex
     args = [
         "docker",
@@ -56,7 +74,14 @@ def isolated_checks(example, assets, image):
     ]
     client_env = {
         k: os.environ[k]
-        for k in ("HOME", "PATH", "DOCKER_HOST", "DOCKER_CONFIG", "DOCKER_CONTEXT", "XDG_RUNTIME_DIR")
+        for k in (
+            "HOME",
+            "PATH",
+            "DOCKER_HOST",
+            "DOCKER_CONFIG",
+            "DOCKER_CONTEXT",
+            "XDG_RUNTIME_DIR",
+        )
         if k in os.environ
     }
     try:
@@ -84,10 +109,16 @@ def isolated_checks(example, assets, image):
         raise WorkerError("The isolated browser exceeded its time limit.") from None
     except OSError:
         raise WorkerError("The isolated browser runtime is unavailable.") from None
+    if result.returncode:
+        raise WorkerError("Isolated browser check failed.")
+    return result.stdout
+
+
+def validate_observation(raw):
     try:
-        if result.returncode != 0 or len(result.stdout) > 12_000:
+        if len(raw) > 12_000:
             raise ValueError
-        observation = json.loads(result.stdout)
+        observation = json.loads(raw)
         if (
             set(observation) != {"method", "passed", "expected", "actual"}
             or type(observation["passed"]) is not bool
@@ -95,7 +126,9 @@ def isolated_checks(example, assets, image):
         ):
             raise ValueError
     except (ValueError, TypeError, KeyError):
-        raise WorkerError("The isolated browser did not return a valid user observation.") from None
+        raise WorkerError(
+            "The isolated browser did not return a valid user observation."
+        ) from None
     return {**observation, "method": "gvisor-chromium"}
 
 
@@ -105,8 +138,31 @@ def runtime_status():
     return status()
 
 
+def broker(stream, image):
+    # Only the installation controls the executable, image, flags and filesystem.
+    if (
+        not re.fullmatch(r"sha256:[a-f0-9]{64}", image)
+        or stream.readline(128) != image.encode() + b"\n"
+    ):
+        raise ValueError("Browser image mismatch")
+    data = stream.read(2_000_001)
+    if not data or len(data) > 2_000_000:
+        raise ValueError("Invalid journey size")
+    raw = run_container(image, data)
+    validate_observation(raw)
+    return raw
+
+
 def main():
-    if sys.argv[1:] == ["--ensure-verified"] and runtime_status()["status"] in {"unconfigured", "verified"}:
+    if sys.argv[1:] == ["--broker"]:
+        sys.stdout.buffer.write(
+            broker(sys.stdin.buffer, os.environ["DARKROOM_BROWSER_IMAGE"])
+        )
+        return
+    if sys.argv[1:] == ["--ensure-verified"] and runtime_status()["status"] in {
+        "unconfigured",
+        "verified",
+    }:
         return
     if sys.argv[1:] in (["--verify"], ["--ensure-verified"]):
         from .browser_preflight import verify
@@ -122,7 +178,11 @@ def main():
     ex = recipe({"example": payload["example"]})
     # The parent assembled the exact pinned public responses. Here every read is in-memory;
     # the container has no network, volumes, provider keys or factory database.
-    print(json.dumps(browser_checks(ex, Assets(payload["snapshot"]), isolated_container=True)))
+    print(
+        json.dumps(
+            browser_checks(ex, Assets(payload["snapshot"]), isolated_container=True)
+        )
+    )
 
 
 if __name__ == "__main__":

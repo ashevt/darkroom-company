@@ -1,0 +1,13 @@
+[Unit]
+Description=One isolated product check at a time
+
+[Socket]
+ListenStream=/run/darkroom-browser.sock
+SocketUser=darkroom-worker
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target

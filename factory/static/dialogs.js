@@ -212,6 +212,25 @@ export function makeDialog(s, type, id, kind) {
         next: 'initiative',
       };
     }
+    case 'invite-company':
+      return {
+        title: 'Invite to ' + s.w.company.name,
+        fields: input('Google email address','email',{type:'email',limit:254,
+          hint:'Grants access to current and future company projects except explicit exclusions. Share the Factory link separately.'}),
+        submit:'Grant company access',
+        prepare:v=>post('/api/companies/'+enc(s.company)+'/invitations',{email:v.email}),
+        message:'Access granted. Share the /factory/ link with this person.',
+      };
+    case 'remove-company-member': {
+      const member=items(s.w.company_members).find(m=>m.id===id);
+      return {
+        title:'Remove from '+s.w.company.name+'?',
+        fields:info('Remove '+member.email+' from this company and all its projects, including individual project grants. Other companies stay unchanged.'),
+        submit:'Remove access',danger:true,
+        prepare:()=>({method:'DELETE',url:'/api/companies/'+enc(s.company)+'/members/'+enc(id)}),
+        message:'Company access revoked.',
+      };
+    }
     case 'invite':
       return {
         title: 'Invite a collaborator',

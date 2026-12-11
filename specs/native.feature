@@ -34,3 +34,23 @@ Feature: Private Paperclip projections
     And the developer command is different from the registered adapter
     When the factory verifies the assignment-driven installation
     Then the setup check returns a native binding error
+
+  @covers_DR-3.4
+  Scenario: Pin approval to the reviewed requirements
+    Given a native scope proposal with a concrete acceptance example
+    When the same scope confirmation is published twice
+    Then both confirmations point to the same saved document revision and decision key
+
+  @covers_DR-4.2
+  Scenario: Prevent sharing a native organization between unrelated companies
+    Given a saved native project and three scoped role identities
+    When a second company tries to bind that same native organization
+    Then the second company has no saved native binding
+
+  @covers_DR-4.5
+  Scenario: Withhold readiness when a native agent loses its guide
+    Given a saved native project and three scoped role identities
+    And the project explicitly admits the three process adapters
+    And the reviewer has no saved instruction file
+    When the factory verifies the assignment-driven installation
+    Then the setup check returns a native binding error
