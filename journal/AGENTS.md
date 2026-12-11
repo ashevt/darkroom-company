@@ -1,5 +1,6 @@
 # Factory development journal
 
+- [Architecture and method audit](2026-12-11-architecture-audit.md) compares the course, Git history and a recorded delivery.
 - [December 11, 2026. File-based memory, human decisions, meeting intake and proof through review](2026-12-11.md)
 
 - [December 11, 2026. The first end-to-end delivery and its PM correction](2026-12-11-delivery-pilot.md)

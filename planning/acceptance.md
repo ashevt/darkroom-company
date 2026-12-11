@@ -1,6 +1,6 @@
 # Acceptance evidence
 
-The English contract has 53 clauses and 111 compiled examples. On December 11 the strict local runner passed all 111. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Fifty-three used controlled responses for an external model, identity, billing, deployment or Paperclip service. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
+The English contract has 53 clauses and 111 compiled examples. On December 11 the strict local runner passed all 111. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Fifty-three used controlled responses for an external model, identity, billing, deployment or Paperclip service. [Per-case evidence before the native membership change](acceptance-0639415.json) uses canonical IDs. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
 
 | Feature | Local factory | With provider fixtures | Unbound |
 | --- | ---: | ---: | ---: |

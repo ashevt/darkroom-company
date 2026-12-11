@@ -25,7 +25,7 @@ The baseline had 46 clauses and 70 compiled examples. Every original clause had 
 - Added a cross-component pilot journey and a second-company acceptance example. They identify integration failures that isolated features might miss.
 - Added four founder-facing checks in the final review. Switching companies changes the agent roster and visible workspace. An outstanding provider receipt stays with its original run after a switch. Accepting a PM proposal hands the agreed clause and example to the project's engineering team. Saving a routine's reviewer persists the selection without starting work.
 
-The reviewed tree contains **53 clauses and 106 compiled cases** across nine feature files. The inventory includes the proposals. An outline contributes one case per example row. Recalculate after edits and inspect the clause-to-case listing using the [specification checker](../specs/AGENTS.md).
+The original design audit counted **53 clauses and 106 compiled cases** across nine feature files. See [current evidence](acceptance.md) for the later suite. The inventory includes the proposals. An outline contributes one case per example row. Recalculate after edits and inspect the clause-to-case listing using the [specification checker](../specs/AGENTS.md).
 
 ## Alignment with the course
 
