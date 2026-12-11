@@ -1,8 +1,8 @@
 # How Darkroom Factory works
 
-The installation owner starts work on an upstream Paperclip board. A Python service called Darkroom turns an assignment into a scoped change, checks the result and publishes evidence back to the issue. Invited teammates use a separate Factory portal. **There are two ways to start work and one shared delivery engine.** That split explains most of the integration cost.
+Everyone uses the upstream Paperclip board. One Paperclip organization represents one company. People who work on multiple products can join several organizations with the same Google account. Paperclip owns that membership and the company switcher. Darkroom runs the delivery process behind the board for explicitly provisioned projects.
 
-This describes the private pilot at [6354988](https://github.com/ashevt/darkroom-company/tree/6354988), reviewed on December 11, 2026. See the [operator instructions](paperclip.md) to use it and the [contract](behavior.md) for intended behavior, including proposed work.
+This describes the private pilot after the [native membership change](https://github.com/ashevt/darkroom-company/commit/9f27afb) on December 11, 2026. See [how to use the board](paperclip.md) and the [contract](behavior.md) for intended behavior, including proposed work.
 
 ## Where a request goes
 
@@ -10,8 +10,9 @@ This describes the private pilot at [6354988](https://github.com/ashevt/darkroom
 flowchart TD
   Owner["Installation owner"] --> Edge["Private exe.dev host · nginx"]
   Member["Invited teammate"] --> Edge
-  Edge -->|"Owner at /"| Board["Paperclip · Node.js"]
-  Edge -->|"/factory/ and /auth/"| API["Darkroom · FastAPI"]
+  Edge -->|"Board and API"| Board["Paperclip · Node.js"]
+  Edge -->|"Google login and session checks"| API["Darkroom · FastAPI"]
+  API -->|"Personal session on loopback"| Board
   Board --> PG[("Paperclip PostgreSQL")]
   Board -->|"Assignment starts process"| Adapter["Process adapter"]
   Adapter -->|"Run ID over local socket"| Worker["Darkroom supervisor and delivery engine"]
@@ -25,13 +26,15 @@ flowchart TD
   Preview -.->|"If configured"| Store["Product Supabase project"]
 ```
 
-The [proxy](../deploy/host/paperclip.nginx) checks a current Darkroom owner session for board access. Google authenticates a person to the Factory. Only the operator maps to the native administrator. A verified invitation grants access inside the Factory. The private host has a separate access check. Product sign-in and prototype visibility are independent of both. The static receipt demo does not exercise Supabase or product sign-in.
+The [proxy](../deploy/host/paperclip.nginx) checks a pair of session cookies on each new board request. The [login bridge](../factory/board_auth.py) connects a verified Google subject to an individual Paperclip identity. Only the installation operator maps to the existing administrator. Paperclip checks company roles and private project access. The old portal redirects to the board and its API is disabled in hosted mode. The original portal code remains for local regression testing.
+
+The private exe.dev host has its own access check. Product sign-in and prototype visibility are independent of both systems. The receipt demo is static and does not exercise Supabase or product sign-in.
 
 ## What runs a task
 
 1. **Start.** For a provisioned project, the owner assigns a new root task to PM. Paperclip starts a [process](../factory/native_adapter.py) that sends the run ID to the worker. The [receiver](../factory/native_delivery.py) reads the assignment from Paperclip and checks its company, private project, role and origin. The native route currently sets a $0.50 run ceiling within the company limit. Timer starts are rejected.
-2. **Alternative entry.** A member can start an initiative in the portal. The [supervisor](../factory/runtime.py) advances eligible Factory runs and excludes keys starting with `paperclip/` from that queue. Both paths call the [delivery engine](../factory/engine.py). Sync sends history back to Paperclip. A board created without Factory provisioning has no product binding.
-3. **Agree.** PM gets the project guide, the role file, selected context and the request. For a native task, the worker creates an issue document and a confirmation targeting its revision. It checks the resolved interaction, actor and revision before accepting. The [portal](../factory/app.py) also has its own decision endpoints.
+2. **Bind resources.** The worker uses the registered company and project binding. Creating an organization in Paperclip alone provides no repository, spending authority or deployment credentials. Teammates can use their native roles. Only tasks originating from the installation owner currently qualify for paid delivery.
+3. **Agree.** PM gets the project guide, the role file, selected context and the request. The worker creates an issue document and a confirmation targeting its revision. It checks the resolved interaction, actor and revision before accepting.
 4. **Implement.** The [dispatcher](../factory/dispatch.py) records the agreed clause and example in Git, observes the starting revision, then asks Developer for structured edits. [Validation](../factory/workers.py) allows up to 16 edits to selected public assets and the user guide. The worker owns Git operations. The current Developer cannot build an arbitrary backend, install packages or run shell commands.
 5. **Check.** Reviewer independently repeats the example against the candidate. PM checks the pinned deployment. Static downloads use HTTP and byte comparison. Interactive checks run on captured assets in networkless Chromium through the [browser broker](../factory/browser_box.py). This does not demonstrate a live OAuth session, database mutation or complete browser journey involving third parties.
 6. **Finish.** The [report](../factory/native_documents.py) ties technical review and acceptance to the same revision. The [relay](../factory/native_sync.py) posts evidence using a service identity. Production promotion requires separate authority. A paid call, its receipt, a deployment and a human decision each have a distinct identity for recovery.
@@ -41,7 +44,7 @@ The [proxy](../deploy/host/paperclip.nginx) checks a current Darkroom owner sess
 | Area | Existing component | Darkroom responsibility and boundary |
 | --- | --- | --- |
 | Board | [Paperclip 2026.1207.0](../deploy/paperclip/package.json), embedded PostgreSQL, org chart, agents, projects, assignments, interactions and documents | [Provisioning and API client](../factory/paperclip.py), identity mapping and synchronization. The [small browser script](../factory/static/board.js) handles the chart entry and old approval links. Its DOM selectors depend on the upstream UI. |
-| Access | Google OAuth, JWT verification library, Paperclip memberships and private projects | [Sessions](../factory/identity.py), [company and project grants](../factory/access.py), revocation and a [second browser UI](../factory/static/AGENTS.md). Factory membership controls portal access. Two companies cannot bind to the same native organization. |
+| Access | Google OAuth, JWT verification library, Paperclip invitations, roles, memberships and private projects | [Sign-in](../factory/identity.py) and personal session pairing. [Internal grants](../factory/access.py) still govern delivery resources. Distinct companies cannot bind to the same native organization. |
 | Work and agents | Paperclip process adapter, assignment wakes and task history. OpenAI Responses API generates structured output | Darkroom chooses the stage, model requests, allowed actions, retries, reviews and checkpoints. The product's versioned role files determine the prompt. Native instruction bundles show templates. Editing a template in Paperclip alone does not change the product prompt. |
 | Spend | Provider usage and native budget enforcement | [Ledger](../factory/ledger.py) reserves before a model call and prices actual usage. The native bridge adjusts matched unpriced events. Estimated spend needs a matching provider statement for reconciliation. Never add both representations of the same call. |
 | Code and deployments | Git, GitHub, Vercel and optional Supabase through Marketplace | [Provisioner](../factory/provision.py) records grants, resource IDs, recovery and verified revisions. A product needs explicit resource grants. A static exception can omit storage. |
@@ -51,12 +54,12 @@ The [proxy](../deploy/host/paperclip.nginx) checks a current Darkroom owner sess
 
 ## What to simplify first
 
-The pilot has about 13,000 lines of Python and 3,000 lines of JavaScript under factory, including comments and blank lines. The expensive part is having two systems able to change the same business state. These are migration proposals.
+The [baseline audit](../journal/2026-12-11-architecture-audit.md) found two independent interfaces and overlapping workflow state. The hosted pilot now has one interface. These items remain open.
 
 | Priority | Overlap | Replacement and proof required before retiring code |
 | --- | --- | --- |
-| 1 | Two identity and membership systems | Map each invited Google identity to a distinct Paperclip member. Verify two companies, direct links, project-only access and revocation in an existing session. Keep the admin bridge private until then. |
-| 2 | Initiative queue, tasks, reviews and Decisions in both UIs | Make Paperclip the sole human entry point for one pilot project. Compare native execution policies and interactions with current rules. Replay approval, restart the worker, return a defective revision and cancel work. Require one continuation, no duplicate charge and the same visible evidence. Retire duplicate screens only after parity. |
+| 1 | Internal resource grants and board permissions | Decide who may commission paid work. Test separate Google accounts, private project admission and removal during a running delivery before delegating operator authority. |
+| 2 | Workflow state in both systems | Compare native execution policies and interactions with the worker. Replay approval, restart the worker, return a defective revision and cancel work. Require one continuation, no duplicate charge and the same visible evidence. Retire remaining legacy code after replacing local test dependencies and setup tools. |
 | 3 | Native budgets and a custom ledger | Compare Paperclip reservations with per-call caps, uncertain responses and cached-token pricing using one billing window. Retain the pre-call guard until the native path can reject the same overspend. |
 | 4 | Template copies and fragile UI workarounds | Keep versioned product prompts in Git, link the exact revision from the board, and remove compatibility code when upstream navigation and historical receipts pass the same tests. |
 

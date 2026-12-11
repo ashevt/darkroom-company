@@ -1,6 +1,12 @@
 # Dedicated exe.dev host
 
-The host contains one Darkroom control plane. Products receive their own repositories and Vercel previews. The API listens on port 8000. Paperclip and its persistent database listen locally. The API process holds Google client credentials. A separate supervisor holds scoped provider and Paperclip credentials. Native schedules are disabled. Systemd restarts the control plane, and the worker only advances existing authorized delivery work.
+The hosted pilot uses nginx on port 8000. Paperclip on 3100 and the authentication service on 8100 listen on loopback. The worker holds provider and board credentials. Systemd restarts the services. Periodic agent starts remain off.
+
+## Native board overlay
+
+The base rollout below installs standalone mode on a fresh VM. For the existing pilot, [native-install.sh](native-install.sh) assumes a bootstrapped operator, nginx and the configured pilot hostname. Review the hostname and Google callback before adapting it to another installation. Apply the overlay as root from the installed release. Keep direct access to both upstream ports closed. The proxy blocks external password registration and sign-in. Only the login service should use local password enrollment after Google verification and validation of a native human invite. Check the [access procedure](../../docs/paperclip.md) after each upgrade.
+
+Back up `/etc/darkroom/paperclip/member-key` securely with the operator credentials and both databases. The bridge uses this persistent secret and a Google subject to derive a unique local credential. Regenerating it breaks returning member logins. Preserve the systemd overrides and nginx configuration. The hosted mode disables the standalone UI and project API even on loopback.
 
 ## Before rollout
 

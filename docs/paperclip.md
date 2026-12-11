@@ -1,6 +1,6 @@
 # Start in Paperclip
 
-The private pilot serves the upstream Paperclip board at the site root. Sign in as the installation owner first. Open the organization chart under Org. Developer and Reviewer report to PM. The separate Factory area at `/factory/` handles installation, provider bindings, knowledge and exceptional recovery. Only the registered operator receives an administrator session. Invited project members stay in the scoped Factory workspace.
+Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu. In a provisioned project Developer and Reviewer report to PM. The old Factory URL returns to Paperclip.
 
 ## Run one delivery
 
@@ -17,7 +17,12 @@ Open Approved in the task history to read the reviewed requirements. The saved d
 
 ## Share a workspace
 
-In Factory, select the company and project, then open Team. Invite a collaborator grants access to that project. Invite to company includes current and future projects except explicit exclusions. Remove from company also revokes direct grants there. Use project removal for a project-only guest. Each request checks current membership. Share the private Factory URL separately and allow access at the exe.dev layer. The guest signs in with the invited Google address. The board and native API require the current operator session. A product preview has its own visibility policy.
+1. Give the person HTTPS access to the private host through exe.dev. They do not need shell access.
+2. Select the intended organization. Open **Settings → Members → Invites** or use **Invite people** in the organization menu. Choose Viewer for reading or Operator for editing and invitations. Reserve Admin and Owner for trusted administrators.
+3. Generate one link per person and send it privately. A link is single-use and transferable. It is not bound to the intended email. A new teammate must open the link first, sign in with Google and accept the native invitation. If a host login loses the path, reopen the original link.
+4. Check **Members** and private project access separately. Repeat for each additional organization. Remove the member in the organization that should lose access. Membership elsewhere survives. To revoke access to the whole VM, also remove host access.
+
+An organization invitation alone does not provision a project or allow paid delivery. A product preview has its own visibility policy.
 
 Each provisioned company maps to a distinct Paperclip organization. Each private project admits the three registered agents. Their managed AGENTS.md entries describe the roles. The process worker passes the product revision's roles/pm.md, roles/developer.md or roles/reviewer.md to the model. Update the corresponding file in the product repository to change behavior. Setup fills an empty native bundle and preserves existing edits.
 
@@ -25,6 +30,6 @@ Each provisioned company maps to a distinct Paperclip organization. Each private
 
 Paperclip owns the board, organization, assignments, confirmations, run log and budget enforcement. Darkroom retains its SQLite workflow, reservations, Git-based knowledge, acceptance checks and provider integrations. The worker relays terminal review evidence through the Board identity. See [adapter](../factory/native_delivery.py), [team provisioning](../factory/paperclip.py) and [native scenarios](../specs/native.feature).
 
-The pinned process adapter uses the standard trust preset. The pilot lacks isolated Paperclip workspaces required by the low-trust preset. Each process sends only its run UUID to the worker. The worker checks company, private project, role, adapter and assignment before execution. This is application-level enforcement. Keep the host private pending independent workspace isolation and separate native user mappings. The earlier projection-mode isolation exercise does not certify this mode.
+The pinned process adapter uses the standard trust preset. The pilot lacks isolated Paperclip workspaces required by the low-trust preset. Each process sends only its run UUID to the worker. The worker checks company, private project, role, adapter and assignment before execution. This is application-level enforcement on a shared host. Keep the installation private and restrict agent administration to trusted people. See the [membership test and remaining limits](../journal/2026-12-11-architecture-audit.md).
 
 The host overlay in [native-install.sh](../deploy/host/native-install.sh) assumes the existing private pilot hostname, nginx, an authenticated loopback Paperclip installation, its Board credential, one operator and the base Factory systemd services. Existing mirror-only agents require explicit migration and verification before switching. Fresh project setup selects the active mode. Do not enable both executors on the same run.

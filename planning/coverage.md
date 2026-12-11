@@ -41,7 +41,7 @@ The teaching project uses its own Go runner and SQLite fixtures. Darkroom adopts
 
 ## Remaining release decisions and proof
 
-1. Pick the installed Paperclip build and verify invitation handling, Google identity integration, routine descendants, review transitions and Decisions through real sessions. Verify project credentials survive service restart. [Required authorizations](access.md)
+1. The [board pilot](../journal/2026-12-11-architecture-audit.md) uses Paperclip 2026.1207.0. Verify hosted invitation handling with a second real Google account, routine descendants, review transitions and Decisions through real sessions. Verify project credentials survive service restart. [Required authorizations](access.md)
 2. Run the [strict behavior suite](acceptance.md) against each change and collect the production or human evidence listed in that report. Keep each fixture independent and capture the failing baseline and passing change at their respective revisions.
 3. Choose actual spend ceilings, rates, provider plans and a billing reconciliation window. Confirm the limits separately for model calls and hosted resources that accrue charges while idle.
 4. Before real customer data, agree retention by data type, backup interval, recovery time, recovery point and who may release/restore production. Test restoration against a real backup. The new scenarios specify outcomes without inventing those operating targets.

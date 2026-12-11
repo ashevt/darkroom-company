@@ -1,6 +1,6 @@
 # Run Darkroom Factory
 
-Darkroom has a private web portal, a supervisor and a private Paperclip service. The portal serves the same project and membership checks to the browser and HTTP clients. The supervisor advances work that a person has started. Paperclip holds the native team, issue tree and review history. Product previews run on Vercel.
+This guide covers the standalone development portal and supervisor. The hosted installation uses [Paperclip](paperclip.md) exclusively. Its login service blocks the standalone UI and project API. Do not give hosted members a portal link.
 
 ## Local portal
 

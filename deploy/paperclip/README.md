@@ -1,6 +1,6 @@
 # Private Paperclip runtime
 
-Darkroom keeps the authoritative budget, release evidence, human decisions and execution queue. A server-side supervisor projects companies, private projects, three scoped roles, issues, child dependencies and reviews into upstream [Paperclip v2026.1207.0](https://github.com/paperclipai/paperclip/releases/tag/v2026.1207.0). The native process adapter returns a message directing operators to the Darkroom workflow if independently invoked. It has no model credential. Heartbeat, scheduled work and native assignment wakes are disabled.
+The base installation projects records into [Paperclip v2026.1207.0](https://github.com/paperclipai/paperclip/releases/tag/v2026.1207.0). The [hosted overlay](../host/native-install.sh) uses native assignments, personal sessions and organization membership. Follow the [host instructions](../host/README.md) and [board guide](../../docs/paperclip.md) for that mode. The following bootstrap notes describe the base service before the overlay.
 
 ## Install on a dedicated host
 
