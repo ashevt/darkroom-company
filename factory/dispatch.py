@@ -291,6 +291,19 @@ def _perform(ctx, run, claim, check, provision, workers, exercise, knowledge):
                 + ".",
                 "observation": test,
             }
+        # A passing click alone cannot establish that a user can find the feature.
+        example = recipe(scope)
+        if claim["native_preview"] and example["trigger"] == "click" and not current["baseline"]["passed"]:
+            control = example["control"]
+            guide_text = snapshot["files"].get("docs/user-guide.md", "")
+            if control.casefold() not in guide_text.casefold():
+                return "review", {
+                    "revision": rev,
+                    "approved": False,
+                    "evidence": "The acceptance action passed but the product guide omits the control.",
+                    "new_check": f"Document how to use '{control}' in docs/user-guide.md for {current['clause_id']}.",
+                    "observation": test,
+                }
         verdict = check.do(
             "verdict",
             lambda: workers.review(ctx, snapshot, scope, current["baseline"], test),
@@ -315,7 +328,9 @@ def _perform(ctx, run, claim, check, provision, workers, exercise, knowledge):
                 or "Agree a distinguishing acceptance example with the PM.",
                 "observation": test,
             }
-        check.do("accepted-base", lambda: provision.accept(*cp, rev))
+        # Hosted acceptance certifies the pinned preview. Git integration is separate.
+        if not claim["native_preview"]:
+            check.do("accepted-base", lambda: provision.accept(*cp, rev))
         return "accept", {
             "revision": rev,
             "preview_url": deployment["url"],

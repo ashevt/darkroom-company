@@ -434,6 +434,7 @@ class Engine:
                 "token": token,
                 "event_id": event_id,
                 "role": ROLES[run["stage"]],
+                "native_preview": run["request_key"].startswith("paperclip/"),
                 "stage": run["stage"],
                 "revision": run["epoch"],
                 "run": self.get(company, project, run_id),

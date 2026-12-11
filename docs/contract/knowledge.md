@@ -10,7 +10,7 @@
 
 **DR-6.5.** Only authorized shared practices and role templates move between companies. Credentials, user records and private project content stay within their original boundary. The shared index enforces that boundary too.
 
-**DR-6.6.** A behavior change ships with current scenarios and affected user and agent documentation in the same PR or explicitly linked delivery. After a recurring retrieval error, the team fixes the nearest guide and repeats the lookup in a fresh session.
+**DR-6.6.** A behavior change ships with current scenarios and affected user and agent documentation in the same PR or explicitly linked delivery. After a recurring retrieval error, the team fixes the nearest guide and repeats the lookup in a fresh session. For a new clickable path delivered through Paperclip, the product user guide must include the control label before technical approval.
 
 **DR-6.7.** A member can give the PM transcript text or a file in a selected project. One request captures the original in an authorized location and an index card in project memory. The sender receives one acknowledgment when the card is in an accepted repository revision and the source is accessible to them. Links respect their audience. Failed writes and pending merges remain visible in the same task. Recovery reuses saved work.
 

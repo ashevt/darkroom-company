@@ -14,7 +14,7 @@ from .pilot_steps import ScriptedModel
 from .provider_steps import setup
 
 
-def prepare(w, *, additional_template=None):
+def prepare(w, *, additional_template=None, native_issue=None):
     setup(w)
     w.host.served = "latest"
     base = w.product.head(w.repo, "main")
@@ -116,7 +116,12 @@ def prepare(w, *, additional_template=None):
         }
 
     w.model = Responses(w.db, w.eng.ledger, sender=response, api_key="fixture")
-    w.start("Export the founder's corrected amount as a CSV.")
+    goal = "Export the founder's corrected amount as a CSV."
+    if native_issue:
+        w.run = w.eng.start(w.a, w.x, "owner", "paperclip/" + native_issue, goal, run_limit_usd="0.50")
+        w.key = (w.a, w.x, w.run["id"])
+    else:
+        w.start(goal)
     w.tick = lambda: tick(w.db, *w.key, provisioner=w.service, model_client=w.model, exercise=exercise)
 
 

@@ -12,7 +12,7 @@
 
 **DR-2.6.** A failed resource, a working preview and an unreachable deployment have distinguishable statuses. The tester's link opens the deployment under test. The record includes provider, project ID, revision and reachability check.
 
-**DR-2.7.** Preview acceptance and production release have separate permissions. Production receives only a revision explicitly authorized for the project.
+**DR-2.7.** Preview acceptance and production release have separate permissions. Production receives only a revision explicitly authorized for the project. Paperclip preview acceptance leaves the product default branch unchanged. The pull request remains available for an explicit merge.
 
 **DR-2.8.** The owner sees each role's selected model, supported reasoning settings and allowed tools. Unsupported configurations are visible before the first paid call. Fallback models follow explicit company policy.
 

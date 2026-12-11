@@ -143,6 +143,9 @@ def handle(db, client, run, iid):
     if state["status"] == "awaiting_decision":
         resolve_scope(db, client, issue, state)
         state = engine.get(cid, pid, rid)
+        # A decision can transfer ownership. Never bill the next role to this wake.
+        if agents.get(state["role"].lower()) != run["agentId"]:
+            return "OK Waiting for the assigned delivery role."
     if state["status"] in ("queued", "waiting_retry"):
         if (
             client._request("GET", "companies/" + team["company_id"])["status"]

@@ -93,3 +93,21 @@ Feature: Private Paperclip projections
     Given an owner opened a projectless chat with PM in Paperclip
     When Paperclip restores the failed turn with only its original run identifier
     Then the PM replies to the original message without processing a newer one
+
+  @covers_DR-3.1 @covers_DR-3.4
+  Scenario: Scope approval cannot charge development to a PM wake
+    Given a native PM assignment waiting on a saved scope decision
+    When the PM heartbeat resolves the founder's approval
+    Then development is queued with no Developer call on that heartbeat
+
+  @covers_DR-2.7 @covers_DR-3.3
+  Scenario: Native preview acceptance preserves the default branch
+    Given a reviewed native preview with matching user instructions
+    When the PM accepts the native preview
+    Then the accepted deployment and pull request refer to the reviewed revision and main stays unchanged
+
+  @covers_DR-6.6 @covers_DR-3.2
+  Scenario: Native review catches a missing guide for a new control
+    Given a passing native download with no instructions for its new button
+    When Reviewer checks the candidate
+    Then Developer receives the missing control label and guide path before acceptance

@@ -438,3 +438,83 @@ def restored_chat_result(w):
     assert json.loads(w.restored_chat)["body"] == "What should the receipt show?"
     assert "Help plan a receipt." in w.chat_inputs[0]["input"]
     assert "NOT YET" not in w.chat_inputs[0]["input"]
+
+
+def native_run(w, documented=False):
+    w.provider_fixture = True
+    from uuid import uuid4
+    from .worker_steps import prepare
+
+    w.issue = str(uuid4())
+    guide = {"docs/user-guide.md": "Use Download CSV to export the amount."} if documented else {}
+    prepare(w, additional_template=guide, native_issue=w.issue)
+    w.card = w.tick()["decisions"][0]
+
+
+@given("a native PM assignment waiting on a saved scope decision")
+def pending_pm(w):
+    native_run(w)
+    saved(w)
+    remember(w.db, w.x, {"run/" + w.run["id"]: w.issue})
+    w.db.execute("UPDATE setup_jobs SET status='ready' WHERE project=?", (w.x,))
+    w.db.commit()
+
+
+@when("the PM heartbeat resolves the founder's approval")
+def resolve_pm(w):
+    from unittest.mock import Mock, patch
+    from factory import native_delivery as nd, native_sync as ns
+
+    client = Mock()
+    client._request.side_effect = lambda method, path: (
+        dict(id=w.issue, companyId=w.a, projectId=w.x, assigneeAgentId="pm", status="blocked")
+        if path.startswith("issues/") else {"status": "active"}
+    )
+    team = ns.cached_team(ns.mapping(w.db, w.x))
+    with patch.object(ns, "sync_project", return_value=team), patch.object(
+        nd, "resolve_scope", side_effect=lambda *args: w.answer("approve")
+    ), patch.object(nd, "tick") as w.dispatch:
+        nd.handle(w.db, client, dict(companyId=w.a, agentId="pm", status="running"), w.issue)
+
+
+@then("development is queued with no Developer call on that heartbeat")
+def queued_developer(w):
+    run = w.detail()
+    assert run["role"] == "Developer" and run["status"] == "queued"
+    w.dispatch.assert_not_called()
+
+
+@given("a reviewed native preview with matching user instructions")
+def reviewed_native(w):
+    native_run(w, documented=True)
+    w.answer("approve")
+    w.candidate = w.tick()["candidate"]
+    assert w.tick()["review"]["approved"]
+
+
+@when("the PM accepts the native preview")
+def accept_native(w):
+    w.accepted = w.tick()
+
+
+@then("the accepted deployment and pull request refer to the reviewed revision and main stays unchanged")
+def preview_only(w):
+    result = w.accepted["result"]
+    assert result["pr_url"] == w.candidate["pr_url"] and result["pr_url"]
+    assert result["revision"] == w.candidate["revision"] == w.host.result["meta"]["darkroomRevision"]
+    assert w.product.head(w.repo, "main") == w.template
+
+
+@given("a passing native download with no instructions for its new button")
+def missing_native_guide(w):
+    native_run(w)
+    w.answer("approve")
+    w.candidate = w.tick()["candidate"]
+    assert w.candidate["developer_check"]["passed"] and not w.candidate["baseline"]["passed"]
+
+
+@then("Developer receives the missing control label and guide path before acceptance")
+def missing_control(w):
+    assert w.result["stage"] == "development" and not w.result["review"]["approved"]
+    feedback = w.result["review"]["new_check"]
+    assert "docs/user-guide.md" in feedback and "Download CSV" in feedback

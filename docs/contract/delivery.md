@@ -1,6 +1,6 @@
 # DR-3. Execution, review and acceptance
 
-**DR-3.1.** A founder's instruction, explicit creation of assigned work or a manual run starts the requested work. Drafts and elapsed time incur no model spend. Periodic runs are off by default. Handoffs and bounded recovery continue the original run.
+**DR-3.1.** A founder's instruction, explicit creation of assigned work or a manual run starts the requested work. Drafts and elapsed time incur no model spend. Periodic runs are off by default. Handoffs and bounded recovery continue the original run. A Paperclip heartbeat may execute only its assigned role. Resolving a decision that changes roles leaves the new work and its charges to the next assignee.
 
 **DR-3.2.** A candidate passes independent technical review before product acceptance. A return to the implementer includes a reproducible defect or a specific new check for missing evidence.
 

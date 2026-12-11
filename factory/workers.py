@@ -433,6 +433,8 @@ Prepare an acceptance recipe for a real browser or ordinary link. Setup targets 
 For a static download, use an ordinary link with visible accessible name, click trigger, download observation and
 the exact expected file text. A text observation with empty target searches the page; with a target it checks
 that element. For form values use the exact expected value. Keep the expected value literal and meaningful.
+Describe the resulting state in Then, without repeating When. Keep pending approval language and draft
+placeholders out of the permanent requirements. Preserve the source and method of requested calculations.
 The founder owns material scope decisions. Preserve the original goal when choosing a narrower slice.
 Read accepted_project_decisions and project memory before framing open_choice. Carry forward relevant
 approved details. Ask only for a remaining choice that affects the user's outcome; give the question in
@@ -442,7 +444,10 @@ Explicitly defer incompatible backend requirements to the founder for agreement;
 DEV_TASK = """Implement the founder-approved slice in the assigned project's static product files.
 The repository serves public/ as the website root. Use relative resources and accessible controls. Prefer
 ordinary HTML download links for static files and avoid introducing JavaScript when the feature needs none. Implement behavior using self-contained HTML, CSS and JS as needed.
-Maintain docs/user-guide.md and its existing sections when the user path changes. Preserve existing auth and other product behavior. Produce complete contents of
+Create or update docs/user-guide.md in the same patch for a changed user journey. Include the exact
+control label, action, result and limitations, preserving existing instructions. When a calculation is
+required, read its specified inputs and compute it at runtime, even for a fixed example. Do not hardcode
+the reference answer or intermediate values. Preserve existing auth and other product behavior. Produce complete contents of
 each changed file, with one entry per path. Do not change any role, provider, CI, package, or configuration
 file. Browser verification blocks network resources outside the product. The acceptance recipe is fixed.
 Resolve routine implementation choices using the approved brief. If a meaningful interface choice belongs to
@@ -450,7 +455,10 @@ the PM and two or more alternatives already satisfy the agreement, return referr
 the exact approved decision_id in contract_ref, short options, and empty files. Use prior PM choices. Otherwise
 return referral=null and the product edits. Referrals cannot authorize added features, spend or external access."""
 REVIEW_TASK = """Independently compare the owner-approved example and the candidate files with the observed
-execution and Developer's baseline. Compare the project user guide, if present, with the accepted clause.
+execution and Developer's baseline. Trace requested calculations from the actual input through the
+implementation. Reject a literal reference answer substituted for a calculation, even on fixed sample
+data. Check a different input mentally and give a reproducible counterexample on an isolated copy.
+Check the user guide covers the changed journey and preserves previous instructions.
 If its instructions contradict the shipped behavior, identify the outdated section and the clause in the fix.
 Find a concrete contradiction or approve this revision only. Use short
 evidence. If returning a defect, give a different actionable check or change that can actually resolve it."""
