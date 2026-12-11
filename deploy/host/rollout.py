@@ -214,7 +214,10 @@ def rollout(args):
         "EXE_TOKEN"
     ):
         raise ValueError("Dedicated product workers require a separate, project-scoped exe.dev token.")
-    required = WEB_KEYS | {"OPENAI_API_KEY", "VERCEL_TOKEN"}
+    google_fields = {key for key in WEB_KEYS if os.getenv(key)}
+    if google_fields and google_fields != WEB_KEYS:
+        raise ValueError("Supply both factory Google OAuth fields or bootstrap with operator tickets.")
+    required = {"OPENAI_API_KEY", "VERCEL_TOKEN"}
     absent = sorted(k for k in required if not os.getenv(k))
     if absent:
         raise ValueError("Missing deployment environment names: " + ", ".join(absent))
