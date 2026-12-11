@@ -54,3 +54,16 @@ Feature: Private Paperclip projections
     And the reviewer has no saved instruction file
     When the factory verifies the assignment-driven installation
     Then the setup check returns a native binding error
+
+  @covers_DR-4.7 @covers_DR-4.2
+  Scenario: Open the native invitation after Google sign-in
+    Given an unused Paperclip invitation for a person
+    When a new teammate signs in through Google from the invitation
+    Then the teammate returns to the native invitation with a personal session
+    And the operator cookie cannot replace that session
+
+  @covers_DR-4.7
+  Scenario: Refuse agent invitations during human registration
+    Given a Paperclip invitation limited to agents
+    When a new teammate signs in through Google from the invitation
+    Then no personal board session is issued

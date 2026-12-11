@@ -11,3 +11,7 @@
 **DR-4.5.** Agents can use only their project's resources within their role. Installing the same role in another company creates a distinct agent with its own grants, budget and history.
 
 **DR-4.6.** An external tester who signs in to a prototype can access their own product data. Factory membership requires a separate invitation. Direct API requests enforce isolation between testers.
+
+## Native board
+
+**DR-4.7.** On the hosted board the operator and teammates use Paperclip. The old portal address returns to the board. A valid native human invitation lets a verified Google identity reach Paperclip's invitation screen. Paperclip assigns the selected company role when the invitation is accepted. The link is single-use and transferable. This route is distinct from the email-bound legacy invitation in DR-4.1. A member's login cannot open the operator session. Removing native membership withdraws access to that company on the next request.

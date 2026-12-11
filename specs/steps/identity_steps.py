@@ -44,8 +44,8 @@ def _invite(w):
     )
 
 
-def _sign_in(w, email):
-    redirect = w.google.get("/auth/login")
+def _sign_in(w, email, destination="/"):
+    redirect = w.google.get("/auth/login", params={"next":destination})
     params = parse_qs(urlsplit(redirect.headers["location"]).query)
     assert params["scope"] == ["openid email profile"]
     now = int(time.time())
@@ -123,3 +123,54 @@ def return_to_run(w):
     assert w.google.get("/api/session").json()["user"]["id"] == w.original_person
     detail = w.google.get(f"/api/projects/{w.x}/initiatives/{w.run['id']}").json()
     assert detail["owner_id"] == w.original_person and detail["status"] == "queued"
+
+
+def native_invitation(w, allowed):
+    _invite(w)
+    w.stack.enter_context(patch.dict(os.environ, {"DARKROOM_BOARD_OWNER": "founder"}))
+    w.invite = "/invite/pcp_invite_" + "a" * 43
+    w.invite_type = allowed
+
+
+@given("an unused Paperclip invitation for a person")
+def native_human(w):
+    native_invitation(w, "human")
+
+
+@given("a Paperclip invitation limited to agents")
+def native_agent(w):
+    native_invitation(w, "agent")
+
+
+@when("a new teammate signs in through Google from the invitation")
+def sign_in_native(w):
+    w.stack.enter_context(patch("factory.board_auth.invitation", return_value={
+        "inviteType": "company_join", "allowedJoinTypes": w.invite_type,
+        "companyId": "first",
+    }))
+    w.personal = w.stack.enter_context(patch(
+        "factory.board_auth.sign_in", return_value=("personal-id", "personal-session")
+    ))
+    _sign_in(w, "peer@example.invalid", w.invite)
+
+
+@then("the teammate returns to the native invitation with a personal session")
+def native_session(w):
+    assert w.google_reply.status_code == 303
+    assert w.google_reply.headers["location"] == w.invite
+    assert w.personal.call_args.args[0]["email"] == "peer@example.invalid"
+    assert w.google.get("/auth/board-access").status_code == 200
+
+
+@then("the operator cookie cannot replace that session")
+def wrong_cookie(w):
+    w.google.cookies.delete("paperclip-default.session_token")
+    w.google.cookies.set("paperclip-default.session_token", "operator-session")
+    assert w.google.get("/auth/board-access").status_code == 403
+
+
+@then("no personal board session is issued")
+def no_native(w):
+    assert w.google_reply.status_code == 403
+    w.personal.assert_not_called()
+    assert w.google.get("/auth/board-access").status_code == 401
