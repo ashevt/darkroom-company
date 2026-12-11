@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 11, 2026. When a passing receipt example hid a constant](2026-12-11-preview-review.md)
+
 - [December 11, 2026. A saved chat message with no reply](2026-12-11-chat.md)
 
 - [Architecture and method audit](2026-12-11-architecture-audit.md) compares the course, Git history and a recorded delivery.
