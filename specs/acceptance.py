@@ -44,6 +44,7 @@ def input_digest():
     """Identify the contracts, application, role templates and fixture code exercised here."""
     extensions = {".py", ".feature", ".js", ".mjs", ".sql", ".html", ".css", ".json"}
     files = set(ROOT.glob("requirements*.txt"))
+    files.update((ROOT / "docs" / "contract").glob("*.md"))
     for folder in ("specs", "factory", "templates", "roles"):
         for path in (ROOT / folder).rglob("*"):
             if path.is_file() and (
@@ -61,7 +62,10 @@ def evaluate(feature, case):
     record = {
         "feature": feature,
         "case": case["name"],
-        "clauses": [tag["name"][7:] for tag in case["tags"] if tag["name"].startswith("@covers_")],
+        "clauses": [
+            tag["name"].removeprefix("@covers_")
+            for tag in case["tags"] if tag["name"].startswith("@covers_")
+        ],
     }
     actions = [binding(step) for step in steps]
     missing = [s["text"] for s, b in zip(steps, actions) if not b]

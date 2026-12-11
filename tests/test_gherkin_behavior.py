@@ -36,3 +36,23 @@ class GherkinBehaviorTests(unittest.TestCase):
         result = self.runner.evaluate(feat, case)
         self.assertEqual("unbound", result["status"])
         self.assertEqual([case["steps"][-1]["text"]], result["unbound_steps"])
+
+    def test_report_preserves_contract_id_and_primary_order(self):
+        feature, case = next(
+            (f, c) for f, c in self.runner.examples()
+            if c["name"] == "Confirm a native team's project grants"
+        )
+        record = self.runner.evaluate(feature, case)
+        self.assertEqual(["DR-2.3", "DR-4.2"], record["clauses"])
+
+    def test_evidence_digest_changes_when_the_contract_changes(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as folder, patch.object(self.runner, "ROOT", Path(folder)):
+            contract = Path(folder) / "docs" / "contract" / "access.md"
+            contract.parent.mkdir(parents=True)
+            contract.write_text("First promise")
+            before = self.runner.input_digest()
+            contract.write_text("Different promise")
+            self.assertNotEqual(before, self.runner.input_digest())
