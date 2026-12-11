@@ -19,3 +19,9 @@ The exe.dev service token could list its assigned VMs. The list was empty, and b
 ## Recovery from the pilot checkpoint
 
 A PostgreSQL 18 dump captured the native database in one exported read-only snapshot. Restoring it to an independent local instance reproduced all 354 tables and 1,673 rows, including the cancelled first issue and the completed second issue. The comparison used fingerprints of every row, independent of storage order. The original native service remained available throughout the drill. Native signing material and the database checkpoint stay in operator-only storage outside the repository.
+
+## Assignment-driven pilot
+
+The founder expected the native org chart and controls. A separate home page hid them, and the original projection roles could not execute assigned work. We kept upstream Paperclip intact and moved the landing page to its board. The [pilot guide](../docs/paperclip.md) describes the revised trust boundary and remaining Factory responsibilities.
+
+DAR-3 exercised a real owner-created task. The PM proposed the scope and the operator accepted the test interaction via the Board API. The first unpriced process event paused the company. We reconciled that first event through the adjustment API, then automated subsequent corrections and missed assignment wakes. Developer produced a GitHub change and Vercel preview, Reviewer checked it and PM accepted it. The issue reached Done. The downloaded CSV matched the agreed bytes and the original receipt still read USD 12.50. The five successful process runs summed to 0.6234 cents in rate-card estimates with no unpriced events left. This was an assisted pilot, not a clean-room installation test. The proxy test used a one-time owner ticket. The interactive Google account selection remains a separate check.

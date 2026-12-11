@@ -13,7 +13,9 @@ class NativeReadFixture:
             role: {
                 "companyId": w.a,
                 "permissions": {"trustPreset": "low_trust_review"},
-                "runtimeConfig": {"heartbeat": {"enabled": False, "wakeOnDemand": False}},
+                "runtimeConfig": {
+                    "heartbeat": {"enabled": False, "wakeOnDemand": False}
+                },
             }
             for role in ("pm", "developer", "reviewer")
         }
@@ -69,7 +71,9 @@ def recheck(w):
         w.native_error = exc
 
 
-@then("all three roles must belong only to that private project and have native wakes disabled")
+@then(
+    "all three roles must belong only to that private project and have native wakes disabled"
+)
 def confirmed(w):
     assert w.native_result["project_id"] == w.x and len(w.native_result["agents"]) == 3
     assert w.native.observed == {
@@ -82,3 +86,43 @@ def confirmed(w):
 @then("the setup check returns a native binding error")
 def denied(w):
     assert w.native_result is None and isinstance(w.native_error, PaperclipError)
+
+
+@given("the project explicitly admits the three process adapters")
+def admitted(w):
+    from unittest.mock import patch
+    from factory.paperclip import role_adapter
+
+    with patch.dict("os.environ", {"DARKROOM_NATIVE_DELIVERY": "1"}):
+        for role, details in w.native.roles.items():
+            details.update(role_adapter(), metadata={"darkroomProjectId": w.x})
+            w.native.grants[role] = []
+    original = w.native._request
+
+    def get(method, path):
+        if method == "GET" and path == f"projects/{w.x}/access-members":
+            return [{"subjectType": "agent", "subjectId": r} for r in w.native.roles]
+        return original(method, path)
+
+    w.native._request = get
+
+
+@given("the developer command is different from the registered adapter")
+def changed(w):
+    w.native.roles["developer"]["adapterConfig"]["command"] = "/other"
+
+
+@when("the factory verifies the assignment-driven installation")
+def verify_active(w):
+    from unittest.mock import patch
+
+    with patch.dict("os.environ", {"DARKROOM_NATIVE_DELIVERY": "1"}):
+        recheck(w)
+
+
+@then("the three roles can wake on demand with all periodic triggers disabled")
+def demand(w):
+    assert len(w.native_result["agents"]) == 3
+    for role in w.native.roles.values():
+        heartbeat = role["runtimeConfig"]["heartbeat"]
+        assert heartbeat["enabled"] is False and heartbeat["wakeOnDemand"] is True

@@ -39,7 +39,7 @@ async function api(url, { method = 'GET', payload, anonymous = false } = {}) {
     headers['X-CSRF-Token'] = s.session.csrf_token;
   let response;
   try {
-    response = await fetch(url, {
+    response = await fetch(location.pathname.startsWith('/factory/') ? '/factory' + url : url, {
       method,
       headers,
       credentials: 'same-origin',

@@ -19,3 +19,18 @@ Feature: Private Paperclip projections
       | another tenant on one role        |
       | native on-demand wakes enabled    |
       | an open project                   |
+
+  @covers_DR-4.2
+  Scenario: Execute a private team on assignment
+    Given a saved native project and three scoped role identities
+    And the project explicitly admits the three process adapters
+    When the factory verifies the assignment-driven installation
+    Then the three roles can wake on demand with all periodic triggers disabled
+
+  @covers_DR-4.2
+  Scenario: Reject an unrelated program on a delivery role
+    Given a saved native project and three scoped role identities
+    And the project explicitly admits the three process adapters
+    And the developer command is different from the registered adapter
+    When the factory verifies the assignment-driven installation
+    Then the setup check returns a native binding error

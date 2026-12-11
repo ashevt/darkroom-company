@@ -1,7 +1,6 @@
 """Project accepted Darkroom state into authenticated, private Paperclip records.
 
-Call from the supervisor outside a DB write transaction. Human decisions remain
-actionable only in the authenticated factory. A retry reads the authoritative
+Call from the supervisor outside a DB write transaction. Native scope answers are consumed by the worker. A retry reads the authoritative
 state again and reuses native creation receipts.
 """
 
@@ -12,7 +11,7 @@ from urllib.parse import urlsplit
 
 from . import access
 from .engine import Engine
-from .paperclip import PaperclipClient, PaperclipError, _lock
+from .paperclip import PaperclipClient, PaperclipError, _lock, role_adapter
 
 ROOT = Path(__file__).resolve().parents[1]
 STATES = {
@@ -32,7 +31,11 @@ STATES = {
 
 
 def mapping(db, project):
-    return dict(db.execute("SELECT local_key, remote_id FROM mirrors WHERE project=?", (project,)))
+    return dict(
+        db.execute(
+            "SELECT local_key, remote_id FROM mirrors WHERE project=?", (project,)
+        )
+    )
 
 
 def remember(db, project, entries):
@@ -47,12 +50,16 @@ def remember(db, project, entries):
                 (project, key),
             ).fetchone()
             if actual[0] != val:
-                raise PaperclipError("Native binding conflicts with the persisted project mapping")
+                raise PaperclipError(
+                    "Native binding conflicts with the persisted project mapping"
+                )
 
 
 def cached_team(known):
     roles = ("pm", "developer", "reviewer")
-    if not all(k in known for k in ("company", "project", *("agent/" + role for role in roles))):
+    if not all(
+        k in known for k in ("company", "project", *("agent/" + role for role in roles))
+    ):
         return None
     return {
         "company_id": known["company"],
@@ -68,16 +75,39 @@ def verify_team(client, team):
         or remote_project.get("visibility") != "private"
     ):
         raise PaperclipError("Native private project differs from its company binding.")
+    if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+        members = client._request(
+            "GET", "projects/" + team["project_id"] + "/access-members"
+        )
+        allowed = {m["subjectId"] for m in members if m["subjectType"] == "agent"}
+        if not set(team["agents"].values()).issubset(allowed):
+            raise PaperclipError("Missing native project membership.")
     for agent in team["agents"].values():
         detail = client._request("GET", "agents/" + agent)
         grant = client._request("GET", "agents/" + agent + "/project-access")
+        native = os.getenv("DARKROOM_NATIVE_DELIVERY") == "1"
+        if native:
+            config = detail.get("adapterConfig") or {}
+            expected = role_adapter()["adapterConfig"]
+            if (
+                (detail.get("metadata") or {}).get("darkroomProjectId")
+                != team["project_id"]
+                or detail.get("adapterType") != "process"
+                or any(config.get(key) != expected[key] for key in ("command", "args"))
+                or detail.get("permissions", {}).get("canCreateAgents")
+                or detail.get("permissions", {}).get("canAssignTasks")
+                or detail.get("permissions", {}).get("canCreateSkills")
+            ):
+                raise PaperclipError("Unexpected project adapter or role permissions.")
         heartbeat = detail.get("runtimeConfig", {}).get("heartbeat", {})
         if (
             detail.get("companyId") != team["company_id"]
-            or grant.get("projectIds") != [team["project_id"]]
-            or detail.get("permissions", {}).get("trustPreset") != "low_trust_review"
+            or grant.get("projectIds") != ([] if native else [team["project_id"]])
+            or detail.get("permissions", {}).get("trustPreset")
+            != role_adapter()["permissions"]["trustPreset"]
             or heartbeat.get("enabled") is not False
-            or heartbeat.get("wakeOnDemand") is not False
+            or heartbeat.get("wakeOnDemand")
+            is not (os.getenv("DARKROOM_NATIVE_DELIVERY") == "1")
         ):
             raise PaperclipError(
                 "Native role grants or wake policy differ from the registered installation."
@@ -105,7 +135,9 @@ def sync_project(db, company, project, *, client=None):
         row["project_name"],
         company_key=company,
         workspace_key=project,
-        budget_cents=int(Decimal(engine.budget(company, project)["company_limit_usd"]) * 100),
+        budget_cents=int(
+            Decimal(engine.budget(company, project)["company_limit_usd"]) * 100
+        ),
         role_guides={r: (ROOT / "roles" / (r + ".md")).read_text() for r in roles},
     )
     verify_team(client, team)
@@ -115,7 +147,10 @@ def sync_project(db, company, project, *, client=None):
         {
             "company": team["company_id"],
             "project": team["project_id"],
-            **{"agent/" + role: identifier for role, identifier in team["agents"].items()},
+            **{
+                "agent/" + role: identifier
+                for role, identifier in team["agents"].items()
+            },
         },
     )
     return team
@@ -128,7 +163,9 @@ def render_run(run):
     for card in run["decisions"]:
         lines.extend(("", "Decision: " + card["title"], "Status: " + card["status"]))
         if card.get("options"):
-            lines.append("Options: " + ", ".join(str(option) for option in card["options"]))
+            lines.append(
+                "Options: " + ", ".join(str(option) for option in card["options"])
+            )
         for name in ("recommendation", "consequences", "answer"):
             if card.get(name):
                 lines.append(name.title() + ": " + str(card[name]))
@@ -162,7 +199,10 @@ def _align_issue(
 ):
     path = "issues/" + issue_id
     current = client._request("GET", path)
-    if current.get("companyId") != team["company_id"] or current.get("projectId") != team["project_id"]:
+    if (
+        current.get("companyId") != team["company_id"]
+        or current.get("projectId") != team["project_id"]
+    ):
         raise PaperclipError("Native issue is outside the recorded project boundary.")
     patch = {}
     if (
@@ -178,7 +218,9 @@ def _align_issue(
             for stage in stages
             for p in stage["participants"]
         ]
-        expected = ([("agent", reviewer)] if reviewer else []) + [("user", service_user)]
+        expected = ([("agent", reviewer)] if reviewer else []) + [
+            ("user", service_user)
+        ]
         if actual != expected:
             # An authorized reviewer override in Darkroom must follow an existing native task.
             patch["executionPolicy"] = {
@@ -190,7 +232,9 @@ def _align_issue(
                         "participants": [
                             {
                                 "type": kind,
-                                ("agentId" if kind == "agent" else "userId"): identifier,
+                                (
+                                    "agentId" if kind == "agent" else "userId"
+                                ): identifier,
                             }
                             for kind, identifier in expected
                         ],
@@ -211,7 +255,9 @@ def _align_issue(
         if existing != set(blockers):
             patch["blockedByIssueIds"] = list(blockers)
     if status == "done" and current["status"] != "done" and not evidence:
-        raise PaperclipError("A terminal review mirror requires recorded Darkroom evidence.")
+        raise PaperclipError(
+            "A terminal review mirror requires recorded Darkroom evidence."
+        )
     if patch:
         # A fresh transition to done may enter the native review stage. Once in
         # review, select the explicitly allowed relay participant before signing.
@@ -224,7 +270,9 @@ def _align_issue(
             current = client._request(
                 "PATCH", path, {"assigneeUserId": service_user, "assigneeAgentId": None}
             )
-        current = client._request("PATCH", path, {"status": "done", "comment": evidence})
+        current = client._request(
+            "PATCH", path, {"status": "done", "comment": evidence}
+        )
     if current["status"] != status:
         raise PaperclipError(f"Native issue is {current['status']}; expected {status}.")
     return current
@@ -290,7 +338,9 @@ def sync_run(db, company, project, run_id, *, client=None):
             return known[key]
 
         reviewer = role_ids.get((run_index and run_index["reviewer"]) or "Reviewer")
-        root_owner = role_ids["PM"] if reviewer != role_ids["PM"] else role_ids["Developer"]
+        root_owner = (
+            role_ids["PM"] if reviewer != role_ids["PM"] else role_ids["Developer"]
+        )
         root_id = ensure(
             "run/" + run_id,
             (run_index and run_index["title"]) or run["goal"][:180],
@@ -303,8 +353,12 @@ def sync_run(db, company, project, run_id, *, client=None):
                 role_ids.get(task["assignee"]),
                 role_ids.get(task["reviewer"]),
             )
-            parent = known["task/" + task["parent_id"]] if task["parent_id"] else root_id
-            ensure("task/" + task["id"], task["title"], parent, assignee, child_reviewer)
+            parent = (
+                known["task/" + task["parent_id"]] if task["parent_id"] else root_id
+            )
+            ensure(
+                "task/" + task["id"], task["title"], parent, assignee, child_reviewer
+            )
         # As in the local engine, children and their dependencies exist before
         # we declare the delivery complete.
         for task in run["subtasks"]:
@@ -329,9 +383,14 @@ def sync_run(db, company, project, run_id, *, client=None):
                 reviewer=role_ids.get(task["reviewer"]),
             )
         evidence = None
-        if run["status"] == "completed" and run.get("review", {}).get("approved") and run.get("result"):
-            evidence = "Technical review and PM acceptance recorded in Darkroom. " + str(
-                run["result"].get("observed", "")
+        if (
+            run["status"] == "completed"
+            and run.get("review", {}).get("approved")
+            and run.get("result")
+        ):
+            evidence = (
+                "Technical review and PM acceptance recorded in Darkroom. "
+                + str(run["result"].get("observed", ""))
             )
         current = _align_issue(
             client,
@@ -344,6 +403,13 @@ def sync_run(db, company, project, run_id, *, client=None):
             assignee=role_ids[run["role"]],
             reviewer=reviewer,
         )
+        if (
+            os.getenv("DARKROOM_NATIVE_DELIVERY") == "1"
+            and run["status"] == "awaiting_decision"
+        ):
+            from .native_delivery import scope_card
+
+            scope_card(client, root_id, run)
         return {
             **team,
             "issue_id": root_id,
@@ -360,11 +426,15 @@ def sync_retired_project(db, company, project, *, client=None):
             "SELECT retired FROM projects WHERE id=? AND company=?", (project, company)
         ).fetchone()
         if not row or not row["retired"]:
-            raise PaperclipError("Only a locally retired project can stop its native roles.")
+            raise PaperclipError(
+                "Only a locally retired project can stop its native roles."
+            )
         known = mapping(db, project)
         team = cached_team(known)
         if not team:
-            raise PaperclipError("No native team binding exists for this retired project.")
+            raise PaperclipError(
+                "No native team binding exists for this retired project."
+            )
         if known.get("retired/project") == team["project_id"]:
             return team
         verify_team(client, team)
@@ -374,11 +444,18 @@ def sync_retired_project(db, company, project, *, client=None):
             sync_run(db, company, project, run["id"], client=client)
         for aid in team["agents"].values():
             current = client._request("GET", "agents/" + aid)
-            if "manual_pause" not in current.get("lifecycleHolds", []) and current["status"] != "paused":
+            if (
+                "manual_pause" not in current.get("lifecycleHolds", [])
+                and current["status"] != "paused"
+            ):
                 client._request("POST", f"agents/{aid}/pause", {})
             if client._request("GET", "agents/" + aid)["status"] != "paused":
-                raise PaperclipError("Paperclip has not confirmed that this role is paused.")
-        native = client._request("PATCH", "projects/" + team["project_id"], {"status": "cancelled"})
+                raise PaperclipError(
+                    "Paperclip has not confirmed that this role is paused."
+                )
+        native = client._request(
+            "PATCH", "projects/" + team["project_id"], {"status": "cancelled"}
+        )
         if native["status"] != "cancelled":
             raise PaperclipError("Paperclip has not confirmed project retirement.")
         remember(db, project, {"retired/project": team["project_id"]})

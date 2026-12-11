@@ -134,7 +134,9 @@ for role in api worker; do install -m 0644 "$src/deploy/host/darkroom-$role.serv
 systemctl daemon-reload
 systemctl enable darkroom-api darkroom-worker
 systemctl restart darkroom-api
-curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 --retry-max-time 45 --max-time 5 http://127.0.0.1:8000/api/health >/dev/null
+api_port=8000
+if [[ -f /etc/systemd/system/darkroom-api.service.d/95-native.conf ]]; then api_port=8100; fi
+curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 --retry-max-time 45 --max-time 5 http://127.0.0.1:${api_port}/api/health >/dev/null
 systemctl restart darkroom-worker
 # A Type=simple unit can enter "active" before Python has initialized its database.
 # Only the supervising process holds this persistent exclusive lock.
@@ -152,7 +154,7 @@ for _ in {1..30}; do
 done
 [[ "$worker_ready" == true ]]
 if [[ "$browser_mode" == isolated ]]; then
-    curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/api/health |
+    curl --fail --silent --show-error --max-time 5 http://127.0.0.1:${api_port}/api/health |
         python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("dynamic_browser") is not True)'
 fi
 

@@ -67,7 +67,9 @@ def setup_one(db, job, provision, native):
             detail = "Check the resource marked for attention and retry setup."
     except Exception as exc:
         # Exceptions can include a private provider response. Only its class goes to logs.
-        logger.warning("Setup for %s requires attention (%s)", project, type(exc).__name__)
+        logger.warning(
+            "Setup for %s requires attention (%s)", project, type(exc).__name__
+        )
         detail = "Setup needs operator attention. Check the resource list and Paperclip service grant."
     with write(db):
         db.execute(
@@ -93,7 +95,9 @@ def mirror_due(db, native):
         try:
             native(db, row["company"], row["project"], row["id"])
         except Exception as exc:
-            logger.warning("Native delivery pending for %s (%s)", row["id"], type(exc).__name__)
+            logger.warning(
+                "Native delivery pending for %s (%s)", row["id"], type(exc).__name__
+            )
             event, next_try = 0, time.time() + 120
         with write(db):
             db.execute(
@@ -122,7 +126,9 @@ def retire_native_due(db, retire=None):
     try:
         retire(db, row["company"], row["id"])
     except Exception as exc:
-        logger.warning("Native retirement pending for %s (%s)", row["id"], type(exc).__name__)
+        logger.warning(
+            "Native retirement pending for %s (%s)", row["id"], type(exc).__name__
+        )
         with write(db):
             db.execute(
                 """INSERT INTO native_retirement_retry VALUES(?,?) ON CONFLICT(project)
@@ -152,7 +158,7 @@ def cycle(db, provision=None, native_project=None, native_run=None, dispatch=Non
         """SELECT r.company,r.project,r.id,r.owner FROM dr_runs r
             JOIN projects p ON p.id=r.project AND p.company=r.company
             JOIN setup_jobs s ON s.project=p.id WHERE p.retired=0 AND s.status='ready'
-              AND (r.status='queued' OR (r.status='waiting_retry' AND r.retry_at<=?))
+              AND r.request_key NOT LIKE 'paperclip/%' AND (r.status='queued' OR (r.status='waiting_retry' AND r.retry_at<=?))
             ORDER BY r.updated_at,r.rowid LIMIT 1""",
         (int(time.time()),),
     ).fetchone()
@@ -191,7 +197,9 @@ def supervise(once=False):
         engine = Engine(db)
         if not paused(db):
             with write(db):
-                db.execute("UPDATE setup_jobs SET status='queued',lease=NULL WHERE status='running'")
+                db.execute(
+                    "UPDATE setup_jobs SET status='queued',lease=NULL WHERE status='running'"
+                )
             for prior in engine.interrupted():
                 engine.recover_interrupted(
                     prior["company"],
@@ -199,7 +207,35 @@ def supervise(once=False):
                     prior["id"],
                     "supervisor-recovery",
                 )
+        server = None
+        if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+            from .native_delivery import (
+                listener,
+                receive,
+                reconcile_decisions,
+                prepare,
+                reconcile_costs,
+                handoffs,
+                PaperclipClient,
+            )
+
+            prepare(db)
+            next_read = 0
+            server = listener()
         while not halt.is_set():
+            if server and receive(server, db):
+                continue
+            if server and not paused(db) and time.monotonic() >= next_read:
+                try:
+                    client = PaperclipClient.from_env()
+                    reconcile_costs(db, client)
+                    reconcile_decisions(db)
+                    handoffs(db, client)
+                except Exception as exc:
+                    logger.warning(
+                        "Paperclip reconciliation pending (%s)", type(exc).__name__
+                    )
+                next_read = time.monotonic() + 5
             worked = cycle(db)
             if once:
                 return

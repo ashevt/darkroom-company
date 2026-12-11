@@ -35,7 +35,8 @@ def _ticket(args):
                     with db.write(conn):
                         invited_person(conn, address, owner=True)
                 token = create_ticket(conn, address)
-            output.write(origin + "/#ticket=" + token + "\n")
+            prefix = "/factory" if Path("/etc/nginx/conf.d/darkroom.conf").is_file() else ""
+            output.write(origin + prefix + "/#ticket=" + token + "\n")
     except BaseException:
         if args.output:
             args.output.unlink(missing_ok=True)

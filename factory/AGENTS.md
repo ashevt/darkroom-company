@@ -8,7 +8,7 @@ Start with the relevant clause in [the contract](../docs/behavior.md). Run the m
 | Which screens and actions does a founder use? | [Browser workspace](static/AGENTS.md) |
 | How does a founder request become work? | [HTTP entry points](app.py), [transitions](engine.py), [supervisor](runtime.py), [role dispatch](dispatch.py) |
 | Which agent can spend, and what did a real call cost? | [Role adapters](workers.py), [ledger](ledger.py) |
-| Which source revision, preview or native issue is authoritative? | [Provisioning](provision.py), [GitHub product grants](github_auth.py), [user exercise](exercise.py), [Paperclip projection](native_sync.py) |
+| Which source revision, preview or native issue is authoritative? | [Provisioning](provision.py), [GitHub product grants](github_auth.py), [user exercise](exercise.py), [Paperclip dispatch](native_delivery.py), [native state](native_sync.py) |
 | How does a company install roles or adopt a practice? | [Role catalog](growth.py), [practices](practices.py) |
 | How can an operator recover safely? | [Operations guide](../docs/recovery.md) and [operator CLI](operator.py) |
 

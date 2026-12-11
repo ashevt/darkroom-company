@@ -30,6 +30,19 @@ TRACKED_ROLE = {
 }
 
 
+def role_adapter():
+    if os.getenv("DARKROOM_NATIVE_DELIVERY") != "1":
+        return TRACKED_ROLE
+    return {
+        **TRACKED_ROLE,
+        "permissions": {"trustPreset": "standard", "canCreateAgents": False, "canCreateSkills": False},
+        "adapterConfig": {"command": "/usr/bin/python3", "args": [
+            "/opt/darkroom/current/factory/native_adapter.py"], "timeoutSec": 320},
+        "runtimeConfig": {"heartbeat": {"enabled": False, "wakeOnDemand": True,
+                                       "maxConcurrentRuns": 1}},
+    }
+
+
 class PaperclipError(RuntimeError):
     def __init__(self, message, status=None):
         super().__init__(message)
@@ -142,7 +155,7 @@ class PaperclipClient:
                     try:
                         self._request("POST", f"companies/{cid}/agents", {
                             "setupId": marker, "name": label, "role": PAPERCLIP_ROLES[role],
-                            **TRACKED_ROLE,
+                            **role_adapter(),
                             "metadata": {"darkroomRoleId": marker, "darkroomProjectId": pid},
                         })
                     except PaperclipError as exc:
@@ -154,7 +167,7 @@ class PaperclipClient:
                 aid = _id(marker)
                 hire = self._request("POST", f"companies/{cid}/agent-hires", {
                     "setupAgentId": aid, "name": label, "role": PAPERCLIP_ROLES[role],
-                    "title": label, **TRACKED_ROLE,
+                    "title": label, **role_adapter(),
                     "reportsTo": roles.get("pm") if role != "pm" else None,
                     "instructionsBundle": {"entryFile": "AGENTS.md", "files": {"AGENTS.md": role_guides[role]}},
                     "metadata": {"darkroomRoleId": marker, "darkroomProjectId": pid},
@@ -162,7 +175,15 @@ class PaperclipClient:
                 approval = hire.get("approval") or {}
                 if approval.get("status") == "pending":
                     self._request("POST", f"approvals/{_id(approval['id'])}/approve", {})
-                self._request("POST", f"agents/{aid}/project-access", {"projectIds": [pid]})
+                if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+                    self._request("POST", f"projects/{pid}/access-members", {
+                        "subjectType": "agent", "subjectId": aid,
+                    })
+                    self._request("PATCH", f"agents/{aid}/permissions", {
+                        **role_adapter()["permissions"], "canAssignTasks": False,
+                    })
+                else:
+                    self._request("POST", f"agents/{aid}/project-access", {"projectIds": [pid]})
                 roles[role] = aid
             return {"company_id": cid, "project_id": pid, "agents": roles}
 

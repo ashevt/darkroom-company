@@ -283,6 +283,8 @@ def callback(req: Request, state: str = "", code: str = "", db=Depends(db_depend
             ),
         )
         response = logged_in(db, person["id"])
+    if os.getenv("DARKROOM_BOARD_OWNER"):
+        response.headers["location"] = "/auth/board"
     response.delete_cookie(state_cookie, path="/auth/callback")
     return response
 
@@ -317,3 +319,44 @@ def logout(req: Request, user=Depends(actor), db=Depends(db_dependency)):
     response = RedirectResponse("/", status_code=303)
     response.delete_cookie(session_cookie)
     return response
+
+
+@routes.get("/auth/board")
+def open_board(req: Request, db=Depends(db_dependency)):
+    """Map the single installation owner to the existing native administrator."""
+    from pathlib import Path
+    from http.cookies import SimpleCookie
+
+    user = session(db, req)
+    if not user:
+        return RedirectResponse("/auth/login", status_code=303)
+    if not user["operator"] or user["id"] != os.getenv("DARKROOM_BOARD_OWNER"):
+        return RedirectResponse("/factory/", status_code=303)
+    credentials = Path(os.environ["CREDENTIALS_DIRECTORY"]) / "board-password"
+    payload = json.dumps(
+        {"email": "supervisor@darkroom.invalid", "password": credentials.read_text()}
+    ).encode()
+    target = request.Request(
+        "http://127.0.0.1:3100/api/auth/sign-in/email",
+        data=payload,
+        headers={"Origin": "http://127.0.0.1:3100", "Content-Type": "application/json"},
+    )
+    response = RedirectResponse("/", status_code=303)
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        with request.urlopen(target, timeout=10) as result:
+            for header in result.headers.get_all("Set-Cookie", []):
+                for name, cookie in SimpleCookie(header).items():
+                    if name.endswith("session_token"):
+                        response.set_cookie(
+                            name,
+                            cookie.value,
+                            secure=True,
+                            httponly=True,
+                            samesite="lax",
+                            max_age=43200,
+                        )
+                        return response
+    except OSError:
+        pass
+    raise HTTPException(503, "Native board session unavailable.")
