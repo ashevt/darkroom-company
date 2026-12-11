@@ -97,6 +97,29 @@ class ProjectKnowledgeTests(unittest.TestCase):
                 conclusions=[{"kind": "decision", "paragraph": 1, "text": "PDF accepted"}],
             )
 
+    def test_repository_card_links_back_to_the_configured_factory_origin(self):
+        store = KnowledgeStore(
+            self.root,
+            "factory",
+            "tax",
+            "lena",
+            factory_origin="https://factory.example.invalid",
+            decision_lookup=lambda _: {"status": "open", "run_id": "export"},
+        )
+        receipt = store.capture(
+            "Export",
+            "We could share the PDF.",
+            conclusions=[
+                {"kind": "proposal", "text": "Share the PDF.", "paragraph": 1, "decision_id": "format"}
+            ],
+        )
+        card = store.read_file(receipt["commit"], receipt["card_path"])
+        self.assertIn(
+            "[Decision format](https://factory.example.invalid/#/factory/tax/initiative/export)", card
+        )
+        with self.assertRaisesRegex(KnowledgeError, "UTF-8"):
+            store.capture("Invalid", "Bad text " + chr(0xD800))
+
     def test_source_read_requires_known_commit_and_safe_path(self):
         one = self.store.capture("Intro", "A real first paragraph.")
         for bad in ("../secrets", ".git/config", "knowledge/../../docs/AGENTS.md"):

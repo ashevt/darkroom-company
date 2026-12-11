@@ -145,6 +145,10 @@ for _ in {1..30}; do
     sleep 1
 done
 [[ "$worker_ready" == true ]]
+if [[ "$browser_mode" == isolated ]]; then
+    curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8000/api/health |
+        python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("dynamic_browser") is not True)'
+fi
 
 if [[ "$candidate_env" =~ ^/etc/darkroom/env-releases/([0-9a-f]{64})$ ]]; then
     release_receipt="${BASH_REMATCH[1]}"

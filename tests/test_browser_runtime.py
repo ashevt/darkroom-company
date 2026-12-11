@@ -39,5 +39,34 @@ class DynamicBrowser(unittest.TestCase):
                 self.assertEqual(seen["passed"], expected, seen)
 
 
+class RuntimeReceipt(unittest.TestCase):
+    def test_receipt_binds_host_and_image_and_a_failed_repeat_replaces_it(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from factory import browser_preflight
+
+        first_image = "sha256:" + "a" * 64
+        another = "sha256:" + "b" * 64
+        fake = [
+            {"method": "gvisor-chromium", "passed": False, "actual": "0"},
+            {"method": "gvisor-chromium", "passed": True, "actual": "21"},
+        ]
+        with (
+            TemporaryDirectory() as root,
+            patch.dict(os.environ, DARKROOM_DATA=root, DARKROOM_BROWSER_IMAGE=first_image),
+        ):
+            with patch.object(browser_preflight, "exercise", side_effect=fake):
+                self.assertEqual(browser_preflight.verify()["status"], "verified")
+            with patch.dict(os.environ, DARKROOM_BROWSER_IMAGE=another):
+                self.assertEqual(browser_preflight.status()["status"], "unverified")
+            with patch.object(browser_preflight, "host_key", return_value="rebooted"):
+                self.assertEqual(browser_preflight.status()["status"], "unverified")
+            with patch.object(browser_preflight, "exercise", side_effect=RuntimeError("unavailable")):
+                with self.assertRaisesRegex(RuntimeError, "unavailable"):
+                    browser_preflight.verify()
+            self.assertEqual(browser_preflight.status()["status"], "failed")
+
+
 if __name__ == "__main__":
     unittest.main()

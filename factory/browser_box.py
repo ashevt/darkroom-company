@@ -99,7 +99,22 @@ def isolated_checks(example, assets, image):
     return {**observation, "method": "gvisor-chromium"}
 
 
+def runtime_status():
+    from .browser_preflight import status
+
+    return status()
+
+
 def main():
+    if sys.argv[1:] == ["--ensure-verified"] and runtime_status()["status"] in {"unconfigured", "verified"}:
+        return
+    if sys.argv[1:] in (["--verify"], ["--ensure-verified"]):
+        from .browser_preflight import verify
+
+        print(json.dumps(verify()))
+        return
+    if sys.argv[1:]:
+        raise SystemExit("Unknown operator argument.")
     data = sys.stdin.buffer.read(2_000_001)
     if len(data) > 2_000_000:
         raise ValueError("Oversized journey")

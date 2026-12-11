@@ -25,6 +25,7 @@ class World:
                     os.environ,
                     {
                         "DARKROOM_DATA": str(self.area),
+                        "DARKROOM_ORIGIN": "",
                         "OPENAI_API_KEY": "",
                         "DARKROOM_GITHUB_TOKEN": "",
                         "GH_TOKEN": "",

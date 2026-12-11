@@ -14,7 +14,9 @@ Environment=DARKROOM_DATA=/var/lib/darkroom
 EnvironmentFile=/etc/darkroom/worker.env
 EnvironmentFile=/etc/darkroom/paperclip/supervisor.env
 EnvironmentFile=/etc/darkroom/browser.env
+ExecStartPre=-/opt/darkroom/current/.venv/bin/python -m factory.browser_box --ensure-verified
 ExecStart=/opt/darkroom/current/.venv/bin/python -m factory.runtime
+TimeoutStartSec=210
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=90

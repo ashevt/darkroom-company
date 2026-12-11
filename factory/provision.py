@@ -655,6 +655,9 @@ class Provisioner:
                 "instructions": paths[-1],
                 "missing": missing,
             }
+        from .browser_preflight import status as browser_status
+
+        browser = browser_status()
         passed = all(r["status"] == "ready" for r in reports.values())
         self._bind(
             company,
@@ -669,9 +672,8 @@ class Provisioner:
                 "role_context": "project Git and project knowledge",
                 "arbitrary_shell": False,
                 "provider_credentials_in_product": False,
-                "browser_image": "configured; runtime proof pending"
-                if os.getenv("DARKROOM_BROWSER_IMAGE")
-                else "unconfigured",
+                "browser_image": browser["status"],
+                "browser_verification": browser,
                 "detail": "One project-scoped execution identity per role. General backend builds require another runtime profile.",
             },
         )

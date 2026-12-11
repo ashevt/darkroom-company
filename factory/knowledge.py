@@ -54,6 +54,10 @@ def identifier(value):
 def short_text(value, limit, field):
     if not isinstance(value, str) or not value.strip() or len(value) > limit or "\x00" in value:
         raise KnowledgeError(f"Supply a valid {field} (up to {limit} characters).")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise KnowledgeError(f"Supply UTF-8 text for {field}.") from None
     return value.strip()
 
 
@@ -120,6 +124,7 @@ class KnowledgeStore:
         branch="main",
         decision_lookup=None,
         relevant_decisions=None,
+        factory_origin="",
         defer_remote=False,
     ):
         self.company, self.project = identifier(company), identifier(project)
@@ -127,6 +132,7 @@ class KnowledgeStore:
         self.members = set(member_ids or ())
         self.decision_lookup = decision_lookup
         self.relevant_decisions = relevant_decisions
+        self.factory_origin = factory_origin
         self.defer_remote = defer_remote
         self.branch = identifier(branch)
         self.repository_id = repository_id
@@ -472,13 +478,15 @@ class KnowledgeStore:
                     raise KnowledgeError("An open choice must stay a proposal or question.", 409)
                 if "run_id" in decision:
                     rid = identifier(decision["run_id"])
-                    note["decision_url"] = f"/#/{self.company}/{self.project}/initiative/{rid}"
+                    note["decision_url"] = (
+                        self.factory_origin + f"/#/{self.company}/{self.project}/initiative/{rid}"
+                    )
                 if n["kind"] == "decision" and decision.get("answer"):
                     note["text"] = (
                         f"{decision.get('subject') or decision['title']} — {decision['answer']}"
                     )
                     if decision.get("clause_url"):
-                        note["clause_url"] = decision["clause_url"]
+                        note["clause_url"] = self.factory_origin + decision["clause_url"]
             notes.append(note)
         return notes
 
@@ -963,6 +971,7 @@ def accepted_clause(db, company, project, decision_id, revision, clause):
 def project_store(root, db, company, project, actor, *, member_ids=(), supervisor=False):
     """Open only the product repository bound by the provisioner for this tenant."""
     from .engine import Engine
+    from .identity import public_origin
     from .provision import Provisioner
 
     provider = Provisioner(db)
@@ -1006,7 +1015,8 @@ def project_store(root, db, company, project, actor, *, member_ids=(), superviso
         if not row:
             return None
         data = json.loads(row["data"])
-        subject = data.get("proposal", data).get("outcome", "")
+        proposal = data.get("proposal", data)
+        subject = proposal.get("outcome", "") if isinstance(proposal, dict) else ""
         result = {
             **dict(row),
             "subject": subject or row["title"],
@@ -1045,6 +1055,7 @@ def project_store(root, db, company, project, actor, *, member_ids=(), superviso
         member_ids=member_ids,
         decision_lookup=decision_lookup,
         relevant_decisions=relevant_decisions,
+        factory_origin=public_origin(),
         defer_remote=not supervisor,
         **target,
     )

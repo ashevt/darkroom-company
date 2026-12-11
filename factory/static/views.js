@@ -799,6 +799,7 @@ export function resources(s) {
                 esc([r.provider, r.environment].filter(Boolean).join(' · ')) +
                 '</div>' +
                 block('', r.detail || r.message || r.reason || r.next_action) +
+                (r.browser_verification ? block('Isolated browser', human(r.browser_verification.status)) : '') +
                 (r.checks
                   ? '<details><summary>Role checks</summary><div class="reveal">' +
                     esc(textValue(r.checks)) +

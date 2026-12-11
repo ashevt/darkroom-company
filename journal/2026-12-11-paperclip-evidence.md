@@ -14,3 +14,8 @@ The checks used the published Paperclip server `2026.1207.0`, upstream commit `8
 The release, delivery and access smoke scripts use the intended authenticated APIs. The separate offline Gherkin cases exercise how the factory handles an additional project grant, a foreign tenant on a role, native wakes enabled, and an open project. Their output is classified as provider-fixture evidence. [Smoke instructions](../deploy/paperclip/README.md) · [Executable contract](../specs/native.feature)
 
 The exe.dev service token could list its assigned VMs. The list was empty, and billing usage returned HTTP 403. The deployment tests checked refusal to operate on an untagged host, receipt matching for a repeat deployment of the same revision, and decryption of synthetic web and worker credentials into separate files. A dedicated host with confirmed subscription capacity remains necessary for the systemd and public-origin checks. [Host deployment](../deploy/host/README.md)
+
+
+## Recovery from the pilot checkpoint
+
+A PostgreSQL 18 dump captured the native database in one exported read-only snapshot. Restoring it to an independent local instance reproduced all 354 tables and 1,673 rows, including the cancelled first issue and the completed second issue. The comparison used fingerprints of every row, independent of storage order. The original native service remained available throughout the drill. Native signing material and the database checkpoint stay in operator-only storage outside the repository.

@@ -1,7 +1,6 @@
 """Darkroom's operator and project APIs. Each operation resolves membership server-side."""
 
 import json
-import os
 import sqlite3
 import time
 from contextlib import asynccontextmanager
@@ -21,6 +20,7 @@ from .provision import Provisioner
 from .knowledge import KnowledgeError, accepted_clause, project_store
 from .provider_queue import released_operations
 from .growth import Catalog
+from .browser_preflight import status as browser_status
 from .draft_routes import drafts, register_drafts
 from .growth_routes import register_growth
 from .project_routes import routes as project_routes
@@ -139,7 +139,7 @@ def health(db=Depends(db_dependency)):
     db.execute("SELECT id FROM projects LIMIT 1").fetchone()
     return {
         "status": "ok",
-        "dynamic_browser": os.getenv("DARKROOM_BROWSER_AVAILABLE", "false").lower() == "true",
+        "dynamic_browser": browser_status()["status"] == "verified",
     }
 
 
