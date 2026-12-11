@@ -15,6 +15,8 @@ Lead with what the team can use. Include populated sections for existing decisio
 
 Suppose the contract promises CSV and a participant suggests PDF. Link CSV to the accepted rule and record PDF as a proposal. If the current release needs a format choice, find or open one Decisions card with options and consequences. A suggestion can stay in the backlog without starting Developer.
 
-Verify that the card opens on the accepted revision and the sender can read the original. For a team-wide meeting, return both links in the original task. Show a pending PR as “Awaiting merge” with its link. After failure, resume from recorded progress.
+Open **Add transcript** on the initiative to keep its source, card, publication status and accepted Git revision together. A corrected transcript retains the earlier version. A decision owner can cite an exact source revision and see the date it was used. Search and the current card follow the correction, while the earlier decision keeps its original reference. A passage that explicitly names a format under discussion can attach evidence to the existing choice.
+
+The API stores the source and publication request together on the project's private disk. A supervisor opens the Git review with the assigned repository identity. The source shows **Awaiting merge** until the supervisor finds the immutable card on the accepted branch. A lost provider reply leads back to the same review branch. After repeated failure the owner can restore access and retry the existing capture. Team members with narrower access see only the summary approved for them. Project-visible terminal delivery summaries follow the same publication path.
 
 The PM owns this path in the first version. Later delegation of file processing can preserve the same user entry point and receipt. [Knowledge contract](contract/knowledge.md) · [Acceptance examples](../specs/knowledge.feature)

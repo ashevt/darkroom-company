@@ -35,3 +35,15 @@ Within scope, questions go to the PM first. For a human choice, the PM opens an 
 ## Final result
 
 Lead with what the user can now do. Include the version URL, what the PM exercised, actual outcome, limits, spend and any founder action. Link detailed tests, logs or a short video as needed. For a partial result, identify what is usable, the stopping reason and the condition for continuing. [Delivery contract](contract/delivery.md) · [Paperclip heartbeat protocol](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/guides/agent-developer/heartbeat-protocol.md)
+
+## Running child assignments
+
+Add child tasks to the initiative and select **Run with subtasks**. Once the founder has approved the scope, each ready assignment runs against the same project and run budget. Dependencies wait for reviewed evidence. An optional child cap further limits its own work, and each receipt identifies the child and role. Agent handoffs continue this manual run. A project member assigned human work or review can return a short observation in the same initiative.
+
+A Developer submits a change on the initiative's branch. A PM stores a source-linked memo in the project's `docs/drafts` directory. A Reviewer can independently exercise the agreed example. The assigned reviewer sees the revision and evidence, and the PM reviews a Reviewer-authored inspection to preserve independence. Each approved change becomes the next base for delivery. An installed role works under its pinned instructions, permitted project tools and budget. An unsupported assignment returns a partial result with its missing capability. Repeated checks or three unsuccessful reviews also return partial evidence to the owner.
+
+## Drafts and implementation questions
+
+A colleague can save a private draft and return to it later. A draft enters the worker queue only when its author selects **Launch**. Launching the same draft twice leads to the original run. A manual routine can use the project's default technical reviewer, or an owner can select a specific reviewer in its settings. Changing the setting affects future runs.
+
+An approved scope Decision records what the founder delegated. When two implementation options fit that scope, Developer can send the PM a short question, the options and the accepted Decision ID. PM chooses an offered option and records a reason in the same initiative. Developer receives that choice on its next pass. A repeated question returns a partial result with the previous answer and a concrete resumption condition. A scope change or a higher spending ceiling follows the human Decisions path.

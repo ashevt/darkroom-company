@@ -3,6 +3,7 @@ export const navigation = [
   ['overview', 'Overview', 'squares-four'],
   ['initiatives', 'Initiatives', 'stack'],
   ['decisions', 'Decisions', 'git-pull-request'],
+  ['activity', 'Activity', 'pulse'],
   ['team', 'Team', 'users-three'],
   ['resources', 'Resources', 'hard-drives'],
   ['knowledge', 'Knowledge', 'book-open'],

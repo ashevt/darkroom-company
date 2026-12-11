@@ -32,3 +32,9 @@ Feature: Growing a company after the pilot
     Given role V1 caught a broken citation on reference case E and candidate V2 accepted the same defect
     When the owner retains V1 after comparing the two recorded evaluations
     Then the next assignment uses V1 and both evaluations retain their models, versions and observed verdicts
+
+  @covers_DR-7.1 @covers_DR-7.2 @covers_DR-3.5
+  Scenario: An installed Release Writer delivers work on demand
+    Given an owner has installed a Release Writer with a 0.30 USD cap and an approved product brief
+    When the owner assigns release notes to that role and starts the assignment
+    Then the independent Reviewer approves a cited Markdown draft from the pinned writer version in this project's repository

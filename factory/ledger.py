@@ -27,7 +27,10 @@ class BudgetError(WorkflowError):
 
 def units(value):
     if value is None or isinstance(value, bool):
-        raise BudgetError("A bounded USD amount is required")
+        raise BudgetError(
+            "Choose a priced, bounded mode or ask the billing owner to authorize a specific maximum USD amount.",
+            "unbounded",
+        )
     try:
         amount = Decimal(str(value))
         if not amount.is_finite() or amount < 0 or amount > 1_000_000_000:

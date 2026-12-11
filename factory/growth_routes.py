@@ -33,7 +33,14 @@ def register_growth(app, db_dependency, actor, scoped):
         reviewer = body.get("reviewer_id") or next(iter(ids))
         if reviewer not in ids:
             raise HTTPException(400, "Choose the project's independent Reviewer.")
-        return catalog.install(body.get("template"), body.get("request_key"), user["id"], reviewer)
+        return catalog.install(
+            body.get("template"), body.get("request_key"), user["id"], reviewer, body.get("cap_usd", 0)
+        )
+
+    @routes.patch("/roles/{role}/budget")
+    def role_budget(pid: str, role: str, body: dict, db=store, user=session):
+        catalog, _ = context(pid, db, user, True, True)
+        return catalog.role_budget(role, user["id"], body.get("cap_usd"))
 
     @routes.post("/role-delegations")
     def delegate(pid: str, body: dict, db=store, user=session):

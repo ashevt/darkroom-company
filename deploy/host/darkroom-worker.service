@@ -1,19 +1,20 @@
 [Unit]
 Description=Darkroom authorized delivery supervisor
-After=network-online.target darkroom-api.service darkroom-paperclip.service docker.service
+After=network-online.target darkroom-api.service darkroom-paperclip.service
 Wants=network-online.target
 
 [Service]
 User=darkroom-worker
 Group=darkroom-data
-SupplementaryGroups=docker
 WorkingDirectory=/opt/darkroom/current
 Environment=HOME=/var/lib/darkroom-worker
+Environment=DARKROOM_REQUIRE_ISOLATED_BROWSER=1
+Environment=DARKROOM_SHARED_DATA=1
 Environment=DARKROOM_DATA=/var/lib/darkroom
 EnvironmentFile=/etc/darkroom/worker.env
 EnvironmentFile=/etc/darkroom/paperclip/supervisor.env
 EnvironmentFile=/etc/darkroom/browser.env
-ExecStart=/opt/darkroom/venv/bin/python -m factory.runtime
+ExecStart=/opt/darkroom/current/.venv/bin/python -m factory.runtime
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=90

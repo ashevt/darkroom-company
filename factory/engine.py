@@ -22,11 +22,18 @@ from .ledger import (
 )
 from .recovery import paused
 
-ROLES = {"discovery": "PM", "development": "Developer", "review": "Reviewer", "acceptance": "PM"}
+ROLES = {
+    "discovery": "PM",
+    "development": "Developer",
+    "review": "Reviewer",
+    "acceptance": "PM",
+    "pm_choice": "PM",
+}
 TERMINAL = {"completed", "partial", "stopped"}
 PERMITTED = {
     "discovery": {"propose", "ask", "partial"},
-    "development": {"submit", "ask", "partial"},
+    "development": {"submit", "ask", "partial", "refer"},
+    "pm_choice": {"choose", "ask", "partial"},
     "review": {"review", "ask", "partial"},
     "acceptance": {"accept", "ask", "partial"},
 }
@@ -56,6 +63,8 @@ SCHEMA = (
     """CREATE TABLE IF NOT EXISTS dr_task_work (
         task TEXT PRIMARY KEY, phase TEXT NOT NULL DEFAULT 'execute', attempt INTEGER NOT NULL DEFAULT 1,
         draft TEXT, verdict TEXT, accepted_event INTEGER, cap INTEGER)""",
+    """CREATE TABLE IF NOT EXISTS dr_task_roles (
+        task TEXT PRIMARY KEY, role TEXT NOT NULL, version TEXT NOT NULL, model TEXT, budget INTEGER NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS dr_task_calls (
         task TEXT NOT NULL, run_id TEXT NOT NULL, request_key TEXT NOT NULL,
         PRIMARY KEY(run_id,request_key))""",
@@ -123,7 +132,8 @@ class Engine:
 
     def _replayed(self, run_id, key, actor, event, payload):
         previous = self.db.execute(
-            "SELECT actor,type,payload FROM dr_events WHERE run_id=? AND event_key=?", (run_id, key)
+            "SELECT actor,type,payload FROM dr_events WHERE run_id=? AND event_key=?",
+            (run_id, key),
         ).fetchone()
         if not previous:
             return False
@@ -136,7 +146,8 @@ class Engine:
         fields["updated_at"] = stamp()
         args = [encode(v) if k in JSON_FIELDS and v is not None else v for k, v in fields.items()]
         self.db.execute(
-            "UPDATE dr_runs SET " + ",".join(k + "=?" for k in fields) + " WHERE id=?", (*args, run["id"])
+            "UPDATE dr_runs SET " + ",".join(k + "=?" for k in fields) + " WHERE id=?",
+            (*args, run["id"]),
         )
 
     def _advance(self, run, stage, status="queued", **fields):
@@ -152,7 +163,16 @@ class Engine:
             **fields,
         )
 
-    def start(self, company, project, actor, request_key, goal, run_limit_usd="1.00", previous_run=None):
+    def start(
+        self,
+        company,
+        project,
+        actor,
+        request_key,
+        goal,
+        run_limit_usd="1.00",
+        previous_run=None,
+    ):
         for value, name in (
             (company, "company"),
             (project, "project"),
@@ -211,7 +231,11 @@ class Engine:
                 "start",
                 actor,
                 "started",
-                {"goal": goal, "previous_run": previous_run, "run_limit_usd": dollars(limit)},
+                {
+                    "goal": goal,
+                    "previous_run": previous_run,
+                    "run_limit_usd": dollars(limit),
+                },
             )
         return self.get(company, project, run_id)
 
@@ -264,10 +288,35 @@ class Engine:
                 (run_id,),
             )
         ]
-        run["subtasks"] = [dict(row) for row in self.db.execute("""SELECT t.*, w.phase, w.attempt,
-            w.draft, w.verdict, w.accepted_event, w.cap FROM dr_tasks t LEFT JOIN dr_task_work w ON t.id=w.task
-            WHERE t.run_id=? ORDER BY t.rowid""", (run_id,))]
-        last_submission = self.db.execute("SELECT COALESCE(MAX(id),0) FROM dr_events WHERE run_id=? AND type='submit'",(run_id,)).fetchone()[0]
+        run["pm_choices"] = []
+        referral = None
+        for event in run["events"]:
+            if event["type"] == "refer":
+                referral = event["payload"]
+            elif event["type"] == "choose" and referral:
+                run["pm_choices"].append(
+                    {
+                        **referral,
+                        **event["payload"],
+                        "actor": event["actor"],
+                        "answered_at": event["created_at"],
+                    }
+                )
+                referral = None
+        run["pm_referral"] = referral if run["stage"] == "pm_choice" else None
+        run["subtasks"] = [
+            dict(row)
+            for row in self.db.execute(
+                """SELECT t.*, w.phase, w.attempt,
+            w.draft, w.verdict, w.accepted_event, w.cap, pin.version role_version, pin.model role_model FROM dr_tasks t LEFT JOIN dr_task_work w ON t.id=w.task LEFT JOIN dr_task_roles pin ON pin.task=t.id
+            WHERE t.run_id=? ORDER BY t.rowid""",
+                (run_id,),
+            )
+        ]
+        last_submission = self.db.execute(
+            "SELECT COALESCE(MAX(id),0) FROM dr_events WHERE run_id=? AND type='submit'",
+            (run_id,),
+        ).fetchone()[0]
         run["subtask_evidence"] = []
         run["subtask_base_revision"] = None
         latest_code = last_submission
@@ -278,11 +327,39 @@ class Engine:
             task["limit_usd"] = dollars(cap) if cap is not None else None
             if task["accepted_event"] and task["evidence"]:
                 draft = task["evidence"]
-                run["subtask_evidence"].append({"task":task["title"], "outcome":draft.get("summary", ""), "revision":draft.get("revision")})
-                if draft.get("changed_code") and task["accepted_event"] > latest_code:
-                    latest_code,run["subtask_base_revision"] = task["accepted_event"],draft["revision"]
+                run["subtask_evidence"].append(
+                    {
+                        "task": task["title"],
+                        "outcome": draft.get("summary", ""),
+                        "revision": draft.get("revision"),
+                    }
+                )
+                if (draft.get("changed_code") or draft.get("changed_repository")) and task[
+                    "accepted_event"
+                ] > latest_code:
+                    latest_code, run["subtask_base_revision"] = (
+                        task["accepted_event"],
+                        draft["revision"],
+                    )
         run["budget"] = self.budget(company, project, run_id)
         run["calls"] = self.ledger.calls(company, project, run_id)
+        assigned = {
+            row["request_key"]: row["task"]
+            for row in self.db.execute(
+                "SELECT task,request_key FROM dr_task_calls WHERE run_id=?", (run_id,)
+            )
+        }
+        metered = {t["id"]: [0, 0] for t in run["subtasks"]}
+        for call in run["calls"]:
+            call["subtask_id"] = assigned.get(call["request_key"])
+            if call["subtask_id"] in metered:
+                totals = metered[call["subtask_id"]]
+                if call["state"] == "reserved":
+                    totals[0] += units(call["max_usd"])
+                elif call["state"] == "settled":
+                    totals[1] += units(call["estimated_usd"])
+        for t in run["subtasks"]:
+            t["reserved_usd"], t["estimated_usd"] = map(dollars, metered[t["id"]])
         return run
 
     def budget(self, company, project, run_id=None):
@@ -300,6 +377,23 @@ class Engine:
             self._card(r) for r in self.db.execute(query + " ORDER BY d.rowid", (company, project, actor))
         ]
 
+    def _open_tasks(self, run_id):
+        return bool(
+            self.db.execute(
+                "SELECT 1 FROM dr_tasks WHERE run_id=? AND status NOT IN ('completed','stopped') LIMIT 1",
+                (run_id,),
+            ).fetchone()
+        )
+
+    def _hold_acceptance(self, run):
+        self._change(
+            run,
+            status="awaiting_subtask",
+            claim=None,
+            worker=None,
+            cause="Complete the remaining assignments. Use Run with subtasks to dispatch the tree.",
+        )
+
     def claim(self, company, project, run_id, worker_id, *, subtask=False):
         require_text(worker_id, "worker identity")
         with atomic(self.db):
@@ -308,14 +402,26 @@ class Engine:
             run = self._run(company, project, run_id)
             if run["status"] == "waiting_retry" and run["retry_at"] > stamp():
                 return None
-            if not subtask and run["scope"] and self.db.execute("""SELECT 1 FROM dr_tasks t WHERE t.run_id=?
-                AND t.status NOT IN ('completed','stopped') AND EXISTS(SELECT 1 FROM dr_events e
-                WHERE e.run_id=t.run_id AND e.event_key='tree:launch') LIMIT 1""",(run_id,)).fetchone():
-                return None
             if run["status"] not in ("queued", "waiting_retry"):
                 return None
+            if not subtask and run["scope"] and self._open_tasks(run_id):
+                if self.db.execute(
+                    "SELECT 1 FROM dr_events WHERE run_id=? AND event_key='tree:launch'",
+                    (run_id,),
+                ).fetchone():
+                    return None
+                if run["stage"] == "acceptance":
+                    self._hold_acceptance(run)
+                    return None
             token = identifier()
-            self._change(run, status="working", claim=token, worker=worker_id, retry_at=None, cause=None)
+            self._change(
+                run,
+                status="working",
+                claim=token,
+                worker=worker_id,
+                retry_at=None,
+                cause=None,
+            )
             event_id = f"{run_id}:{run['epoch']}:{run['stage']}"
             self._event(
                 run_id,
@@ -338,7 +444,8 @@ class Engine:
             run = self._run(company, project, run_id)
             key = "agent:" + require_text(token, "claim token")
             previous = self.db.execute(
-                "SELECT type,payload FROM dr_events WHERE run_id=? AND event_key=?", (run_id, key)
+                "SELECT type,payload FROM dr_events WHERE run_id=? AND event_key=?",
+                (run_id, key),
             ).fetchone()
             if previous and tuple(previous) == (action, encode(payload)):
                 return self.get(company, project, run_id)
@@ -377,6 +484,53 @@ class Engine:
                 "Approval hands the agreed example to Developer. Clarification returns it to PM.",
                 payload,
             )
+        elif action == "refer":
+            required(payload, "question", "options", "contract_ref", "authority")
+            if payload["authority"] != "implementation" or payload["contract_ref"] != run["decision_id"]:
+                raise WorkflowError("A PM implementation choice must refer to the accepted scope.")
+            options = payload["options"]
+            if (
+                not isinstance(payload["question"], str)
+                or not payload["question"].strip()
+                or not isinstance(options, list)
+                or not (2 <= len(options) <= 8)
+                or not all(isinstance(v, str) and v.strip() for v in options)
+                or len(set(options)) != len(options)
+            ):
+                raise WorkflowError("Supply an implementation question and two to eight distinct choices.")
+            answered = self.get(run["company"], run["project"], run["id"])["pm_choices"]
+            known = next(
+                (
+                    v
+                    for v in answered
+                    if v["contract_ref"] == run["decision_id"]
+                    and v["question"].strip().casefold() == payload["question"].strip().casefold()
+                ),
+                None,
+            )
+            if known:
+                self._partial(
+                    run,
+                    "The implementation question already has an answer: " + known["option"],
+                    "Use the recorded choice or a different reproducible check.",
+                    {"pm_choice": known},
+                )
+            else:
+                self._advance(run, "pm_choice", cause=payload["question"])
+        elif action == "choose":
+            required(payload, "option", "reason")
+            latest = self.db.execute(
+                "SELECT payload FROM dr_events WHERE run_id=? AND type='refer' ORDER BY id DESC LIMIT 1",
+                (run["id"],),
+            ).fetchone()
+            if (
+                not latest
+                or payload["option"] not in json.loads(latest[0])["options"]
+                or not isinstance(payload["reason"], str)
+                or not payload["reason"].strip()
+            ):
+                raise WorkflowError("Choose an offered implementation option and record the reason.")
+            self._advance(run, "development", cause="PM selected " + payload["option"])
         elif action == "submit":
             required(payload, "revision", "preview_url", "summary")
             if not payload.get("pr_url") and not payload.get("review_ref"):
@@ -396,6 +550,10 @@ class Engine:
                 raise WorkflowError("A budget decision requires a positive increase")
             if kind == "scope_change":
                 required(payload, "proposal", "affected_checks")
+                base = payload.get("base_decision", run["decision_id"])
+                if not base or base != run["decision_id"]:
+                    raise WorkflowError("Reload the accepted scope before proposing a change.")
+                payload = {**payload, "base_decision": base}
             self._decision(
                 run,
                 kind,
@@ -440,18 +598,40 @@ class Engine:
         )
         self._change(run, status="awaiting_decision", claim=None, worker=None, cause=title)
 
-    def answer(self, company, project, run_id, decision_id, actor, option, answer_key, comment=""):
+    def answer(
+        self,
+        company,
+        project,
+        run_id,
+        decision_id,
+        actor,
+        option,
+        answer_key,
+        comment="",
+    ):
         require_text(answer_key, "answer key")
         with atomic(self.db):
             run = self._run(company, project, run_id)
             row = self.db.execute(
-                "SELECT * FROM dr_decisions WHERE run_id=? AND id=?", (run_id, decision_id)
+                "SELECT * FROM dr_decisions WHERE run_id=? AND id=?",
+                (run_id, decision_id),
             ).fetchone()
             if not row or row["recipient"] != actor:
                 raise WorkflowError("Decision is unavailable to this actor")
             card = self._card(row)
             if card["status"] == "answered" and card["answer"] == option and card["comment"] == comment:
                 return self.get(company, project, run_id)
+            if (
+                card["kind"] == "scope_change"
+                and option == "approve"
+                and card["data"].get("base_decision", run["decision_id"]) != run["decision_id"]
+            ):
+                latest = json.loads(run["scope"] or "{}").get("outcome", "See the current agreement.")
+                proposed = card["data"]["proposal"].get("outcome", "")
+                raise WorkflowError(
+                    f"An owner has agreed to a newer scope: {str(latest)[:140]}. "
+                    f"This earlier proposal asked for: {str(proposed)[:140]}. Open the current agreement."
+                )
             if (
                 card["status"] != "open"
                 or card["epoch"] != run["epoch"]
@@ -473,7 +653,13 @@ class Engine:
             )
             kind = card["kind"]
             if kind == "scope" and option == "approve":
-                self._advance(run, "development", scope=card["data"], decision_id=decision_id, cause=None)
+                self._advance(
+                    run,
+                    "development",
+                    scope=card["data"],
+                    decision_id=decision_id,
+                    cause=None,
+                )
             elif kind in ("scope", "scope_change") and option == "clarify":
                 self._advance(run, "discovery", cause=comment or "Clarify proposed scope")
             elif kind == "scope_change" and option == "approve":
@@ -524,14 +710,24 @@ class Engine:
         if run["iteration"] >= 3 or not new_check or repeat:
             self._change(run, review=payload)
             self._partial(
-                run, payload["evidence"], new_check or "Provide a new source or a distinguishing check", {}
+                run,
+                payload["evidence"],
+                new_check or "Provide a new source or a distinguishing check",
+                {},
             )
         else:
             self._advance(
-                run, "development", review=payload, iteration=run["iteration"] + 1, cause=new_check
+                run,
+                "development",
+                review=payload,
+                iteration=run["iteration"] + 1,
+                cause=new_check,
             )
 
     def _accept(self, run, payload):
+        if self._open_tasks(run["id"]):
+            self._hold_acceptance(run)
+            return
         required(payload, "revision", "preview_url", "observed")
         candidate, verdict = json.loads(run["candidate"]), json.loads(run["review"])
         if payload["revision"] != candidate["revision"]:
@@ -592,6 +788,10 @@ class Engine:
             "estimated_usd": cost["estimated_usd"],
             "reserved_usd": cost["reserved_usd"],
         }
+        self.db.execute(
+            "UPDATE dr_tasks SET status='stopped' WHERE run_id=? AND status IN ('waiting','running','queued','awaiting_human','awaiting_review')",
+            (run["id"],),
+        )
         self._advance(run, run["stage"], "partial", result=result, cause=reason)
 
     def require_budget(self, company, project, run_id, token, error):
@@ -615,7 +815,11 @@ class Engine:
 
     def fail(self, company, project, run_id, token, reason, kind="uncertain", retry_after=0):
         require_text(reason, "failure reason")
-        kind = {"retryable": "transient", "blocked": "permanent", "invalid": "permanent"}.get(kind, kind)
+        kind = {
+            "retryable": "transient",
+            "blocked": "permanent",
+            "invalid": "permanent",
+        }.get(kind, kind)
         if kind not in ("uncertain", "transient", "permission", "budget", "permanent"):
             raise WorkflowError("Unknown failure type")
         with atomic(self.db):
@@ -643,11 +847,35 @@ class Engine:
                 )
             elif kind == "permanent" or (kind == "transient" and failures >= 3):
                 self._partial(
-                    run, reason, "Resolve the recorded failure before requesting another iteration", {}
+                    run,
+                    reason,
+                    "Resolve the recorded failure before requesting another iteration",
+                    {},
                 )
             else:
+                resume_when = {
+                    "budget": "Restore budget headroom or select a bounded mode with an authorized maximum cost.",
+                    "permission": "Reconnect the project's missing grant and resume the same run.",
+                    "uncertain": "Reconcile the previous provider request and its receipt before resuming.",
+                }[kind]
+                candidate = json.loads(run["candidate"] or "{}")
+                cost = self.budget(company, project, run_id)
+                partial = {
+                    **candidate,
+                    "partial": True,
+                    "reason": reason,
+                    "resume_when": resume_when,
+                    "estimated_usd": cost["estimated_usd"],
+                    "reserved_usd": cost["reserved_usd"],
+                }
                 self._change(
-                    run, status="blocked", claim=None, worker=None, cause=reason, failures=failures
+                    run,
+                    status="blocked",
+                    claim=None,
+                    worker=None,
+                    cause=reason,
+                    failures=failures,
+                    result=partial,
                 )
         return self.get(company, project, run_id)
 
@@ -659,7 +887,8 @@ class Engine:
             if run["status"] not in TERMINAL:
                 self._event(run_id, "stop", actor, "stopped", {"reason": reason})
                 self.db.execute(
-                    "UPDATE dr_decisions SET status='closed' WHERE run_id=? AND status='open'", (run_id,)
+                    "UPDATE dr_decisions SET status='closed' WHERE run_id=? AND status='open'",
+                    (run_id,),
                 )
                 self.db.execute(
                     "UPDATE dr_tasks SET status='stopped' WHERE run_id=? AND status IN ('queued','waiting','running','awaiting_human','awaiting_review')",
@@ -675,6 +904,17 @@ class Engine:
         if row is None:
             raise WorkflowError("Subtask not found")
         return row
+
+    def _has_review_override(self, run):
+        if not self.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='run_index'"
+        ).fetchone():
+            return False
+        row = self.db.execute(
+            "SELECT reviewer FROM run_index WHERE id=? AND project=? AND company=?",
+            (run["id"], run["project"], run["company"]),
+        ).fetchone()
+        return bool(row and row["reviewer"])
 
     def _root_policy(self, run):
         # During standalone operation the configured role is the project's Reviewer.
@@ -706,7 +946,11 @@ class Engine:
         pm=None,
         budget_usd=None,
     ):
-        for value, name in ((task_key, "subtask key"), (title, "title"), (assignee, "assignee")):
+        for value, name in (
+            (task_key, "subtask key"),
+            (title, "title"),
+            (assignee, "assignee"),
+        ):
             require_text(value, name)
         with atomic(self.db):
             run = self._run(company, project, run_id)
@@ -718,7 +962,8 @@ class Engine:
             for dep in deps:
                 self._task(run_id, dep)
             existing = self.db.execute(
-                "SELECT * FROM dr_tasks WHERE run_id=? AND task_key=?", (run_id, task_key)
+                "SELECT * FROM dr_tasks WHERE run_id=? AND task_key=?",
+                (run_id, task_key),
             ).fetchone()
             if existing:
                 old_deps = [
@@ -728,13 +973,25 @@ class Engine:
                         (existing["id"],),
                     )
                 ]
-                if (existing["title"], existing["assignee"], existing["parent_id"], old_deps) != (
+                if (
+                    existing["title"],
+                    existing["assignee"],
+                    existing["parent_id"],
+                    old_deps,
+                ) != (
                     title,
                     assignee,
                     parent_id,
                     deps,
                 ):
                     raise WorkflowError("The subtask key already names different work")
+                prior_cap = self.db.execute(
+                    "SELECT cap FROM dr_task_work WHERE task=?", (existing["id"],)
+                ).fetchone()
+                if (None if not prior_cap else prior_cap[0]) != (
+                    None if budget_usd is None else units(budget_usd)
+                ):
+                    raise WorkflowError("The subtask already has a different budget")
                 return dict(existing)
             if run["status"] in TERMINAL:
                 raise WorkflowError("The run is closed")
@@ -744,9 +1001,40 @@ class Engine:
                                VALUES(?,?,?,?,?,?,?,?,'waiting')""",
                 (task_id, run_id, task_key, title, parent_id, assignee, *default),
             )
+            if self.db.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='growth_roles' AND type='table'"
+            ).fetchone():
+                role = self.db.execute(
+                    """SELECT r.active_version,r.definition,v.model FROM growth_roles r JOIN growth_versions v
+                    ON v.role=r.id AND v.version=r.active_version WHERE r.id=? AND r.company=? AND r.project=?""",
+                    (assignee, company, project),
+                ).fetchone()
+                if role:
+                    config = json.loads(role["definition"])
+                    self.db.execute(
+                        "INSERT INTO dr_task_roles VALUES(?,?,?,?,?)",
+                        (
+                            task_id,
+                            assignee,
+                            role["active_version"],
+                            role["model"],
+                            config["budget_micros"],
+                        ),
+                    )
+                    if not parent and not self._has_review_override(run) and config.get("reviewer_id"):
+                        self.db.execute(
+                            "UPDATE dr_tasks SET reviewer=? WHERE id=?",
+                            (config["reviewer_id"], task_id),
+                        )
             if budget_usd is not None:
-                self.db.execute("INSERT INTO dr_task_work(task,cap) VALUES(?,?)",(task_id,units(budget_usd)))
-            self.db.executemany("INSERT INTO dr_dependencies VALUES(?,?)", [(task_id, dep) for dep in deps])
+                self.db.execute(
+                    "INSERT INTO dr_task_work(task,cap) VALUES(?,?)",
+                    (task_id, units(budget_usd)),
+                )
+            self.db.executemany(
+                "INSERT INTO dr_dependencies VALUES(?,?)",
+                [(task_id, dep) for dep in deps],
+            )
             self._event(
                 run_id,
                 "task:" + task_id,
@@ -761,7 +1049,8 @@ class Engine:
         if (
             run["status"] in TERMINAL
             or not self.db.execute(
-                "SELECT 1 FROM dr_events WHERE run_id=? AND event_key='tree:launch'", (run["id"],)
+                "SELECT 1 FROM dr_events WHERE run_id=? AND event_key='tree:launch'",
+                (run["id"],),
             ).fetchone()
         ):
             return
@@ -773,7 +1062,13 @@ class Engine:
         ).fetchall()
         for task in ready:
             self.db.execute("UPDATE dr_tasks SET status='queued' WHERE id=?", (task["id"],))
-            self._event(run["id"], "queue:" + task["id"], "factory", "subtask_queued", dict(task))
+            self._event(
+                run["id"],
+                "queue:" + task["id"],
+                "factory",
+                "subtask_queued",
+                dict(task),
+            )
 
     def run_subtasks(self, company, project, run_id, actor):
         with atomic(self.db):
@@ -783,16 +1078,57 @@ class Engine:
             if not self._replayed(run_id, "tree:launch", actor, "subtasks_requested", {}):
                 self._event(run_id, "tree:launch", actor, "subtasks_requested", {})
                 self._release_ready(run)
+            if (
+                run["status"] == "awaiting_subtask"
+                and self.db.execute(
+                    "SELECT 1 FROM dr_tasks WHERE run_id=? AND status='queued' LIMIT 1",
+                    (run_id,),
+                ).fetchone()
+            ):
+                self._change(run, status="queued", cause=None)
         return self.get(company, project, run_id)
 
     def complete_subtask(self, company, project, run_id, task_id, actor, evidence="", approved=True):
         with atomic(self.db):
             run = self._run(company, project, run_id)
             task = self._task(run_id, task_id)
-            work = self.db.execute("SELECT * FROM dr_task_work WHERE task=?",(task_id,)).fetchone()
-            if work and task["status"] in ("awaiting_human", "awaiting_review", "completed"):
+            work = self.db.execute("SELECT * FROM dr_task_work WHERE task=?", (task_id,)).fetchone()
+            if work and evidence:
+                reviewed = self.db.execute(
+                    "SELECT payload FROM dr_events WHERE run_id=? AND actor=? AND type IN ('subtask_evidence','subtask_review') AND event_key LIKE ? ORDER BY id DESC LIMIT 1",
+                    (
+                        run_id,
+                        actor,
+                        "subtask:" + task_id + ":" + str(work["attempt"]) + ":%",
+                    ),
+                ).fetchone()
+                if reviewed:
+                    recorded = json.loads(reviewed[0])
+                    matching = (
+                        recorded.get("evidence") == evidence and recorded.get("approved") is approved
+                    ) or (recorded.get("summary") == evidence and approved)
+                    if matching:
+                        return self.get(company, project, run_id)
+            launched = self.db.execute(
+                "SELECT 1 FROM dr_events WHERE run_id=? AND event_key='tree:launch'",
+                (run_id,),
+            ).fetchone()
+            if (
+                launched
+                and task["status"] == "queued"
+                and not work
+                and actor == run["owner"]
+                and actor != task["assignee"]
+            ):
+                raise WorkflowError("This child requires evidence from its assigned role")
+            if work and task["status"] in (
+                "awaiting_human",
+                "awaiting_review",
+                "completed",
+            ):
                 from .task_dispatch import human_answer
-                return human_answer(self,run,task,work,actor,evidence,approved)
+
+                return human_answer(self, run, task, work, actor, evidence, approved)
             if work and task["status"] in ("queued", "running"):
                 raise WorkflowError("This assignment is owned by its dispatched worker")
             if actor not in (task["assignee"], run["owner"]):
@@ -809,8 +1145,16 @@ class Engine:
             if unresolved:
                 raise WorkflowError("This task still depends on unfinished work")
             self.db.execute("UPDATE dr_tasks SET status='completed' WHERE id=?", (task_id,))
-            self._event(run_id, "complete:" + task_id, actor, "subtask_completed", {"task_id": task_id})
+            self._event(
+                run_id,
+                "complete:" + task_id,
+                actor,
+                "subtask_completed",
+                {"task_id": task_id},
+            )
             self._release_ready(run)
+            if run["status"] == "awaiting_subtask" and not self._open_tasks(run_id):
+                self._change(run, status="queued", cause=None)
         return self.get(company, project, run_id)
 
     def override_reviewer(self, company, project, run_id, task_id, actor, reviewer, reason):
@@ -822,19 +1166,28 @@ class Engine:
             if (
                 actor != run["owner"]
                 or run["status"] in TERMINAL
-                or task["status"] in ("completed", "stopped")
+                or task["status"] in ("completed", "stopped", "partial", "running")
             ):
                 raise WorkflowError("Reviewer override needs an owner and open work")
             self.db.execute(
                 "UPDATE dr_tasks SET reviewer=?,override_actor=?,override_reason=? WHERE id=?",
                 (reviewer, actor, reason, task_id),
             )
+            if task["status"] == "awaiting_review":
+                self.db.execute("UPDATE dr_tasks SET status='queued' WHERE id=?", (task_id,))
+                if run["status"] == "awaiting_subtask":
+                    self._change(run, status="queued", cause=None)
             self._event(
                 run_id,
                 "override:" + identifier(),
                 actor,
                 "reviewer_overridden",
-                {"task_id": task_id, "previous": task["reviewer"], "reviewer": reviewer, "reason": reason},
+                {
+                    "task_id": task_id,
+                    "previous": task["reviewer"],
+                    "reviewer": reviewer,
+                    "reason": reason,
+                },
             )
         return dict(self._task(run_id, task_id))
 
@@ -850,7 +1203,8 @@ class Engine:
             if run["owner"] != actor or run["status"] != "blocked":
                 raise WorkflowError("This run cannot be resumed by this actor")
             if self.db.execute(
-                "SELECT 1 FROM dr_calls WHERE run_id=? AND state='reserved' LIMIT 1", (run_id,)
+                "SELECT 1 FROM dr_calls WHERE run_id=? AND state='reserved' LIMIT 1",
+                (run_id,),
             ).fetchone():
                 raise WorkflowError("Reconcile outstanding provider reservations before resuming")
             previous = self.db.execute(
@@ -920,7 +1274,12 @@ class Engine:
                 "recover:" + run["claim"],
                 worker_id,
                 "recovered",
-                {"prior_worker": run["worker"], "status": status, "reason": reason, "stage": run["stage"]},
+                {
+                    "prior_worker": run["worker"],
+                    "status": status,
+                    "reason": reason,
+                    "stage": run["stage"],
+                },
             )
             self._change(run, status=status, claim=None, worker=None, retry_at=None, cause=reason)
         return self.get(company, project, run_id)
@@ -939,12 +1298,19 @@ class Engine:
             ).fetchone()
             if not first:
                 self._event(
-                    run_id, "wait-start:" + str(run["epoch"]), run["worker"], "waiting", {"reason": reason}
+                    run_id,
+                    "wait-start:" + str(run["epoch"]),
+                    run["worker"],
+                    "waiting",
+                    {"reason": reason},
                 )
             deadline = (first[0] if first else now) + 15 * 60
             if now >= deadline:
                 self._partial(
-                    run, reason, "Check the existing provider job and resume after it completes", {}
+                    run,
+                    reason,
+                    "Check the existing provider job and resume after it completes",
+                    {},
                 )
             else:
                 next_check = min(deadline, max(now + 1, int(until_seconds)))
@@ -956,6 +1322,11 @@ class Engine:
                     {"reason": reason, "check_after": next_check, "deadline": deadline},
                 )
                 self._change(
-                    run, status="waiting_retry", claim=None, worker=None, retry_at=next_check, cause=reason
+                    run,
+                    status="waiting_retry",
+                    claim=None,
+                    worker=None,
+                    retry_at=next_check,
+                    cause=reason,
                 )
         return self.get(company, project, run_id)

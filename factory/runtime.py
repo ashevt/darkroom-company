@@ -17,7 +17,9 @@ from .db import connect, initialize, root, write
 from .dispatch import tick
 from .engine import Engine
 from .knowledge import project_store
+from .knowledge_delivery import advance_knowledge
 from .provision import Provisioner
+from .provider_queue import advance_provider_operation
 from .recovery import paused, running
 
 logger = logging.getLogger("darkroom.supervisor")
@@ -65,9 +67,7 @@ def setup_one(db, job, provision, native):
             detail = "Check the resource marked for attention and retry setup."
     except Exception as exc:
         # Exceptions can include a private provider response. Only its class goes to logs.
-        logger.warning(
-            "Setup for %s requires attention (%s)", project, type(exc).__name__
-        )
+        logger.warning("Setup for %s requires attention (%s)", project, type(exc).__name__)
         detail = "Setup needs operator attention. Check the resource list and Paperclip service grant."
     with write(db):
         db.execute(
@@ -93,9 +93,7 @@ def mirror_due(db, native):
         try:
             native(db, row["company"], row["project"], row["id"])
         except Exception as exc:
-            logger.warning(
-                "Native delivery pending for %s (%s)", row["id"], type(exc).__name__
-            )
+            logger.warning("Native delivery pending for %s (%s)", row["id"], type(exc).__name__)
             event, next_try = 0, time.time() + 120
         with write(db):
             db.execute(
@@ -103,6 +101,35 @@ def mirror_due(db, native):
                           SET event=MAX(native_progress.event,excluded.event),next_try=excluded.next_try""",
                 (row["id"], event, next_try),
             )
+
+
+def retire_native_due(db, retire=None):
+    db.execute("""CREATE TABLE IF NOT EXISTS native_retirement_retry(
+               project TEXT PRIMARY KEY, next_try REAL NOT NULL)""")
+    row = db.execute(
+        """SELECT p.company,p.id FROM projects p
+              JOIN mirrors installed ON installed.project=p.id AND installed.local_key='project'
+              LEFT JOIN mirrors archived ON archived.project=p.id AND archived.local_key='retired/project'
+              LEFT JOIN native_retirement_retry retries ON retries.project=p.id
+              WHERE p.retired=1 AND archived.remote_id IS NULL AND COALESCE(retries.next_try,0)<=?
+              ORDER BY p.created LIMIT 1""",
+        (time.time(),),
+    ).fetchone()
+    if row is None:
+        return False
+    if retire is None:
+        from .native_sync import sync_retired_project as retire
+    try:
+        retire(db, row["company"], row["id"])
+    except Exception as exc:
+        logger.warning("Native retirement pending for %s (%s)", row["id"], type(exc).__name__)
+        with write(db):
+            db.execute(
+                """INSERT INTO native_retirement_retry VALUES(?,?) ON CONFLICT(project)
+                          DO UPDATE SET next_try=excluded.next_try""",
+                (row["id"], time.time() + 120),
+            )
+    return True
 
 
 def cycle(db, provision=None, native_project=None, native_run=None, dispatch=None):
@@ -113,10 +140,13 @@ def cycle(db, provision=None, native_project=None, native_run=None, dispatch=Non
 
         native_project, native_run = sync_project, sync_run
     eng = Engine(db)
+    provider_work = advance_provider_operation(db)
+    knowledge_work = advance_knowledge(db)
     job = claim_setup(db)
     if job:
         setup_one(db, job, provision or Provisioner, native_project)
     mirror_due(db, native_run)
+    retirement = retire_native_due(db)
     # Apply readiness before the LIMIT, so a blocked project cannot starve a ready one.
     task = db.execute(
         """SELECT r.company,r.project,r.id,r.owner FROM dr_runs r
@@ -144,23 +174,24 @@ def cycle(db, provision=None, native_project=None, native_run=None, dispatch=Non
                 # A role reads the shared project context under its own identity.
                 return project_store(root(), db, cid, pid, ctx.agent).context(query)
 
-            (dispatch or tick)(db, cid, pid, rid, knowledge=memory)
+            from .task_dispatch import tick as advance_subtask
+
+            if not advance_subtask(db, cid, pid, rid):
+                (dispatch or tick)(db, cid, pid, rid, knowledge=memory)
         mirror_due(db, native_run)
-    return bool(job or task)
+    return bool(job or task or provider_work or knowledge_work or retirement)
 
 
 def supervise(once=False):
-    initialize()
     halt = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: halt.set())
     with running(root()), exclusive(root()), contextlib.closing(connect()) as db:
+        initialize()
         engine = Engine(db)
         if not paused(db):
             with write(db):
-                db.execute(
-                    "UPDATE setup_jobs SET status='queued',lease=NULL WHERE status='running'"
-                )
+                db.execute("UPDATE setup_jobs SET status='queued',lease=NULL WHERE status='running'")
             for prior in engine.interrupted():
                 engine.recover_interrupted(
                     prior["company"],

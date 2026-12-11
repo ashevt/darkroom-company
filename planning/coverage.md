@@ -25,7 +25,7 @@ The baseline had 46 clauses and 70 compiled examples. Every original clause had 
 - Added a cross-component pilot journey and a second-company acceptance example. They identify integration failures that isolated features might miss.
 - Added four founder-facing checks in the final review. Switching companies changes the agent roster and visible workspace. An outstanding provider receipt stays with its original run after a switch. Accepting a PM proposal hands the agreed clause and example to the project's engineering team. Saving a routine's reviewer persists the selection without starting work.
 
-The reviewed tree contains **53 clauses and 100 compiled cases** across eight feature files. The inventory includes the proposals. An outline contributes one case per example row. Recalculate after edits and inspect the clause-to-case listing using the [specification checker](../specs/AGENTS.md).
+The reviewed tree contains **53 clauses and 106 compiled cases** across nine feature files. The inventory includes the proposals. An outline contributes one case per example row. Recalculate after edits and inspect the clause-to-case listing using the [specification checker](../specs/AGENTS.md).
 
 ## Alignment with the course
 
@@ -42,7 +42,7 @@ The teaching project uses its own Go runner and SQLite fixtures. Darkroom adopts
 ## Remaining release decisions and proof
 
 1. Pick the installed Paperclip build and verify invitation handling, Google identity integration, routine descendants, review transitions and Decisions through real sessions. Verify project credentials survive service restart. [Required authorizations](access.md)
-2. Bind the Gherkin steps to product UI, HTTP or provider adapters. Use isolated state, deterministic fixtures and independent reference values. Capture a failing baseline and a passing candidate. The local Git exercise already demonstrates this for revision pointers only.
+2. Run the [strict behavior suite](acceptance.md) against each change and collect the production or human evidence listed in that report. Keep each fixture independent and capture the failing baseline and passing change at their respective revisions.
 3. Choose actual spend ceilings, rates, provider plans and a billing reconciliation window. Confirm the limits separately for model calls and hosted resources that accrue charges while idle.
 4. Before real customer data, agree retention by data type, backup interval, recovery time, recovery point and who may release/restore production. Test restoration against a real backup. The new scenarios specify outcomes without inventing those operating targets.
 5. Run the [pilot](../specs/pilot.feature) and verify membership, data visibility, deployment version and cost outside the agent's own report. For later growth, approve the delegation model and evaluate the role builder separately.

@@ -1,5 +1,7 @@
 import {
   restorableReleases,
+  citedSources,
+  scopeSummary,
   esc,
   enc,
   icon,
@@ -142,12 +144,20 @@ export function makeDialog(s, type, id, kind) {
     .map((a) => [a.id, a.name]);
   const work = p + '/initiatives/' + enc(s.run);
   const reason = (label = 'Reason') => area(label, 'reason', { limit: 3000 });
-  const team = [
-    ...items(s.w?.agents).filter((a) => !a.instruction_version),
-    ...items(s.w?.members),
-  ];
+  const team = [...items(s.w?.agents), ...items(s.w?.members)];
   const candidates = team.map((a) => [a.id, a.name || a.email]);
   switch (type) {
+    case 'chat':
+      return {
+        title: 'Post a project message',
+        fields: area('Message', 'text', {
+          limit: 8000,
+          placeholder: 'Share a project update or a link with your team.',
+        }),
+        submit: 'Post message',
+        prepare: (v) => post(p + '/chat', { text: v.text, request_key }),
+        message: 'Message posted.',
+      };
     case 'company':
       return {
         title: 'Create company',
@@ -178,8 +188,9 @@ export function makeDialog(s, type, id, kind) {
           }) +
           amount(),
         submit: 'Start with Product Manager',
-        prepare: (v) =>
-          post(p + '/initiatives', {
+        alternate: 'Save draft',
+        prepare: (v, raw, alternate) =>
+          post(p + (alternate ? '/drafts' : '/initiatives'), {
             title: v.title,
             request: v.request,
             run_limit_usd: v.run_limit_usd,
@@ -187,6 +198,20 @@ export function makeDialog(s, type, id, kind) {
           }),
         next: 'initiative',
       };
+    case 'launch-draft': {
+      const draft = items(s.w?.drafts).find((row) => row.id === id);
+      if (!draft) throw new Error('This draft is no longer available.');
+      return {
+        title: 'Launch saved initiative',
+        fields:
+          block('Title', draft.title) +
+          block('Request', draft.request) +
+          block('Run spending limit', usd(draft.run_limit_usd)),
+        submit: 'Start with Product Manager',
+        prepare: () => post(p + '/drafts/' + enc(id) + '/launch', {}),
+        next: 'initiative',
+      };
+    }
     case 'invite':
       return {
         title: 'Invite a collaborator',
@@ -214,6 +239,35 @@ export function makeDialog(s, type, id, kind) {
         message: 'Project access revoked.',
       };
     }
+    case 'cite-source': {
+      const d = [...items(s.detail?.decisions), ...items(s.w.decisions)].find(
+        (card) => card.id === id,
+      );
+      if (!d) throw new Error('Open this decision again to see its current sources.');
+      const sources = items(s.w.knowledge).filter(
+        (m) =>
+          (m.source_url || m.card_url) &&
+          !items(d.sources).some((x) => x.source_id === m.source_id && x.revision === m.revision),
+      );
+      return {
+        title: 'Cite a meeting source',
+        fields: dropdown(
+          'Source revision',
+          'source',
+          sources.map((m) => [m.source_id, m.title + ' · ' + m.revision.slice(0, 8)]),
+        ),
+        submit: 'Cite source',
+        prepare: (v) => {
+          const m = sources.find((m) => m.source_id === v.source);
+          if (!m) throw new Error('Select an available revision.');
+          return post(
+            p + '/initiatives/' + enc(d.run_id || kind) + '/decisions/' + enc(id) + '/sources',
+            { source_id: m.source_id, revision: m.revision },
+          );
+        },
+        message: 'Source cited.',
+      };
+    }
     case 'answer': {
       const d = [...items(s.detail?.decisions), ...items(s.w?.decisions)].find((x) => x.id === id);
       if (!d || !openDecision(d))
@@ -228,11 +282,12 @@ export function makeDialog(s, type, id, kind) {
         fields:
           (scope
             ? '<details class="fold" open><summary>Proposed scope</summary><div class="reveal">' +
-              esc(textValue(scope)) +
+              scopeSummary(scope) +
               '</div></details>'
             : '') +
           block('Recommendation', human(textValue(d.recommendation))) +
           block('Consequences', d.consequences) +
+          citedSources(d) +
           dropdown('Your decision', 'option', choices) +
           area('Comment (optional)', 'comment', {
             required: false,
@@ -294,8 +349,8 @@ export function makeDialog(s, type, id, kind) {
           dropdown(
             'Reviewer',
             'reviewer_id',
-            reviewers,
-            routine?.reviewer_id || (reviewers.length === 1 ? reviewers[0][0] : ''),
+            [['@project', 'Use project reviewer'], ...reviewers],
+            routine?.reviewer_id || '@project',
             'The reviewer applies to this routine and its subtasks.',
           ),
         submit: 'Save routine',
@@ -304,12 +359,12 @@ export function makeDialog(s, type, id, kind) {
             ? {
                 method: 'PATCH',
                 url: p + '/routines/' + enc(id),
-                payload: { reviewer_id: v.reviewer_id },
+                payload: { reviewer_id: v.reviewer_id === '@project' ? '' : v.reviewer_id },
               }
             : post(p + '/routines', {
                 name: v.name,
                 request: v.request,
-                reviewer_id: v.reviewer_id,
+                reviewer_id: v.reviewer_id === '@project' ? '' : v.reviewer_id,
                 request_key,
               }),
         message: 'Routine saved.',
@@ -373,6 +428,7 @@ export function makeDialog(s, type, id, kind) {
         submit: 'Save transcript',
         prepare: (v, raw) =>
           post(p + '/knowledge/meetings', {
+            initiative_id: id || undefined,
             title: v.title,
             text: v.text,
             provenance: v.provenance || undefined,
@@ -392,16 +448,44 @@ export function makeDialog(s, type, id, kind) {
         fields:
           info(
             'Install Research Editor and Release Writer in this project. The project Reviewer checks their work.',
-          ) + dropdown('Reviewer', 'reviewer_id', reviewers, reviewers[0]?.[0]),
+          ) +
+          dropdown('Reviewer', 'reviewer_id', reviewers, reviewers[0]?.[0]) +
+          input('Spending limit per marketing role (USD)', 'cap_usd', {
+            type: 'number',
+            value: '0',
+            hint: 'At zero, the roles have no authority for paid calls.',
+          }),
         submit: 'Install department',
         prepare: (v) =>
           post(p + '/departments', {
             template: 'marketing',
+            cap_usd: v.cap_usd,
             reviewer_id: v.reviewer_id,
             request_key,
           }),
         message: 'Marketing department installed.',
       };
+    case 'role-limit': {
+      const role = items(s.w.agents).find((a) => a.id === id);
+      if (!role?.instruction_version)
+        throw new Error('This role is not installed in this project.');
+      return {
+        title: 'Set role spending limit',
+        fields:
+          info(role.name) +
+          input('Role spending limit (USD)', 'cap_usd', {
+            type: 'number',
+            value: String(Number(role.budget_micros) / 1000000),
+          }),
+        submit: 'Save limit',
+        prepare: (v) => ({
+          method: 'PATCH',
+          url: p + '/roles/' + enc(id) + '/budget',
+          payload: { cap_usd: v.cap_usd },
+        }),
+        message: 'Role spending limit updated.',
+      };
+    }
     case 'delegate':
       return {
         title: 'Delegate role proposals',
@@ -545,7 +629,10 @@ export function makeDialog(s, type, id, kind) {
         prepare: (v) => ({
           method: 'PATCH',
           url: work + '/subtasks/' + enc(id) + '/reviewer',
-          payload: { reviewer_id: v.reviewer_id, reason: v.reason },
+          payload: {
+            reviewer_id: v.reviewer_id,
+            reason: v.reason,
+          },
         }),
       };
     case 'resume':
@@ -621,7 +708,7 @@ export function makeDialog(s, type, id, kind) {
           info('This authorizes a production deployment of this exact revision.') +
           reason('Release authorization'),
         submit: 'Release to production',
-        prepare: (v) => post(p + '/release', { revision, reason: v.reason }),
+        prepare: (v) => post(p + '/release', { revision, reason: v.reason, request_key }),
         message: 'Release request recorded.',
       };
     }
@@ -630,12 +717,29 @@ export function makeDialog(s, type, id, kind) {
         title: 'Retire this project?',
         fields:
           info(
-            'Active work stops. Provider resources are retained and can continue to incur charges.',
-          ) + reason('Reason for retirement'),
+            'Active work stops. The database and stored files are retained and may continue to incur charges.',
+          ) +
+          '<label class="check"><input type="checkbox" name="release_worker" value="yes"> Release the dedicated worker for this project</label>' +
+          reason('Reason for retirement'),
         submit: 'Retire project',
         danger: true,
-        prepare: (v) => post(p + '/retire', { reason: v.reason }),
+        prepare: (v) =>
+          post(p + '/retire', {
+            reason: v.reason,
+            release_worker: v.release_worker === 'yes',
+            request_key,
+          }),
         message: 'Project retired.',
+      };
+    case 'product-data':
+      return {
+        title: 'Configure product data',
+        fields: info(
+          'Authorize schema setup in this project’s assigned product database. The supervisor verifies the binding and reports the result here.',
+        ),
+        submit: 'Configure product data',
+        prepare: () => post(p + '/product-data', { request_key }),
+        message: 'Product data setup requested.',
       };
     case 'provision':
       return {
@@ -671,6 +775,10 @@ export function dialogMarkup(d) {
     (d.danger ? 'danger' : 'primary') +
     '" type="submit">' +
     esc(d.submit) +
-    '</button></footer></form>'
+    '</button>' +
+    (d.alternate
+      ? '<button name="mode" value="alternate" class="btn">' + esc(d.alternate) + '</button>'
+      : '') +
+    '</footer></form>'
   );
 }

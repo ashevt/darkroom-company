@@ -5,12 +5,15 @@ import contextlib
 import datetime as dt
 import fcntl
 import hashlib
+import hmac
+import secrets
 import json
 import os
 import re
 import sqlite3
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -113,14 +116,20 @@ class KnowledgeStore:
         member_ids=(),
         repository=None,
         remote=None,
+        repository_id=None,
         branch="main",
         decision_lookup=None,
+        relevant_decisions=None,
+        defer_remote=False,
     ):
         self.company, self.project = identifier(company), identifier(project)
         self.actor = short_text(actor, 255, "authenticated actor")
         self.members = set(member_ids or ())
         self.decision_lookup = decision_lookup
+        self.relevant_decisions = relevant_decisions
+        self.defer_remote = defer_remote
         self.branch = identifier(branch)
+        self.repository_id = repository_id
         self.remote = None
         self.github = None
         if remote:
@@ -135,21 +144,40 @@ class KnowledgeStore:
                 raise KnowledgeError("A local repository binding must be absolute.")
             self.remote = str(location.resolve(strict=True))
         base = Path(root).resolve()
+        self.shared = os.environ.get("DARKROOM_SHARED_DATA") == "1"
         path = base
         for component in ("knowledge", self.company, self.project):
             path = path / component
             if path.is_symlink():
                 raise KnowledgeError("Invalid project data directory.")
-            path.mkdir(parents=True, mode=0o700, exist_ok=True)
+            path.mkdir(parents=True, mode=0o2770 if self.shared else 0o700, exist_ok=True)
         self.path = path
         self.git = path / "objects.git"
         self.database = path / "receipts.sqlite3"
+        if self.git.is_symlink() or self.database.is_symlink():
+            raise KnowledgeError("Invalid project storage.")
+        # SQLite's default 0644 creation mask omits group writes even under UMask=0007.
+        fd = os.open(
+            self.database, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o660 if self.shared else 0o600
+        )
+        os.close(fd)
+        # Reading existing receipts need not wait for an in-flight Git push. The
+        # exclusive lock is needed for first use and migrations only.
+        if (self.git / "HEAD").is_file():
+            with self.connect() as db:
+                if db.execute("PRAGMA user_version").fetchone()[0] == 2:
+                    return
         with self.lock(), self.connect() as db:
-            if self.git.is_symlink() or self.database.is_symlink():
-                raise KnowledgeError("Invalid project storage.")
             if not (self.git / "HEAD").is_file():
                 subprocess.run(
-                    ["git", "init", "--bare", "--quiet", str(self.git)],
+                    [
+                        "git",
+                        "init",
+                        "--bare",
+                        "--quiet",
+                        *(["--shared=group"] if self.shared else []),
+                        str(self.git),
+                    ],
                     check=True,
                     capture_output=True,
                     timeout=10,
@@ -164,11 +192,36 @@ class KnowledgeStore:
                     UNIQUE(source_id,revision), UNIQUE(source_id,version)
                 );
                 CREATE INDEX IF NOT EXISTS captures_source ON captures(source_id,seq);
+                CREATE TABLE IF NOT EXISTS private_aliases(
+                    external TEXT PRIMARY KEY, opaque TEXT NOT NULL UNIQUE, salt BLOB NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS initiative_sources (
+                    initiative TEXT NOT NULL, seq INTEGER NOT NULL,
+                    PRIMARY KEY(initiative,seq)
+                );
+                CREATE TABLE IF NOT EXISTS decision_sources(
+                    decision TEXT NOT NULL, seq INTEGER NOT NULL, cited_at TEXT NOT NULL,
+                    PRIMARY KEY(decision,seq)
+                );
+                CREATE TABLE IF NOT EXISTS publication_work (
+                    seq INTEGER PRIMARY KEY, next_try REAL NOT NULL, failures INTEGER NOT NULL DEFAULT 0
+                );
             """)
+            if "kind" not in {row[1] for row in db.execute("PRAGMA table_info(captures)")}:
+                db.execute("ALTER TABLE captures ADD COLUMN kind TEXT NOT NULL DEFAULT 'meeting'")
+                db.execute("""INSERT OR IGNORE INTO publication_work(seq,next_try)
+                       SELECT seq,0 FROM captures WHERE status NOT IN ('published','restricted')
+                       AND (readers IS NULL OR summary<>'')""")
+            db.execute("PRAGMA user_version=2")
 
     @contextlib.contextmanager
     def lock(self):
-        with (self.path / "capture.lock").open("a+b") as lock:
+        fd = os.open(
+            self.path / "capture.lock",
+            os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW,
+            0o660 if self.shared else 0o600,
+        )
+        with os.fdopen(fd, "a+b") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             yield
 
@@ -192,7 +245,7 @@ class KnowledgeStore:
             "GIT_AUTHOR_EMAIL": "pm@darkroom.invalid",
             "GIT_COMMITTER_EMAIL": "pm@darkroom.invalid",
         }
-        # Credentials stay with the supervisor and can be supplied by its normal GitHub helper.
+        # Only an explicit factory grant can authenticate to the project's remote.
         for key in (
             "HTTP_PROXY",
             "HTTPS_PROXY",
@@ -205,11 +258,9 @@ class KnowledgeStore:
             "SSL_CERT_FILE",
             "GIT_SSL_CAINFO",
             "XDG_CONFIG_HOME",
-            "GH_CONFIG_DIR",
         ):
             if os.getenv(key):
                 env[key] = os.environ[key]
-        token = os.getenv("DARKROOM_GITHUB_TOKEN") or os.getenv("GH_TOKEN") or os.getenv("GITHUB_TOKEN")
         if index:
             env["GIT_INDEX_FILE"] = str(index)
         cmd = [
@@ -221,7 +272,19 @@ class KnowledgeStore:
             "-c",
             "http.followRedirects=false",
         ]
-        if self.github and token:
+        if self.shared:
+            cmd += ["-c", "core.sharedRepository=group", "-c", f"safe.directory={self.git}"]
+            if self.remote and not self.github:
+                cmd += ["-c", f"safe.directory={self.remote}"]
+        if self.github and self.remote in args:
+            provider = GitHub()
+            if provider.credentials.app and not self.repository_id:
+                raise KnowledgeError("The GitHub product repository has no bound immutable ID.", 403)
+            try:
+                token = provider.token_for(self.repository_id)
+            except ProvisionError as exc:
+                raise KnowledgeError(str(exc), exc.code) from None
+            env.update(GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
             auth = base64.b64encode(("x-access-token:" + token).encode()).decode()
             env["DARKROOM_GIT_HEADER"] = "Authorization: Basic " + auth
             cmd += [
@@ -318,6 +381,8 @@ class KnowledgeStore:
                         if n.get("decision_url")
                         else ""
                     )
+                    if n.get("clause_url"):
+                        reference += f" · [Accepted clause]({n['clause_url']})"
                     text += f"- {inline(n['text'])}{reference} · [¶{n['paragraph']}]({source_link}.md#p{n['paragraph']})\n"
                 text += "\n"
             text += (
@@ -335,13 +400,17 @@ class KnowledgeStore:
         files[snapshot] = text.replace("](../../01_capture/", "](../../../01_capture/")
         return files
 
-    def _notes(self, body, conclusions):
+    def _notes(self, body, conclusions, initiative=None):
         paragraphs = self._paragraphs(body)
         if not paragraphs:
             raise KnowledgeError("Provide at least one non-empty paragraph.")
         if not conclusions:
             notes = []
-            for index, p in enumerate(paragraphs[:6], 1):
+            decisions = (
+                self.relevant_decisions(initiative) if self.relevant_decisions and initiative else []
+            )
+            observations = 0
+            for index, p in enumerate(paragraphs, 1):
                 kind = "observation"
                 if "?" in p:
                     kind = "question"
@@ -349,8 +418,37 @@ class KnowledgeStore:
                     r"\b(could|suggest|propos\w*|maybe|perhaps|предлага\w*|возможно)\b", p, re.IGNORECASE
                 ):
                     kind = "proposal"
-                notes.append({"kind": kind, "paragraph": index, "text": " ".join(p.split())[:300]})
-            return notes
+                note = {"kind": kind, "paragraph": index, "text": " ".join(p.split())[:300]}
+                # Recognize an explicit product term (e.g. CSV) or exact decision ID. A
+                # suggestion may reference one matching open card without becoming a decision.
+                mentions = set(re.findall(r"\b[A-Z][A-Z0-9-]{1,}\b", p))
+                candidates = [
+                    d
+                    for d in decisions
+                    if d["id"] in p
+                    or any(
+                        re.search(r"\b" + re.escape(term) + r"\b", d["subject"], re.IGNORECASE)
+                        for term in mentions
+                    )
+                ]
+                if kind in ("proposal", "question"):
+                    candidates = [d for d in candidates if d["status"] == "open"]
+                elif re.search(r"\b(agreed|accepted|current contract)\b", p, re.IGNORECASE):
+                    candidates = [d for d in candidates if d["approved"]]
+                    if len(candidates) == 1:
+                        note["kind"] = "decision"
+                else:
+                    candidates = []
+                if len(candidates) == 1:
+                    note["decision_id"] = candidates[0]["id"]
+                if note["kind"] == "observation":
+                    observations += 1
+                    if observations > 6:
+                        continue
+                notes.append(note)
+                if len(notes) >= 60:
+                    break
+            conclusions = notes
         if not isinstance(conclusions, (list, tuple)) or len(conclusions) > 60:
             raise KnowledgeError("A meeting accepts up to 60 cited conclusions.")
         notes = []
@@ -376,7 +474,11 @@ class KnowledgeStore:
                     rid = identifier(decision["run_id"])
                     note["decision_url"] = f"/#/{self.company}/{self.project}/initiative/{rid}"
                 if n["kind"] == "decision" and decision.get("answer"):
-                    note["text"] = f"{decision['title']} — {decision['answer']}"
+                    note["text"] = (
+                        f"{decision.get('subject') or decision['title']} — {decision['answer']}"
+                    )
+                    if decision.get("clause_url"):
+                        note["clause_url"] = decision["clause_url"]
             notes.append(note)
         return notes
 
@@ -385,6 +487,9 @@ class KnowledgeStore:
 
     def _one(self, db, sid, rev=None):
         sid = identifier(sid)
+        alias = db.execute("SELECT opaque FROM private_aliases WHERE external=?", (sid,)).fetchone()
+        if alias:
+            sid = alias["opaque"]
         if rev is None:
             row = db.execute(
                 "SELECT * FROM captures WHERE source_id=? ORDER BY seq DESC LIMIT 1", (sid,)
@@ -412,7 +517,13 @@ class KnowledgeStore:
         readers=None,
         approved_summary=None,
         conclusions=(),
+        initiative_id=None,
+        kind="meeting",
     ):
+        if kind not in ("meeting", "delivery_result"):
+            raise KnowledgeError("Unknown kind of project record.")
+        if initiative_id is not None:
+            identifier(initiative_id)
         title = short_text(title, 160, "meeting title")
         short_text(text, 1_000_000, "transcript")
         provenance = short_text(provenance, 400, "source provenance")
@@ -438,7 +549,7 @@ class KnowledgeStore:
                 if approved_summary
                 else " ".join(" ".join(p.split()) for p in self._paragraphs(text)[:3])[:560]
             )
-        notes = self._notes(text, conclusions)
+        notes = self._notes(text, conclusions, initiative_id if kind == "meeting" else None)
         version = identifier(version) if version else None
         digest = hashlib.sha256(text.encode()).hexdigest()
         sid = (
@@ -446,8 +557,26 @@ class KnowledgeStore:
             if source_id
             else "meeting-" + hashlib.sha256((title + "\n" + text).encode()).hexdigest()[:24]
         )
+        if kind == "meeting" and sid.startswith("delivered-"):
+            raise KnowledgeError("This identifier is reserved for delivery receipts.")
         with self.lock():
             with self.connect() as db:
+                alias = db.execute(
+                    "SELECT opaque,salt FROM private_aliases WHERE external=? OR opaque=?", (sid, sid)
+                ).fetchone()
+                existing = db.execute("SELECT 1 FROM captures WHERE source_id=?", (sid,)).fetchone()
+                if not alias and acl is not None and not existing:
+                    opaque = "restricted-" + secrets.token_hex(16)
+                    db.execute(
+                        "INSERT INTO private_aliases VALUES(?,?,?)",
+                        (sid, opaque, secrets.token_bytes(32)),
+                    )
+                    alias = db.execute(
+                        "SELECT opaque,salt FROM private_aliases WHERE opaque=?", (opaque,)
+                    ).fetchone()
+                if alias:
+                    sid = alias["opaque"]
+                    digest = hmac.new(alias["salt"], text.encode(), hashlib.sha256).hexdigest()
                 current = db.execute(
                     "SELECT * FROM captures WHERE source_id=? ORDER BY seq DESC LIMIT 1", (sid,)
                 ).fetchone()
@@ -459,9 +588,16 @@ class KnowledgeStore:
                     "SELECT * FROM captures WHERE source_id=? AND (revision=? OR version=?)",
                     (sid, digest, version),
                 ).fetchone()
+                if duplicate and duplicate["kind"] != kind:
+                    raise KnowledgeError("Source type cannot be changed.", 409)
                 if duplicate:
                     if duplicate["revision"] != digest:
                         raise KnowledgeError("This source version already names different content.", 409)
+                    if initiative_id:
+                        db.execute(
+                            "INSERT OR IGNORE INTO initiative_sources VALUES(?,?)",
+                            (initiative_id, duplicate["seq"]),
+                        )
                     if duplicate["seq"] != current["seq"] or duplicate["status"] in (
                         "published",
                         "restricted",
@@ -472,7 +608,7 @@ class KnowledgeStore:
                         not current and previous is not None
                     ):
                         raise KnowledgeError("A correction must name the current source revision.", 409)
-                    db.execute(
+                    cursor = db.execute(
                         """INSERT INTO captures (source_id,revision,version,previous,title,body,summary,provenance,
                        received,meeting_date,readers,conclusions,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                         (
@@ -491,11 +627,27 @@ class KnowledgeStore:
                             "captured",
                         ),
                     )
+                    seq = cursor.lastrowid
+                    db.execute("UPDATE captures SET kind=? WHERE seq=?", (kind, seq))
+                    if initiative_id:
+                        db.execute(
+                            "INSERT OR IGNORE INTO initiative_sources VALUES(?,?)", (initiative_id, seq)
+                        )
+                    for note in notes:
+                        if note.get("decision_id"):
+                            db.execute(
+                                "INSERT OR IGNORE INTO decision_sources VALUES(?,?,?)",
+                                (note["decision_id"], seq, now()),
+                            )
+                    if acl is None or summary:
+                        db.execute("INSERT INTO publication_work(seq,next_try) VALUES(?,0)", (seq,))
             return self._finish(sid, digest)
 
     def _finish(self, sid, digest):
         with self.connect() as db:
             row = self._one(db, sid, digest)
+            if row["status"] == "published":
+                return self._receipt(row)
             commit, pr, published = row["commit_sha"], row["pr"], row["published"]
             status, failure = row["status"], None
             try:
@@ -512,7 +664,26 @@ class KnowledgeStore:
                     if self.remote:
                         if row["binding"] and row["binding"] != self.remote:
                             raise KnowledgeError("A different repository is already bound.", 409)
-                        status, pr, published = self._publish(row)
+                        predecessor = (
+                            db.execute(
+                                "SELECT status FROM captures WHERE source_id=? AND revision=?",
+                                (sid, row["previous"]),
+                            ).fetchone()
+                            if row["previous"]
+                            else None
+                        )
+                        if predecessor and predecessor["status"] != "published":
+                            status = "waiting_for_previous"
+                        elif self.defer_remote and self.github:
+                            work = db.execute(
+                                "SELECT failures FROM publication_work WHERE seq=?", (row["seq"],)
+                            ).fetchone()
+                            if row["status"] == "failed" and work and work["failures"]:
+                                failure = row["failure"]
+                            else:
+                                status = "awaiting_merge" if pr else "pending_publication"
+                        else:
+                            status, pr, published = self._publish(row)
                     else:
                         status = "stored_locally"
             except (KnowledgeError, OSError, subprocess.SubprocessError):
@@ -524,7 +695,40 @@ class KnowledgeStore:
                 "UPDATE captures SET commit_sha=?,status=?,pr=?,published=?,failure=?,binding=COALESCE(binding,?) WHERE seq=?",
                 (commit, status, pr, published, failure, self.remote, row["seq"]),
             )
+            if status in ("published", "restricted"):
+                db.execute("DELETE FROM publication_work WHERE seq=?", (row["seq"],))
+            elif self.remote and not (self.defer_remote and self.github):
+                if status == "failed":
+                    db.execute(
+                        """UPDATE publication_work SET next_try=? + MIN(3600, 15 * (1 << MIN(failures,7))),
+                              failures=failures+1 WHERE seq=?""",
+                        (time.time(), row["seq"]),
+                    )
+                else:
+                    db.execute(
+                        "UPDATE publication_work SET next_try=?,failures=0 WHERE seq=?",
+                        (time.time() + 120, row["seq"]),
+                    )
             return self._receipt(self._one(db, sid, digest))
+
+    def deliver_next(self):
+        """Service-only delivery of an approved view. Every provider operation is retryable."""
+        if self.defer_remote or not self.remote:
+            return False
+        with self.lock():
+            with self.connect() as db:
+                row = db.execute(
+                    """SELECT c.* FROM captures c JOIN publication_work w ON c.seq=w.seq
+                     WHERE w.next_try<=? AND w.failures<4 AND (c.readers IS NULL OR c.summary<>'')
+                     AND NOT EXISTS (SELECT 1 FROM captures p JOIN publication_work earlier ON earlier.seq=p.seq
+                        WHERE p.source_id=c.source_id AND p.seq<c.seq)
+                     ORDER BY w.next_try,c.seq LIMIT 1""",
+                    (time.time(),),
+                ).fetchone()
+                if not row:
+                    return False
+            self._finish(row["source_id"], row["revision"])
+        return True
 
     def _publish(self, row):
         # A protected branch may require independent sign-off. Publish only a review branch.
@@ -537,7 +741,17 @@ class KnowledgeStore:
         )
         parent = self._git("rev-parse", "refs/remotes/product/base").strip()
         _, _, snapshot = self._paths(row)
-        if self._blob(parent, snapshot) == self._files(row)[snapshot]:
+        expected = self._files(row)
+        if self._blob(parent, snapshot) == expected[snapshot]:
+            if any(
+                self._blob(parent, path) != value for path, value in expected.items() if path != snapshot
+            ):
+                raise KnowledgeError(
+                    "The accepted source or card differs from the recorded revision.", 409
+                )
+            self._git(
+                "update-ref", f"refs/darkroom/receipts/{row['source_id']}/{row['revision']}", parent
+            )
             return "published", row["pr"], parent
         branch = f"darkroom/meeting/{row['source_id']}/{row['revision'][:16]}"
         found = self._git("ls-remote", self.remote, f"refs/heads/{branch}").strip()
@@ -554,13 +768,13 @@ class KnowledgeStore:
         return "awaiting_merge", None, None
 
     def _pull_request(self, branch, row):
-        repo = {"full_name": self.github, "default_branch": self.branch}
+        repo = {"full_name": self.github, "default_branch": self.branch, "id": self.repository_id}
         provider = GitHub()
         query = urlencode(
             {"head": self.github.split("/")[0] + ":" + branch, "base": self.branch, "state": "all"}
         )
         try:
-            pulls = provider.api(f"/repos/{self.github}/pulls?" + query)
+            pulls = provider.api(provider._path(repo) + "/pulls?" + query)
             if pulls:
                 if pulls[0]["state"] == "closed":
                     raise KnowledgeError("The knowledge change is no longer open for acceptance.", 409)
@@ -571,13 +785,15 @@ class KnowledgeStore:
 
     def _receipt(self, row):
         authorized = self._can_read(row)
-        source, card, _ = self._paths(row)
+        _, card, snapshot = self._paths(row)
         entry = f"/api/projects/{self.project}/knowledge/"
         complete = (
-            row["status"] in ("stored_locally", "awaiting_merge", "published") and row["commit_sha"]
+            row["status"] in ("stored_locally", "pending_publication", "awaiting_merge", "published")
+            and row["commit_sha"]
         )
         return {
             "source_id": row["source_id"],
+            "kind": row["kind"],
             "revision": row["revision"],
             "previous": row["previous"],
             "title": row["title"] if authorized else self._public_title(row),
@@ -592,7 +808,13 @@ class KnowledgeStore:
             "error": row["failure"],
             "audience": "restricted" if row["readers"] else "project",
             "card_path": card if complete else None,
-            "card_url": entry + "files/" + row["commit_sha"] + "/" + card if complete else None,
+            "card_url": entry
+            + "files/"
+            + (row["published"] or row["commit_sha"])
+            + "/"
+            + (snapshot if row["published"] else card)
+            if complete
+            else None,
             "source_url": entry + "sources/" + row["source_id"] + "/" + row["revision"]
             if authorized
             else None,
@@ -604,13 +826,55 @@ class KnowledgeStore:
                 row = self._one(db, source_id)
                 if not self._can_read(row):
                     raise KnowledgeError("Only a source reader can resubmit the capture.", 403)
-            return self._finish(source_id, row["revision"])
+                db.execute(
+                    "UPDATE publication_work SET next_try=0,failures=0 WHERE seq=?", (row["seq"],)
+                )
+            return self._finish(row["source_id"], row["revision"])
 
     def meetings(self):
         with self.connect() as db:
             rows = db.execute("""SELECT * FROM captures WHERE seq IN (SELECT MAX(seq) FROM captures GROUP BY source_id)
                             ORDER BY seq DESC""").fetchall()
             return [self._receipt(row) for row in rows if self._can_read(row) or row["summary"]]
+
+    def for_initiative(self, initiative_id):
+        with self.connect() as db:
+            rows = db.execute(
+                """SELECT c.* FROM captures c JOIN initiative_sources s ON c.seq=s.seq
+                        WHERE s.initiative=? ORDER BY c.seq""",
+                (identifier(initiative_id),),
+            )
+            return [self._receipt(r) for r in rows if self._can_read(r) or r["summary"]]
+
+    def cite(self, decision_id, source_id, revision):
+        """Pin the cited revision independently of a meeting's current index."""
+        if not self.decision_lookup or not self.decision_lookup(identifier(decision_id)):
+            raise KnowledgeError("Decision not found.", 404)
+        if not revision:
+            raise KnowledgeError("Cite an explicit source revision.")
+        with self.connect() as db:
+            row = self._one(db, source_id, revision)
+            db.execute(
+                "INSERT OR IGNORE INTO decision_sources VALUES(?,?,?)", (decision_id, row["seq"], now())
+            )
+        return self.with_citations([{"id": decision_id}])[0]["sources"]
+
+    def with_citations(self, decisions):
+        visible = {d["id"]: [] for d in decisions}
+        if visible:
+            with self.connect() as db:
+                refs = db.execute(
+                    """SELECT d.decision,d.cited_at,c.* FROM decision_sources d
+                                   JOIN captures c ON c.seq=d.seq WHERE d.decision IN
+                                   (SELECT value FROM json_each(?)) ORDER BY c.seq""",
+                    (json.dumps(list(visible)),),
+                )
+                for row in refs:
+                    if row["decision"] in visible and (self._can_read(row) or row["summary"]):
+                        visible[row["decision"]].append(
+                            {**self._receipt(row), "cited_at": row["cited_at"]}
+                        )
+        return [{**d, "sources": visible[d["id"]]} for d in decisions]
 
     def meeting(self, source_id, revision=None):
         with self.connect() as db:
@@ -634,7 +898,9 @@ class KnowledgeStore:
         ):
             raise KnowledgeError("Invalid knowledge citation.", 404)
         with self.connect() as db:
-            rows = db.execute("SELECT * FROM captures WHERE commit_sha=?", (commit,)).fetchall()
+            rows = db.execute(
+                "SELECT seq FROM captures WHERE commit_sha=? OR published=?", (commit, commit)
+            ).fetchall()
             if not rows:
                 raise KnowledgeError("Knowledge revision not found.", 404)
             if path in (
@@ -674,7 +940,27 @@ class KnowledgeStore:
         return [entry for _, entry in scored[: min(15, max(0, int(limit)))]]
 
 
-def project_store(root, db, company, project, actor, *, member_ids=()):
+def accepted_clause(db, company, project, decision_id, revision, clause):
+    from .provision import Provisioner
+
+    if not COMMIT.fullmatch(revision):
+        raise KnowledgeError("Clause revision not found.", 404)
+    identifier(clause)
+    identifier(decision_id)
+    accepted = db.execute(
+        """SELECT 1 FROM dr_decisions d JOIN dr_runs r ON r.id=d.run_id
+        WHERE r.company=? AND r.project=? AND d.id=? AND d.status='answered' AND d.answer='approve'
+        AND d.kind IN ('scope','scope_change')""",
+        (company, project, decision_id),
+    ).fetchone()
+    files = Provisioner(db)._cached_files(company, project, revision) or {}
+    content = files.get("docs/clauses/" + clause + ".md", "")
+    if not accepted or f"Accepted decision: `{decision_id}`." not in content:
+        raise KnowledgeError("Clause revision not found.", 404)
+    return content
+
+
+def project_store(root, db, company, project, actor, *, member_ids=(), supervisor=False):
     """Open only the product repository bound by the provisioner for this tenant."""
     from .engine import Engine
     from .provision import Provisioner
@@ -702,21 +988,63 @@ def project_store(root, db, company, project, actor, *, member_ids=()):
             url = binding.get("url")
             if (
                 not url
+                or not binding.get("id")
                 or not GITHUB.fullmatch(url)
                 or url != "https://github.com/" + str(binding.get("full_name", ""))
             ):
                 raise KnowledgeError("The assigned GitHub repository binding is invalid.", 503)
             target["remote"] = url
+            target["repository_id"] = binding["id"]
 
     def decision_lookup(decision_id):
         Engine(db)  # A new project may not yet have an initiative.
         row = db.execute(
-            """SELECT d.id, d.run_id, d.title, d.answer, d.status FROM dr_decisions d
+            """SELECT d.id, d.run_id, d.title, d.kind, d.answer, d.status, d.data, r.decision_id, r.candidate FROM dr_decisions d
                JOIN dr_runs r ON r.id=d.run_id WHERE r.company=? AND r.project=? AND d.id=?""",
             (company, project, decision_id),
         ).fetchone()
-        return dict(row) if row else None
+        if not row:
+            return None
+        data = json.loads(row["data"])
+        subject = data.get("proposal", data).get("outcome", "")
+        result = {
+            **dict(row),
+            "subject": subject or row["title"],
+            "approved": row["id"] == row["decision_id"]
+            and row["status"] == "answered"
+            and row["answer"] == "approve",
+        }
+        candidate = json.loads(row["candidate"] or "{}")
+        revision = candidate.get("contract_revision")
+        clause = candidate.get("clause_id")
+        if result["approved"] and revision and clause:
+            try:
+                accepted_clause(db, company, project, decision_id, revision, clause)
+            except KnowledgeError:
+                pass
+            else:
+                result["clause_url"] = (
+                    f"/api/projects/{project}/knowledge/clauses/{decision_id}/{revision}/{clause}"
+                )
+        return result
+
+    def relevant_decisions(initiative):
+        records = db.execute(
+            """SELECT d.id FROM dr_decisions d JOIN dr_runs r ON r.id=d.run_id
+             WHERE r.company=? AND r.project=? AND r.id=? AND (d.status='open' OR d.id=r.decision_id)
+             ORDER BY d.rowid DESC""",
+            (company, project, initiative),
+        )
+        return [decision_lookup(row["id"]) for row in records]
 
     return KnowledgeStore(
-        root, company, project, actor, member_ids=member_ids, decision_lookup=decision_lookup, **target
+        root,
+        company,
+        project,
+        actor,
+        member_ids=member_ids,
+        decision_lookup=decision_lookup,
+        relevant_decisions=relevant_decisions,
+        defer_remote=not supervisor,
+        **target,
     )

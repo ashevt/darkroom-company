@@ -16,6 +16,9 @@ The supervisor systemd unit can load `EnvironmentFile=/etc/darkroom/paperclip/su
 
 ```sh
 python deploy/paperclip/smoke.py --state /path/to/private-test-state
+python deploy/paperclip/mirror_smoke.py --state /path/to/private-test-state
 ```
+
+For a tenant isolation check, seed two disposable teams using different `--smoke-key` values with `smoke.py`. On that same instance run `access_smoke.py --state <directory> --team-a-key <first> --team-b-key <second>`. It issues a short-lived test key for each synthetic PM, checks both read boundaries, revokes both keys and verifies revocation. The scripts never use a product customer's identity.
 
 Each Darkroom role has a project-scoped native trust boundary. A review mirror lists the native reviewer and the supervisor as a relay. After the independent Darkroom verdict and PM acceptance, the supervisor records the result under its own service identity. A partial delivery closes as cancelled with the reason preserved. A human choice is addressed in Darkroom and its native issue shows the blocking action. Native references are stored by local project and stable run or task ID.

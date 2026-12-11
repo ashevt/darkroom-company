@@ -1,0 +1,16 @@
+# Paperclip integration evidence · 11 December 2026
+
+The checks used the published Paperclip server `2026.1207.0`, upstream commit `89c6e38ad182962d6deb99f58580b822131316f2`, on loopback with authenticated private mode and embedded PostgreSQL. The operator session completed first-admin claim, approved a CLI Board challenge and verified the resulting Board identity. The native process had no model-provider credentials. These observations concern this running instance. exe.dev host rollout and public Google sign-in have their own acceptance checks.
+
+| Check | Observed |
+| --- | --- |
+| Install and replay | One private project, a PM, Developer and Reviewer. All three had low-trust, single-project access. Native heartbeats and assignment wakes were disabled. Rerunning setup, issue creation and comment creation returned the original IDs. |
+| Identity A | A fresh project-scoped PM credential read its own identity and assigned issue (HTTP 200). The exact issue URL in synthetic company B returned 404. B's agent key registry returned 403. |
+| Identity B | Reversing the two companies gave 200 for B's own issue, 404 for A's issue and 403 for A's key registry. The service issued distinct test keys, revoked them after the check, and verified both no longer authorized the original reads. |
+| Human decision and delivery | A synthetic initiative appeared under its own native project. Its scope choice blocked the issue with an unblock owner. Accepting the choice resumed it. A nested task kept its parent and dependency. The relay recorded the independent technical verdict and PM acceptance under its own identity. Native status reached done and replay kept the same issue. |
+| Existing pilot | Read back the two actual pilot initiatives from the native project. `DARAA-1` showed cancelled. `DARAA-2` showed done for the accepted initiative ending in `ad51`. Both project IDs matched the registered binding. Synchronization made no model calls. |
+| Retirement | Retiring synthetic project A stopped its open initiative and two nested assignments. The supervisor projected all three as cancelled, paused A's three roles and recorded native project retirement. Sibling project B retained three idle roles. A repeat found no pending retirement. No external product resource was deleted. |
+
+The release, delivery and access smoke scripts use the intended authenticated APIs. The separate offline Gherkin cases exercise how the factory handles an additional project grant, a foreign tenant on a role, native wakes enabled, and an open project. Their output is classified as provider-fixture evidence. [Smoke instructions](../deploy/paperclip/README.md) · [Executable contract](../specs/native.feature)
+
+The exe.dev service token could list its assigned VMs. The list was empty, and billing usage returned HTTP 403. The deployment tests checked refusal to operate on an untagged host, receipt matching for a repeat deployment of the same revision, and decryption of synthetic web and worker credentials into separate files. A dedicated host with confirmed subscription capacity remains necessary for the systemd and public-origin checks. [Host deployment](../deploy/host/README.md)

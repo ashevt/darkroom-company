@@ -171,9 +171,20 @@ class GitReviewTests(unittest.TestCase):
                 receipt, store.capture("Minutes", "Owners discussed CSV.", source_id="kickoff")
             )
             git("merge", "--ff-only", "darkroom/meeting/kickoff/" + receipt["revision"][:16])
+            initial_commit = git("rev-parse", "HEAD")
+            original_file = next((remote / "knowledge/01_capture").rglob("*.txt"))
+            original_file.write_text("Different text inserted in the target repository.")
+            git("add", "knowledge")
+            git("commit", "-qm", "Alter source after merge")
+            rejected = store.refresh("kickoff")
+            self.assertEqual("failed", rejected["status"])
+            self.assertIsNone(rejected["published_commit"])
+            git("revert", "--no-edit", "HEAD")
             accepted = store.refresh("kickoff")
             self.assertEqual("published", accepted["status"])
             self.assertEqual(git("rev-parse", "main"), accepted["published_commit"])
+            self.assertNotEqual(initial_commit, accepted["published_commit"])
+            self.assertIn("/files/" + accepted["published_commit"] + "/", accepted["card_url"])
             self.assertIn("Keep original local instructions", git("show", "main:AGENTS.md"))
             self.assertIn("Owners discussed CSV", git("show", "main:" + accepted["card_path"]))
 
@@ -204,3 +215,27 @@ class GitReviewTests(unittest.TestCase):
                         }
                     ],
                 )
+
+
+class SharedStorageTests(unittest.TestCase):
+    def test_dual_service_mode_grants_only_group_and_initializes_shared_git(self):
+        import os
+        import stat
+
+        with (
+            tempfile.TemporaryDirectory() as area,
+            patch.dict(os.environ, {"DARKROOM_SHARED_DATA": "1"}),
+        ):
+            parent = Path(area)
+            parent.chmod(0o2770)
+            old_mask = os.umask(0o007)
+            try:
+                kb = KnowledgeStore(parent, "company", "project", "founder")
+                receipt = kb.capture("Call", "Review the estimate.")
+            finally:
+                os.umask(old_mask)
+            self.assertEqual("stored_locally", receipt["status"])
+            self.assertEqual(0o660, stat.S_IMODE(kb.database.stat().st_mode))
+            self.assertEqual(0o660, stat.S_IMODE((kb.path / "capture.lock").stat().st_mode))
+            self.assertEqual(0o2770, stat.S_IMODE(kb.path.stat().st_mode))
+            self.assertIn(kb._git("config", "--get", "core.sharedrepository").strip(), ("group", "1"))

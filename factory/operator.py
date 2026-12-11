@@ -64,6 +64,10 @@ def main(argv=None):
     restore.add_argument("snapshot", type=Path)
     restore.add_argument("destination", type=Path)
     commands.add_parser("recovery-status", help="Show outstanding operations for the selected local state.")
+    commands.add_parser(
+        "reconcile-deployments",
+        help="Look up pending Vercel deployments by their stored operation IDs in a paused restore.",
+    )
     promote = commands.add_parser(
         "recovery-resume", help="Enable a reconciled restore after retiring its previous writer."
     )
@@ -96,6 +100,8 @@ def main(argv=None):
             database = (db.root() / "factory.sqlite3").resolve()
             with contextlib.closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as conn:
                 print(json.dumps(recovery.status(conn), indent=2))
+        elif args.command == "reconcile-deployments":
+            print(json.dumps(recovery.reconcile_deployments(db.root()), indent=2))
         elif args.command == "recovery-resume":
             print(json.dumps(recovery.resume(db.root(), args.evidence, args.source_retired), indent=2))
         else:

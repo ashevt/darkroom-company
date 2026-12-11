@@ -28,7 +28,7 @@ Install the pinned native service with [the Paperclip installer](../deploy/paper
 | --- | --- |
 | Factory sign-in | `DARKROOM_ORIGIN`, `DARKROOM_GOOGLE_CLIENT_ID`, `DARKROOM_GOOGLE_CLIENT_SECRET` |
 | Model use | `OPENAI_API_KEY` for the budgeted project. The ledger reserves before sending and stores the provider's actual token counts. An invoice or billing export for the same project and UTC window is needed for reconciliation. |
-| Product Git | `DARKROOM_GITHUB_OWNER` and a runtime grant in `DARKROOM_GITHUB_TOKEN`. Use a dedicated installation scoped to the private product repositories. Ensure the runtime can create or bind the designated private repository, write contents and manage its pull requests. |
+| Product Git | Configure the supervisor’s [GitHub App or dedicated repository grant](github_products.md). Installation tokens renew automatically and product writes use the bound repository ID. |
 | Product previews | `VERCEL_TOKEN` and `VERCEL_TEAM_ID` with project and preview deployment access. Production release records a separate owner authorization for one accepted revision. |
 | Product authentication | A dedicated Supabase store per product and an exact allowed Google callback. Configure the store binding on the supervisor. Reserve server-side schema credentials for migrations. The public demo receives only the public client settings. |
 | Native records | `PAPERCLIP_API_URL` and `PAPERCLIP_BOARD_TOKEN` on the private supervisor. Native publishing and human sign-in use separate sessions. |
@@ -40,7 +40,10 @@ A missing grant appears in project setup. After connecting the provider, retry s
 ```sh
 python -m pip install -r requirements-dev.txt
 python specs/check.py
+python specs/acceptance.py --strict --details
 python -m unittest discover -s tests
 ```
 
 The structural checker compiles the Gherkin inventory. The test suite exercises membership changes, Decisions, metering, local Git, knowledge, rollback safeguards and browser paths using isolated data. Browser tests require Chromium. See [the pilot record](../journal/2026-12-11-delivery-pilot.md) for the exact operations that reached live OpenAI and Vercel. Live OAuth, provider invoices and production releases require their own evidence.
+
+[Cloud host rollout and isolation](../deploy/host/README.md) · [Runtime GitHub grants and pre-created product repositories](github_products.md) · [Behavior acceptance report](../planning/acceptance.md)

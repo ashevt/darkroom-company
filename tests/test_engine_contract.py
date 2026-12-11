@@ -28,7 +28,9 @@ class ContractTests(unittest.TestCase):
         self.db = sqlite3.connect(":memory:")
         self.addCleanup(self.db.close)
         self.engine = Engine(self.db)
-        self.closed = self.engine.start("fund", "app", "founder", "start", "Prepare complete filing", "10")
+        self.closed = self.engine.start(
+            "fund", "app", "founder", "start", "Prepare complete filing", "10"
+        )
         self.key = ("fund", "app", self.closed["id"])
 
     def change(self, role, key, action, payload):
@@ -66,6 +68,45 @@ class ContractTests(unittest.TestCase):
                 "new_check": new_check,
             },
         )
+
+    def test_pm_choice_is_scoped_and_never_enlarges_spending_authority(self):
+        approved = self.accept_scope()
+        ref = {
+            "authority": "implementation",
+            "contract_ref": approved["decision_id"],
+            "question": "Where should the two controls appear?",
+            "options": ["Above", "Below"],
+        }
+        for invalid in (
+            {**ref, "authority": "budget"},
+            {**ref, "contract_ref": "unrelated"},
+            {**ref, "options": ["Left", "Left"]},
+        ):
+            with self.assertRaises(WorkflowError):
+                self.change("Developer", "invalid-ref", "refer", invalid)
+        forwarded = self.change("Developer", "ref", "refer", ref)
+        self.assertEqual(forwarded["pm_referral"], ref)
+        with self.assertRaises(WorkflowError):
+            self.change(
+                "PM",
+                "wrong-choice",
+                "choose",
+                {"option": "Distribute credentials", "reason": "Extra authority"},
+            )
+        picked = self.change(
+            "PM",
+            "choice",
+            "choose",
+            {"option": "Above", "reason": "The existing toolbar already groups these controls."},
+        )
+        self.assertEqual(picked["pm_choices"][0]["contract_ref"], approved["decision_id"])
+        self.assertEqual(picked["budget"], approved["budget"])
+        self.assertEqual(picked["scope"], approved["scope"])
+        self.assertEqual(len(picked["decisions"]), 1)
+        duplicate = self.change("Developer", "ref-again", "refer", ref)
+        self.assertEqual(duplicate["status"], "partial")
+        self.assertEqual(duplicate["result"]["pm_choice"]["option"], "Above")
+        self.assertFalse(self.engine.runnable())
 
     def test_original_goal_and_scope_stay_visible_before_agreement(self):
         card = self.propose()
@@ -111,7 +152,9 @@ class ContractTests(unittest.TestCase):
             "affected_checks": ["DR-1.2"],
         }
         pending = self.change("Developer", "change-scope", "ask", choices)
-        run = self.engine.answer(*self.key, pending["decisions"][-1]["id"], "founder", "decline", "refuse")
+        run = self.engine.answer(
+            *self.key, pending["decisions"][-1]["id"], "founder", "decline", "refuse"
+        )
         self.assertEqual(run["scope"], example())
         pending = self.change("Developer", "change-scope-2", "ask", choices)
         run = self.engine.answer(*self.key, pending["decisions"][-1]["id"], "founder", "approve", "new")
@@ -165,11 +208,46 @@ class ContractTests(unittest.TestCase):
         run = self.review("C2", False, "Reload CSV")
         self.assertEqual((run["result"]["attempts"], run["status"]), (2, "partial"))
 
+    def test_unlaunched_pending_child_blocks_final_acceptance_before_provider_dispatch(self):
+        self.accept_scope()
+        self.submit("r1")
+        self.review("r1")
+        self.engine.add_subtask(*self.key, "founder", "late", "One final check", "Reviewer")
+        self.assertIsNone(self.engine.claim(*self.key, "pm"))
+        self.assertEqual(self.engine.get(*self.key)["status"], "awaiting_subtask")
+        launched = self.engine.run_subtasks(*self.key, "founder")
+        self.assertEqual(launched["status"], "queued")
+        self.assertIsNone(self.engine.claim(*self.key, "pm"))
+        self.assertIsNotNone(self.engine.claim(*self.key, "child", subtask=True))
+
+    def test_partial_root_stops_unfinished_children_and_keeps_prior_evidence(self):
+        child = self.engine.add_subtask(*self.key, "founder", "future", "Review draft", "Reviewer")
+        self.engine.run_subtasks(*self.key, "founder")
+        result = self.change(
+            "PM",
+            "halt",
+            "partial",
+            {"reason": "Missing fixture", "resume_when": "Receive synthetic source"},
+        )
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["subtasks"][0]["status"], "stopped")
+        self.assertTrue(
+            any(
+                e["type"] == "subtask_queued" and e["payload"]["id"] == child["id"]
+                for e in result["events"]
+            )
+        )
+
     def test_correction_reuses_initiative_preserving_prior_result(self):
         self.change(
-            "PM", "partial", "partial", {"reason": "Unresolved assumption", "resume_when": "Agreed example"}
+            "PM",
+            "partial",
+            "partial",
+            {"reason": "Unresolved assumption", "resume_when": "Agreed example"},
         )
-        follow = self.engine.start("fund", "app", "founder", "fix", "Correct assumption", "1", self.key[2])
+        follow = self.engine.start(
+            "fund", "app", "founder", "fix", "Correct assumption", "1", self.key[2]
+        )
         self.assertEqual(follow["initiative_id"], self.key[2])
         self.assertEqual(follow["previous_run"], self.key[2])
         self.assertEqual(self.engine.get(*self.key)["status"], "partial")
@@ -193,7 +271,9 @@ class ContractTests(unittest.TestCase):
         b = self.engine.start("second", "project", "owner", "k", "Build B", "50")
         self.engine.ledger.reserve("first", "project", a["id"], "PM", "call", "openai", "test", "37")
         with self.assertRaises(BudgetError) as failure:
-            self.engine.ledger.reserve("second", "project", b["id"], "PM", "call", "openai", "test", "14")
+            self.engine.ledger.reserve(
+                "second", "project", b["id"], "PM", "call", "openai", "test", "14"
+            )
         self.assertEqual(failure.exception.scope, "pilot")
 
     def test_cached_token_units_and_provider_statement(self):
@@ -209,7 +289,9 @@ class ContractTests(unittest.TestCase):
         start, end = int(time.time()) - 2, int(time.time()) + 2
         result = ledger.reconcile("fund", "app", "openai", "external-p1", start, end, "3.20", "founder")
         self.assertEqual(result["difference_usd"], "1.000000")
-        different = ledger.reconcile("fund", "app", "openai", "other-project", start, end, "1", "founder")
+        different = ledger.reconcile(
+            "fund", "app", "openai", "other-project", start, end, "1", "founder"
+        )
         self.assertEqual(different["estimated_usd"], "0.000000")
 
     def test_unattributed_billed_difference_reserves_headroom_and_is_visible(self):

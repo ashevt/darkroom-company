@@ -12,6 +12,14 @@
 
 [Paperclip execution policy](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/guides/execution-policy.md) · [Attention and Decisions](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/api/attention.md) · [Vercel project tools](https://vercel.com/docs/agent-resources/vercel-mcp/tools/projects) · [Supabase integration](https://supabase.com/docs/guides/integrations/vercel-marketplace)
 
+## Pilot implementation
+
+The web portal authorizes each request against the factory database. A single supervisor claims existing work, reserves funds, and projects company, project, role, issue, dependency and review changes into authenticated Paperclip. The native agents have their own project grants. Scheduled heartbeats are disabled. When Darkroom verifies a reviewer’s verdict, the service principal records the external evidence under its own identity. Portal users answer the original Decision in Darkroom. A native issue links the corresponding state and evidence back to the same run.
+
+Product changes go to an explicitly bound private repository. The first delivery used an isolated private bare Git repository on the pilot host. The production integration supports private GitHub repositories and pull requests. A private knowledge document may be captured before its Git publication completes. Its receipt distinguishes draft, proposed and published revisions. Secrets and original restricted meeting material stay within their designated scope.
+
+[Operator guide](run_factory.md) · [Current acceptance evidence](../planning/acceptance.md)
+
 ## Two Google sign-ins
 
 In Darkroom, an invitation ties a verified identity to membership in a company. At a public prototype URL, any visitor can sign in with Google and create an account in that product. Provisioning includes a stable demo address and authorized OAuth callback. The product enforces permissions on its data. A tool connected in the founder's chat requires a separate grant to the factory runtime.

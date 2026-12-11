@@ -100,3 +100,165 @@ class KnowledgeHTTPTests(unittest.TestCase):
             self.assertEqual(sha, latest["published_commit"])
             self.assertEqual("Agreed to start with CSV.", self.http.get(latest["source_url"]).text)
             self.assertIn("Kickoff", self.http.get(latest["card_url"]).text)
+
+    def test_remote_publication_is_supervised_and_attached_to_one_initiative(self):
+        from factory.knowledge_delivery import advance_knowledge
+        from factory.knowledge import KnowledgeStore
+
+        run = self.http.post(
+            f"/api/projects/{self.project}/initiatives", json={"request": "Use the kickoff agreement."}
+        ).json()
+        provider = Provisioner(self.db)
+        provider._bind(
+            self.company,
+            self.project,
+            "repository",
+            {
+                "url": "https://github.com/example/project",
+                "full_name": "example/project",
+                "id": "123",
+                "default_branch": "main",
+                "status": "ready",
+            },
+        )
+        calls = []
+
+        def publish(kb, row):
+            self.assertEqual("knowledge-publisher", kb.actor)
+            calls.append(kb._files(row))
+            return (
+                ("awaiting_merge", "https://github.com/example/project/pull/1", None)
+                if len(calls) == 1
+                else ("published", "https://github.com/example/project/pull/1", "e" * 40)
+            )
+
+        with patch.object(KnowledgeStore, "_publish", publish):
+            data = {
+                "title": "Private investor conversation",
+                "text": "Private fund ticket.",
+                "readers": ["owner"],
+                "approved_summary": "Use the agreed estimate.",
+                "source_id": "kickoff",
+                "initiative_id": run["id"],
+            }
+            first = self.http.post(self.url + "/meetings", json=data).json()
+            self.assertEqual("pending_publication", first["status"])
+            self.assertFalse(calls)
+            self.assertEqual(
+                first["commit"], self.http.post(self.url + "/meetings", json=data).json()["commit"]
+            )
+            self.assertTrue(advance_knowledge(self.db))
+            self.assertEqual(1, len(calls))
+            self.assertNotIn("Private fund ticket.", str(calls))
+            self.assertFalse(advance_knowledge(self.db))
+            waiting = self.http.post(self.url + "/meetings/" + first["source_id"] + "/refresh").json()
+            self.assertEqual("awaiting_merge", waiting["status"])
+            self.assertEqual(1, len(calls))
+            self.assertTrue(advance_knowledge(self.db))
+            self.active = "friend"
+            cards = self.http.get(f"/api/projects/{self.project}/initiatives/{run['id']}").json()[
+                "knowledge"
+            ]
+            self.assertEqual(1, len(cards))
+            self.assertEqual("published", cards[0]["status"])
+            self.assertEqual("e" * 40, cards[0]["published_commit"])
+            self.assertIsNone(cards[0]["source_url"])
+            self.assertFalse(advance_knowledge(self.db))
+
+    def test_terminal_summary_once_and_private_only_source_has_no_job(self):
+        from factory.knowledge_delivery import advance_knowledge
+        from factory.engine import Engine
+
+        run = self.http.post(
+            f"/api/projects/{self.project}/initiatives", json={"request": "Calculate test estimate."}
+        ).json()
+        data = {
+            "title": "Private",
+            "text": "Secret original.",
+            "readers": ["owner"],
+            "source_id": "secret",
+            "initiative_id": run["id"],
+        }
+        private = self.http.post(self.url + "/meetings", json=data).json()
+        self.assertEqual("restricted", private["status"])
+        self.assertFalse(advance_knowledge(self.db))
+        Engine(self.db).transition(
+            self.company,
+            self.project,
+            run["id"],
+            "PM",
+            "partial",
+            "partial",
+            {"reason": "No rates supplied.", "resume_when": "Owner supplies the agreed rate."},
+        )
+        self.assertTrue(advance_knowledge(self.db))
+        self.assertFalse(advance_knowledge(self.db))
+        self.active = "friend"
+        scope = self.http.get(f"/api/projects/{self.project}/initiatives/{run['id']}").json()
+        self.assertEqual(1, len(scope["knowledge"]))
+        self.assertEqual("delivery_result", scope["knowledge"][0]["kind"])
+        self.assertIn("No rates supplied.", self.http.get(scope["knowledge"][0]["source_url"]).text)
+        self.assertNotIn("Secret original.", str(scope["knowledge"]))
+
+    def test_lost_remote_ack_reuses_one_git_branch_and_confirmed_source_never_downgrades(self):
+        from factory.knowledge import KnowledgeError, KnowledgeStore
+        from factory.knowledge_delivery import advance_knowledge
+
+        product = LocalProductGit(self.root / "actual-product", (self.company, self.project))
+        product.repository(self.company, self.project)
+        Provisioner(self.db)._bind(
+            self.company,
+            self.project,
+            "repository",
+            {
+                "url": "https://github.com/example/product",
+                "full_name": "example/product",
+                "id": "123",
+                "default_branch": "main",
+                "status": "ready",
+            },
+        )
+        original_publish = KnowledgeStore._publish
+        responses = []
+
+        def remote_git(kb, row):
+            self.assertEqual("knowledge-publisher", kb.actor)
+            with patch.object(kb, "remote", str(product.directory)), patch.object(kb, "github", None):
+                status, ref, rev = original_publish(kb, row)
+            responses.append(status)
+            if len(responses) == 1:
+                raise KnowledgeError("Provider response lost.", 503)
+            return status, ("https://github.com/example/product/pull/1" if ref is None else ref), rev
+
+        with patch.object(KnowledgeStore, "_publish", remote_git):
+            payload = {
+                "source_id": "private-secret-acquirer-name",
+                "title": "Private M&A call",
+                "text": "Confidential source.",
+                "approved_summary": "One approved method.",
+                "readers": ["owner"],
+            }
+            first = self.http.post(self.url + "/meetings", json=payload).json()
+            self.assertNotIn("private-secret-acquirer-name", first["card_path"])
+            self.assertTrue(advance_knowledge(self.db))
+            self.assertEqual(
+                "failed", self.http.get(self.url + "/meetings/" + first["source_id"]).json()["status"]
+            )
+            self.assertFalse(advance_knowledge(self.db))
+            self.http.post(self.url + "/meetings/" + first["source_id"] + "/refresh")
+            self.assertTrue(advance_knowledge(self.db))
+            branches = (
+                product.git("for-each-ref", "--format=%(refname)", "refs/heads/darkroom/meeting")
+                .stdout.decode()
+                .splitlines()
+            )
+            self.assertEqual(1, len(branches))
+            self.assertNotIn("private-secret-acquirer-name", branches[0])
+            revision = product.git("rev-parse", branches[0]).stdout.decode().strip()
+            product.git("update-ref", "refs/heads/main", revision)
+            self.http.post(self.url + "/meetings/" + first["source_id"] + "/refresh")
+            self.assertTrue(advance_knowledge(self.db))
+            confirmed = self.http.post(self.url + "/meetings/" + first["source_id"] + "/refresh").json()
+            self.assertEqual("published", confirmed["status"])
+            self.assertEqual(revision, confirmed["published_commit"])
+            self.assertFalse(advance_knowledge(self.db))

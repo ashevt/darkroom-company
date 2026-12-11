@@ -18,6 +18,7 @@ except ImportError:
     sync_playwright = None
 
 from factory import access
+from factory.agreements import prior_agreements
 from factory.db import connect, initialize, write
 from factory.engine import Engine
 from factory.identity import create_ticket, invited_person
@@ -122,10 +123,28 @@ class FactoryBrowser(unittest.TestCase):
         page.locator("dialog [name=request]").fill(
             "I can correct a field after uploading my test form."
         )
+        page.get_by_role("button", name="Save draft").click()
+        expect(page.get_by_role("heading", name="Your private drafts")).to_be_visible()
+        company, project = page.url.split("#/")[1].split("/")[:2]
+        engine = Engine(self.db)
+        self.assertEqual(engine.runs(company, project), [])
+        self.assertEqual(engine.budget(company, project)["reserved_usd"], "0.000000")
+        page.get_by_role("button", name="Review and launch").click()
         self.save(page)
         expect(page.get_by_role("heading", name="Field correction")).to_be_visible()
         company, project, _, run = page.url.split("#/")[1].split("/")
-        engine = Engine(self.db)
+        page.get_by_role("button", name="Add transcript").click()
+        page.locator("dialog [name=title]").fill("Form fixture kickoff")
+        page.locator("dialog [name=text]").fill(
+            "The tester corrects the saved total from 7 to 9."
+        )
+        self.save(page)
+        expect(page.get_by_role("heading", name="Form fixture kickoff")).to_be_visible()
+        href = page.get_by_role("link", name="Source revision").get_attribute("href")
+        self.assertIn("/api/projects/" + project + "/knowledge/sources/", href)
+        original = page.request.get(href)
+        self.assertEqual(original.status, 200)
+        self.assertIn("7 to 9", original.text())
 
         def finish(action, data):
             claim = engine.claim(company, project, run, "fixture-worker")
@@ -142,7 +161,16 @@ class FactoryBrowser(unittest.TestCase):
             },
         )
         self.go(page, "Decisions")
+        page.get_by_role("button", name="Cite source").click()
+        source = page.locator(
+            "dialog select option:not([disabled])"
+        ).first.get_attribute("value")
+        page.locator("dialog select").select_option(source)
+        self.save(page)
         page.get_by_role("button", name="Review decision").click()
+        expect(
+            page.locator("dialog").get_by_role("link", name="Form fixture kickoff")
+        ).to_have_attribute("href", href)
         expect(page.locator("dialog")).to_contain_text("Change 7 to 9")
         page.locator("dialog [name=option]").select_option("approve")
         self.save(page)
@@ -180,6 +208,54 @@ class FactoryBrowser(unittest.TestCase):
         self.assertTrue(
             page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         )
+
+        original = engine.get(company, project, run)
+        old = original["decision_id"]
+        self.go(page, "Initiatives")
+        page.get_by_role("button", name="New initiative").click()
+        page.locator("dialog [name=title]").fill("Export the corrected total")
+        page.locator("dialog [name=request]").fill(
+            "Export the corrected total to a spreadsheet"
+        )
+        self.save(page)
+        expect(
+            page.get_by_role("heading", name="Export the corrected total")
+        ).to_be_visible()
+        run = page.url.split("/")[-1]
+        matches = prior_agreements(
+            self.db, company, project, run, "Export the corrected total"
+        )
+        self.assertEqual([row["id"] for row in matches], [old])
+        finish(
+            "propose",
+            {
+                "user": "Tester",
+                "outcome": "Export a corrected total",
+                "conditions": "Use test form",
+                "exclusions": "Filing",
+                "example": {
+                    "given": "Amount 9",
+                    "when": "Export",
+                    "then": "Row contains 9",
+                    "reference": "Test fixture",
+                },
+                "open_choice": "Choose the export format",
+                "prior_agreements": matches,
+            },
+        )
+        self.go(page, "Decisions")
+        earlier = page.get_by_role(
+            "link", name="Earlier agreement · Correct a captured total"
+        )
+        expect(earlier).to_be_visible()
+        self.assertTrue(earlier.get_attribute("href").endswith("/" + old))
+        earlier.click()
+        expect(page.get_by_role("heading", name="Linked decision")).to_be_visible()
+        expect(page.locator("#main")).to_contain_text("The field changed to 9")
+        expect(page.locator("#main")).to_contain_text("Change 7 to 9")
+        page.reload()
+        expect(page.get_by_role("heading", name="Linked decision")).to_be_visible()
+        self.assertTrue(page.url.endswith("/" + old))
 
     def test_invited_member_is_limited_to_assigned_project_and_source_audience(self):
         owner = self.owner["id"]

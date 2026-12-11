@@ -27,6 +27,8 @@ MARKETING = (
 SCHEMA = (
     """CREATE TABLE IF NOT EXISTS growth_departments(id TEXT PRIMARY KEY, company TEXT, project TEXT,
        template TEXT, request_key TEXT, owner TEXT, UNIQUE(company,project,request_key), UNIQUE(company,project,template))""",
+    """CREATE TABLE IF NOT EXISTS growth_role_budgets(id TEXT PRIMARY KEY, role TEXT, old_cap INTEGER,
+       new_cap INTEGER, actor TEXT, created REAL)""",
     """CREATE TABLE IF NOT EXISTS growth_delegations(company TEXT, project TEXT, builder TEXT, owner TEXT,
        tools TEXT, cap INTEGER, PRIMARY KEY(company,project,builder))""",
     """CREATE TABLE IF NOT EXISTS growth_proposals(id TEXT PRIMARY KEY, company TEXT, project TEXT,
@@ -176,7 +178,8 @@ class Catalog:
             for r in rows
         ]
 
-    def install(self, template, request_key, owner, reviewer_id):
+    def install(self, template, request_key, owner, reviewer_id, cap_usd=0):
+        cap(cap_usd)
         if template != "marketing":
             raise CatalogError("Unknown department template.")
         request_key, reviewer_id = identifier(request_key), identifier(reviewer_id)
@@ -202,7 +205,7 @@ class Catalog:
                                 "instructions": instructions,
                                 "model": DEFAULT_MODEL,
                                 "tools": ["read_project", "write_draft", "submit_review"],
-                                "cap_usd": 0,
+                                "cap_usd": cap_usd,
                                 "reviewer_id": reviewer_id,
                                 "handoff": handoff,
                             }
@@ -211,6 +214,20 @@ class Catalog:
                         dept,
                     )
         return next(d for d in self.departments() if d["id"] == dept)
+
+    def role_budget(self, role, owner, cap_usd):
+        limit=cap(cap_usd)
+        with atomic(self.db):
+            row=self._role(role)
+            definition=json.loads(row["definition"])
+            old=definition["budget_micros"]
+            if old!=limit:
+                definition["budget_micros"]=limit
+                self.db.execute("UPDATE growth_roles SET definition=? WHERE id=? AND company=? AND project=?",
+                                (serialize(definition),role,*self.scope))
+                self.db.execute("INSERT INTO growth_role_budgets VALUES(?,?,?,?,?,?)",
+                                (uid(),role,old,limit,owner,time.time()))
+        return self._describe(self._role(role))
 
     def delegate(self, builder, owner, tools, cap_usd):
         builder = identifier(builder)

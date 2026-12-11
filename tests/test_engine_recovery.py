@@ -7,7 +7,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 
@@ -106,6 +106,46 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(recovery.RecoveryError, "lack receipts"):
             recovery.resume(self.restore, "provider export", True)
         self.assertEqual(self.conn.execute("SELECT count(*) FROM tickets").fetchone()[0], 1)
+
+    def test_restore_only_reuses_an_existing_matching_deployment(self):
+        from factory.provision import _digest
+
+        git, _ = self.seed_history()
+        key = _digest([self.company, self.project, "abc", "preview"])
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO provision_bindings VALUES(?,?,?,?)",
+                (self.company, self.project, "hosting", '{"id":"host","status":"ready"}'),
+            )
+            self.conn.execute(
+                "INSERT INTO provision_jobs VALUES(?,?,?,?,?,NULL)",
+                (self.company, self.project, "deploy-" + key, "old", 1),
+            )
+        recovery.backup(self.live, self.snapshot, git)
+        recovery.restore(self.snapshot, self.restore)
+        provider = Mock()
+        provider.find_deployment.return_value = None
+        self.assertTrue(
+            recovery.reconcile_deployments(self.restore, provider)["unconfirmed"]["deployments"]
+        )
+        provider.find_deployment.return_value = {"id": "dep1"}
+        provider.deployment.return_value = {
+            "id": "dep1",
+            "projectId": "host",
+            "meta": {"darkroomOperation": key, "darkroomRevision": "abc"},
+            "url": "fixture.vercel.app",
+            "readyState": "READY",
+        }
+        provider.probe.return_value = "ready"
+        result = recovery.reconcile_deployments(self.restore, provider)
+        self.assertTrue(result["paused"])
+        self.assertEqual(result["unconfirmed"]["deployments"], [])
+        self.assertEqual(result["unconfirmed"]["provider_operations"], [])
+        self.assertGreater(result["checkpoint"]["captured_at"], 0)
+        provider.create.assert_not_called()
+        self.assertFalse(
+            recovery.resume(self.restore, "Reconciliation across providers verified", True)["paused"]
+        )
 
     def test_source_remains_untouched_and_restore_only_promoted_with_reference(self):
         recovery.backup(self.live, self.snapshot)

@@ -290,3 +290,43 @@ def resume(data_root, evidence, source_retired):
         )
         db.commit()
         return status(db)
+
+
+def reconcile_deployments(data_root, vercel=None):
+    """Bind proven provider deployments in a paused copy. Never create or promote a release."""
+    from .provision import Provisioner, _digest
+
+    root = Path(data_root).resolve(strict=True)
+    with (
+        _lock(root, fcntl.LOCK_EX),
+        contextlib.closing(
+            sqlite3.connect((root / "factory.sqlite3").as_uri() + "?mode=rw", uri=True)
+        ) as db,
+    ):
+        if not paused(db):
+            raise RecoveryError("Inspect a paused recovery copy before reconciling deployments.")
+        provider = Provisioner(db, vercel=vercel)
+        for item in status(db)["unconfirmed"]["deployments"]:
+            company, project, revision, target = (
+                item[k] for k in ("company", "project", "revision", "target")
+            )
+            op = _digest([company, project, revision, target])
+            host = provider._resource(company, project, "hosting")
+            discovered = provider.vercel.find_deployment(host, op, target)
+            if not discovered:
+                continue
+            identity = discovered["id"]
+            # The verifier binds project, operation, revision and environment to the provider's record.
+            receipt = provider._observe(host, revision, target, op, identity)
+            if receipt["deployment_id"] != identity:
+                raise RecoveryError("Provider returned a conflicting deployment identity.")
+            with db:
+                db.execute(
+                    "UPDATE provision_releases SET deployment=? WHERE company=? AND project=? AND revision=? AND target=? AND deployment IS NULL",
+                    (identity, company, project, revision, target),
+                )
+                db.execute(
+                    "UPDATE provision_jobs SET result=?,until_at=0 WHERE company=? AND project=? AND op=? AND result IS NULL",
+                    (json.dumps({"deployment_id": identity}), company, project, "deploy-" + op),
+                )
+        return status(db)

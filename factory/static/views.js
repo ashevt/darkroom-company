@@ -1,5 +1,7 @@
 import {
   restorableReleases,
+  citedSources,
+  scopeSummary,
   esc,
   icon,
   heading,
@@ -57,13 +59,15 @@ function runRow(s, r) {
     '</a>'
   );
 }
-function teamList(agents, detail = false) {
+function teamList(agents, detail = false, owner = false) {
   if (!agents.length)
     return empty('No agents assigned', 'The project team appears here after setup.', 'users-three');
   return agents
     .map(
       (a) =>
-        '<div class="list-row">' +
+        '<div class="list-row" data-agent-id="' +
+        esc(a.id) +
+        '">' +
         glyph(...agentType(a)) +
         '<div class="row-main"><span class="row-title">' +
         esc(roleName(a)) +
@@ -88,6 +92,12 @@ function teamList(agents, detail = false) {
         ) +
         (detail && (a.tools || a.permitted_tools)?.length
           ? smallInfo('Tools · ' + (a.tools || a.permitted_tools).join(', '))
+          : '') +
+        (detail && a.budget_micros != null
+          ? smallInfo('Role spending limit · ' + usd(Number(a.budget_micros) / 1000000))
+          : '') +
+        (detail && a.instruction_version && owner
+          ? btn('Set role limit', 'role-limit', { id: a.id, small: true })
           : '') +
         '</div>' +
         status(a.status) +
@@ -121,8 +131,34 @@ function decisionCard(s, d, compact = false) {
       : d.recommendation
         ? '<p class="padt">' + esc(textValue(d.recommendation)) + '</p>'
         : '') +
+    (!compact && d.data?.open_choice ? block('Open choice', d.data.open_choice) : '') +
+    (!compact && Array.isArray(d.data?.prior_agreements)
+      ? d.data.prior_agreements
+          .map(
+            (agreement) =>
+              '<p><a class="resource-url" href="' +
+              esc(
+                route(s, 'initiative', agreement.run_id) + '/' + encodeURIComponent(agreement.id),
+              ) +
+              '">' +
+              esc('Earlier agreement · ' + agreement.outcome) +
+              '</a></p>',
+          )
+          .join('')
+      : '') +
     (!compact && choice.length
       ? '<p class="muted padt">Options · ' + esc(choice.map(human).join(' / ')) + '</p>'
+      : '') +
+    (!compact ? citedSources(d) : '') +
+    (!compact &&
+    !s.w.project.retired &&
+    Array.isArray(d.sources) &&
+    items(s.w.knowledge).some(
+      (m) =>
+        (m.source_url || m.card_url) &&
+        !items(d.sources).some((x) => x.source_id === m.source_id && x.revision === m.revision),
+    )
+      ? btn('Cite source', 'cite-source', { id: d.id, kind: d.run_id, small: true })
       : '') +
     (openDecision(d) && (!d.recipient || d.recipient === s.session.user.id)
       ? '<div class="buttons">' +
@@ -219,6 +255,27 @@ export function initiatives(s) {
   const rows = list(s.w, 'initiatives');
   return (
     heading('Initiatives', 'Follow each request from scope to verified preview.', launch(s)) +
+    (items(s.w.drafts).length
+      ? panel(
+          'Your private drafts',
+          items(s.w.drafts)
+            .map(
+              (draft) =>
+                '<div class="list-row">' +
+                glyph('clipboard-text') +
+                '<div class="row-main"><strong>' +
+                esc(draft.title) +
+                '</strong>' +
+                smallInfo('Run limit ' + usd(draft.run_limit_usd)) +
+                '</div>' +
+                (s.w.project.retired
+                  ? ''
+                  : btn('Review and launch', 'launch-draft', { id: draft.id, small: true })) +
+                '</div>',
+            )
+            .join(''),
+        )
+      : '') +
     (rows.length
       ? '<div class="toolbar"><label class="search-input">' +
         icon('magnifying-glass') +
@@ -360,8 +417,9 @@ export function initiative(s) {
   const b = r.budget || {},
     result = r.result,
     cand = r.candidate || {},
-    keys = r.scope || {},
     decisions = items(r.decisions).filter(openDecision),
+    recorded = items(r.decisions).filter((d) => !openDecision(d)),
+    linkedDecision = items(r.decisions).find((d) => d.id === s.linkedDecision),
     tasks = items(r.subtasks),
     events = items(r.events);
   const resultBody = result
@@ -385,9 +443,7 @@ export function initiative(s) {
         : '') +
       '</div>'
     : '';
-  const details = Object.entries(keys)
-    .map(([k, v]) => block(human(k), v))
-    .join('');
+  const details = scopeSummary(r.scope);
   const canStop = [
     'queued',
     'working',
@@ -429,6 +485,18 @@ export function initiative(s) {
     (r.stage ? '<span class="hint">' + esc(human(r.stage)) + '</span>' : '') +
     '</div>' +
     '<div class="columns"><div class="left-stack">' +
+    (s.linkedDecision
+      ? panel(
+          'Linked decision',
+          linkedDecision
+            ? decisionCard(s, linkedDecision) +
+                block(
+                  'Agreed outcome',
+                  (linkedDecision.data?.proposal || linkedDecision.data)?.outcome,
+                )
+            : empty('This decision was not found in this initiative.', '', 'book-open'),
+        )
+      : '') +
     (result ? panel('Delivery result', resultBody, { padded: true, sym: 'rocket-launch' }) : '') +
     (r.previous_run
       ? panel(
@@ -444,10 +512,44 @@ export function initiative(s) {
     (decisions.length
       ? panel('Needs a decision', decisions.map((d) => decisionCard(s, d)).join(''))
       : '') +
+    (recorded.length
+      ? panel(
+          'Recorded decisions',
+          recorded
+            .map(
+              (d) =>
+                '<a class="list-row" href="' +
+                esc(route(s, 'initiative', r.id) + '/' + encodeURIComponent(d.id)) +
+                '">' +
+                glyph('git-pull-request') +
+                '<div class="row-main"><strong>' +
+                esc(d.title) +
+                '</strong>' +
+                smallInfo('Answer · ' + human(d.answer)) +
+                '</div>' +
+                icon('arrow-right') +
+                '</a>',
+            )
+            .join(''),
+        )
+      : '') +
     (r.wait_reason || r.blocker || (['waiting_retry', 'blocked'].includes(r.status) && r.cause)
       ? panel('Waiting for', block('Reason', r.wait_reason || r.blocker || r.cause), {
           padded: true,
         })
+      : '') +
+    (Array.isArray(r.knowledge)
+      ? panel(
+          'Initiative sources',
+          r.knowledge.length
+            ? meetingResults(r.knowledge)
+            : empty('No meeting sources linked', '', 'book-open'),
+          {
+            action: s.w.project.retired
+              ? ''
+              : btn('Add transcript', 'meeting', { id: r.id, small: true, sym: 'plus' }),
+          },
+        )
       : '') +
     panel('Original request', '<div class="pre">' + esc(r.request || r.goal) + '</div>', {
       padded: true,
@@ -505,7 +607,7 @@ export function team(s) {
         ? btn('Invite a collaborator', 'invite', { primary: true, sym: 'plus' })
         : '',
     ) +
-    panel('Agents', teamList(agents, true), {
+    panel('Agents', teamList(agents, true, s.canManageProject && !s.w.project.retired), {
       action: Array.isArray(w.role_proposals)
         ? btn('Propose agent', 'role', { small: true, sym: 'plus' })
         : '',
@@ -637,6 +739,33 @@ export function resources(s) {
         ? btn('Check setup', 'provision', { sym: 'arrows-clockwise' })
         : '',
     ) +
+    (s.w.provider_operations?.length
+      ? panel(
+          'Provider operations',
+          s.w.provider_operations
+            .map(
+              (op) =>
+                '<article class="decision-item"><h3>' +
+                esc(human(op.kind)) +
+                '</h3>' +
+                status(op.status) +
+                block('Revision', op.revision) +
+                block('', op.error || op.detail) +
+                '<div class="inline-actions">' +
+                external('Provider result', op.result?.url) +
+                '</div></article>',
+            )
+            .join(''),
+        )
+      : '') +
+    (s.canManageProject && !s.w.project.retired
+      ? panel(
+          'Product data',
+          '<p class="hint">Install the product schema in this project’s assigned Supabase database.</p>' +
+            btn('Configure product data', 'product-data', { small: true }),
+          { padded: true },
+        )
+      : '') +
     historyPanel +
     (s.canManageProject
       ? panel(
@@ -812,7 +941,7 @@ export function routines(s) {
                   r.reviewer_name ||
                     s.w.agents?.find((a) => a.id === (r.reviewer_id || r.reviewer))?.name ||
                     r.reviewer ||
-                    'No reviewer selected',
+                    'Project reviewer',
                 ) +
                 '</p></div>' +
                 status('manual') +
@@ -850,7 +979,11 @@ export function meetingResults(rows) {
             '<div class="inline-actions">' +
             external('Meeting card', m.card_url) +
             external('Source revision', m.source_url) +
-            '</div></article>',
+            external('Pull request', m.pull_request) +
+            '</div>' +
+            status(m.status) +
+            block('', m.error) +
+            '</article>',
         )
         .join('')
     : empty(
@@ -909,7 +1042,103 @@ export function knowledge(s) {
     )
   );
 }
+export function activity(s) {
+  const d = s.w.activity || {},
+    inbox = items(d.inbox),
+    artifacts = items(d.artifacts),
+    chat = items(d.chats);
+  return (
+    heading(
+      'Project activity',
+      'Messages, deliverables and assignments in the current project.',
+      s.w.project.retired ? '' : btn('Post message', 'chat', { primary: true, sym: 'plus' }),
+    ) +
+    panel(
+      'Search this project',
+      '<form id="activity-search" class="inline-actions"><label class="search-input">' +
+        icon('magnifying-glass') +
+        '<input type="search" name="query" aria-label="Search this project" maxlength="250" required placeholder="Initiatives, decisions, artifacts, messages…"></label><button class="btn" type="submit">Search</button></form><div id="activity-results" role="status"></div>',
+      { padded: true },
+    ) +
+    panel(
+      'Inbox · ' + inbox.length,
+      inbox.length
+        ? inbox
+            .map(
+              (item) =>
+                '<a class="list-row" href="' +
+                esc(route(s, 'initiative', item.run_id)) +
+                '"><span class="row-main"><strong>' +
+                esc(item.title) +
+                '</strong>' +
+                smallInfo(item.category) +
+                '</span>' +
+                status(item.status) +
+                '</a>',
+            )
+            .join('')
+        : empty('Inbox is empty', '', 'check-circle'),
+    ) +
+    panel(
+      'Artifacts · ' + artifacts.length,
+      artifacts.length
+        ? artifacts
+            .map(
+              (a) =>
+                '<div class="list-row"><div class="row-main"><strong>' +
+                esc(a.title) +
+                '</strong><div>' +
+                external(a.category, a.url) +
+                '</div></div>' +
+                status(a.status) +
+                '</div>',
+            )
+            .join('')
+        : empty('No project artifacts yet', '', 'stack'),
+    ) +
+    panel(
+      'Project chat',
+      chat.length
+        ? chat
+            .map(
+              (m) =>
+                '<article class="decision-item"><h3>' +
+                esc(m.author) +
+                '</h3>' +
+                smallInfo(dateText(m.created_at)) +
+                block('', m.text) +
+                '</article>',
+            )
+            .join('')
+        : empty('No project messages', '', 'users-three'),
+    )
+  );
+}
+export function searchResults(s, data) {
+  const results = items(data.results);
+  if (!results.length) return empty('No matching items', '', 'magnifying-glass');
+  return (
+    '<p class="hint">' +
+    esc(data.count) +
+    ' matches</p>' +
+    results
+      .map(
+        (r) =>
+          '<div class="list-row"><div class="row-main"><strong>' +
+          esc(r.title) +
+          '</strong>' +
+          smallInfo(r.category) +
+          '</div>' +
+          (r.run_id
+            ? '<a href="' + esc(route(s, 'initiative', r.run_id)) + '">Open initiative</a>'
+            : external('Open', r.url)) +
+          '</div>',
+      )
+      .join('')
+  );
+}
 export const pages = {
+  activity,
   overview,
   initiatives,
   initiative,

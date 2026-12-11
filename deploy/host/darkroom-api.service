@@ -6,9 +6,11 @@ After=network.target darkroom-paperclip.service
 User=darkroom-web
 Group=darkroom-data
 WorkingDirectory=/opt/darkroom/current
+Environment=DARKROOM_SHARED_DATA=1
 Environment=DARKROOM_DATA=/var/lib/darkroom
 EnvironmentFile=/etc/darkroom/api.env
-ExecStart=/opt/darkroom/venv/bin/python -m uvicorn factory.app:app --host 0.0.0.0 --port 8000
+EnvironmentFile=/etc/darkroom/browser.env
+ExecStart=/opt/darkroom/current/.venv/bin/python -m uvicorn factory.app:app --host 0.0.0.0 --port 8000
 Restart=on-failure
 RestartSec=5
 UMask=0007

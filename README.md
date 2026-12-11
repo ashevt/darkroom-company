@@ -2,7 +2,7 @@
 
 Darkroom Factory gives a founder a workspace for building software with a small team of agents. A founder describes an outcome, a Product Manager agrees on an example, a Developer ships a preview, and an independent Reviewer checks the revision. The founder can follow one initiative from the original request to the result, including what it cost.
 
-**Pilot status.** The portal and supervisor have delivered a manually authorized change through real OpenAI calls, an independent review and an exact-revision Vercel preview. The pilot used private local Git and a one-use founder login. A shared installation needs its own runtime grants. [Run the factory](docs/run_factory.md) · [Read the delivery evidence](journal/2026-12-11-delivery-pilot.md)
+**Pilot status.** The portal and supervisor have delivered a manually authorized change through real OpenAI calls, an independent review and an exact-revision Vercel preview. The pilot used private local Git and a one-use founder login. A shared HTTPS installation needs a dedicated host, a factory Google client, and a product repository grant. [Run the factory](docs/run_factory.md) · [Read the delivery evidence](journal/2026-12-11-delivery-pilot.md)
 
 | If you want to… | Start here |
 | --- | --- |

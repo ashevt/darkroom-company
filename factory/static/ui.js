@@ -61,6 +61,24 @@ export function external(label, url) {
         '</a>'
     : '';
 }
+export function citedSources(d) {
+  const sources = items(d.sources);
+  if (!sources.length) return '';
+  return (
+    '<div class="padt"><strong>Sources cited</strong><ul>' +
+    sources
+      .map(
+        (m) =>
+          '<li>' +
+          (external(m.title || 'Meeting source', m.source_url || m.card_url) ||
+            esc(m.title || 'Meeting source')) +
+          (m.cited_at ? ' · ' + esc(dateText(m.cited_at)) : '') +
+          '</li>',
+      )
+      .join('') +
+    '</ul></div>'
+  );
+}
 export function btn(
   label,
   action,
@@ -194,6 +212,25 @@ export const block = (title, val) =>
       esc(textValue(val)) +
       '</div></div>'
     : '';
+export function scopeSummary(scope) {
+  if (!scope || typeof scope !== 'object') return '';
+  const example = scope.example;
+  const check =
+    example && typeof example === 'object'
+      ? block('Given', example.given) +
+        block('When', example.when) +
+        block('Then', example.then) +
+        block('Expected value', example.expected) +
+        block('Reference', example.reference)
+      : block('Example', example);
+  return (
+    block('Agreed outcome', scope.outcome) +
+    block('For whom', scope.user) +
+    block('Conditions', scope.conditions) +
+    block('Out of scope', scope.exclusions) +
+    check
+  );
+}
 export const roleName = (a) => a.name || human(a.role) || 'Agent';
 export function agentType(a) {
   const name = (a.role || a.name || '').toLowerCase();

@@ -1,3 +1,3 @@
 # Start here
 
-Read your assignment in roles/ and the current product contract in docs/. Follow specs/ for observable examples, public/ for the application and knowledge/ for accepted decisions and sources. Make changes on the assigned run's branch. Only the release owner may authorize production.
+Read your assignment in roles/. Follow the [product contract](docs/AGENTS.md) to the current clause and its executable example. The [acceptance guide](specs/AGENTS.md) explains how to check a change. Use the [project knowledge guide](knowledge/AGENTS.md) for decisions and sources. Application files live in public/. Make changes on the assigned run's branch. Only the release owner may authorize production.

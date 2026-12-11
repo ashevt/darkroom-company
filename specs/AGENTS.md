@@ -15,13 +15,17 @@ Give each independently meaningful outcome a fresh fixture. Use Given for reacha
 
 ## Check the design locally
 
-From the repository root, with Python 3.11+ and Git installed, use an isolated Python environment.
+From the repository root, use Python 3.11+, Git and Node.js in your environment. The browser examples use system Chromium or the Chromium version installed by Playwright.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install gherkin-official==43.1.0
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m playwright install chromium
 .venv/bin/python specs/check.py
 .venv/bin/python specs/check.py --coverage
+.venv/bin/python specs/acceptance.py --strict --details
 ```
 
-The checker parses Gherkin, expands examples and verifies the clause-to-case mapping. The [Git exercise](../examples/meeting_revision.md) checks a real local behavior. Platform step implementations and a running factory are still needed for behavioral acceptance. For a feature change, save an expected failure against the original version, then repeat the same example against the corrected revision with a run ID and commit. [Evidence still needed](../planning/coverage.md)
+The checker validates the inventory and clause tags. The [behavior runner](acceptance.py) executes each fully bound English case and reports the remaining step gaps. Use the [binding guide](steps/AGENTS.md) when implementing an example. The [acceptance report](../planning/acceptance.md) records which scenarios use deterministic provider responses and which need live or human evidence. The [Git exercise](../examples/meeting_revision.md) separately demonstrates a historical citation.
+
+Native project grant and wake-policy checks run in [native.feature](native.feature). The [integration evidence](../journal/2026-12-11-paperclip-evidence.md) records the separate real-server verification.

@@ -21,14 +21,23 @@ case "$(uname -m)" in
     aarch64) arch=arm64; checksum=6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c ;;
     *) echo "Unsupported Node architecture." >&2; exit 1 ;;
 esac
+download="$(mktemp -d "$base/.download-XXXXXX")"
+stage=""
+cleanup() {
+    rm -rf -- "$download"
+    if [[ -n "$stage" ]]; then rm -rf -- "$stage"; fi
+}
+trap cleanup EXIT
 node_dir="$base/node-v$node_version-linux-$arch"
 if [[ ! -x "$node_dir/bin/node" ]]; then
-    archive="$(mktemp)"
-    trap 'rm -f "$archive"' EXIT
-    curl -fsSL --retry 3 --max-time 180 "https://nodejs.org/dist/v$node_version/node-v$node_version-linux-$arch.tar.xz" -o "$archive"
+    archive="$download/node.tar.xz"
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 180 "https://nodejs.org/dist/v$node_version/node-v$node_version-linux-$arch.tar.xz" -o "$archive"
     echo "$checksum  $archive" | sha256sum --check --status
-    tar -xJf "$archive" -C "$base"
-    chmod -R a+rX "$node_dir"
+    tar -xJf "$archive" -C "$download"
+    baked="$download/node-v$node_version-linux-$arch"
+    test "$("$baked/bin/node" --version)" = "v$node_version"
+    chmod -R a+rX "$baked"
+    mv -T "$baked" "$node_dir"
 fi
 ln -sfn "$node_dir" "$base/node"
 release=2026.1207.0
@@ -37,7 +46,7 @@ install -d -m 0755 "$base/releases"
 if [[ ! -f "$app/.complete" ]]; then
     stage="$(mktemp -d "$base/releases/.install-XXXXXX")"
     install -m 0644 "$src/package.json" "$src/package-lock.json" "$stage/"
-    (cd "$stage"; PATH="$base/node/bin:$PATH" "$base/node/bin/npm" install --omit=dev --ignore-scripts --no-audit --no-fund)
+    (cd "$stage"; PATH="$base/node/bin:$PATH" "$base/node/bin/npm" --cache "$download/npm-cache" install --omit=dev --ignore-scripts --no-audit --no-fund)
     (cd "$stage/node_modules/@embedded-postgres/linux-$arch"; "$base/node/bin/node" scripts/hydrate-symlinks.js)
     touch "$stage/.complete"
     chmod -R a+rX "$stage"

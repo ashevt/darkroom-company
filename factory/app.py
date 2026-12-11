@@ -13,13 +13,15 @@ from fastapi.responses import JSONResponse, PlainTextResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import access, recovery
+from . import access, recovery, activity
 from .db import initialize, root, uid, audit, write
 from .identity import routes, actor, db_dependency, email_address, invited_person
 from .engine import Engine, WorkflowError
 from .provision import Provisioner
-from .knowledge import KnowledgeError, project_store
+from .knowledge import KnowledgeError, accepted_clause, project_store
+from .provider_queue import released_operations
 from .growth import Catalog
+from .draft_routes import drafts, register_drafts
 from .growth_routes import register_growth
 from .project_routes import routes as project_routes
 from .product_providers import ProvisionError
@@ -45,13 +47,8 @@ static = Path(__file__).parent / "static"
 
 @app.middleware("http")
 async def response_policy(req: Request, call_next):
-    if (
-        req.headers.get("content-length", "").isdigit()
-        and int(req.headers["content-length"]) > 2_000_000
-    ):
-        return JSONResponse(
-            {"detail": "Request exceeds the two megabyte limit."}, status_code=413
-        )
+    if req.headers.get("content-length", "").isdigit() and int(req.headers["content-length"]) > 2_000_000:
+        return JSONResponse({"detail": "Request exceeds the two megabyte limit."}, status_code=413)
     result = await call_next(req)
     result.headers["X-Content-Type-Options"] = "nosniff"
     result.headers["Referrer-Policy"] = "same-origin"
@@ -70,23 +67,17 @@ async def workflow_error(req, err):
 
 @app.exception_handler(ProvisionError)
 async def provider_error(req, err):
-    return JSONResponse(
-        {"detail": str(err)[:400], "provider": err.provider}, status_code=409
-    )
+    return JSONResponse({"detail": str(err)[:400], "provider": err.provider}, status_code=409)
 
 
 @app.exception_handler(ValueError)
 async def invalid(req, err):
-    return JSONResponse(
-        {"detail": "Invalid input for this operation."}, status_code=400
-    )
+    return JSONResponse({"detail": "Invalid input for this operation."}, status_code=400)
 
 
 @app.exception_handler(PermissionError)
 async def denied(req, err):
-    return JSONResponse(
-        {"detail": "Access to this item is restricted."}, status_code=403
-    )
+    return JSONResponse({"detail": "Access to this item is restricted."}, status_code=403)
 
 
 @app.exception_handler(FileNotFoundError)
@@ -108,8 +99,12 @@ class Initiative(BaseModel):
 
 
 class Routine(Named):
-    reviewer_id: str = ""
+    reviewer_id: str | None = "Reviewer"
     request: str = Field(default="", max_length=24000)
+
+
+class RoutineReviewer(BaseModel):
+    reviewer_id: str | None
 
 
 class Invite(BaseModel):
@@ -142,7 +137,10 @@ def live_project(p):
 @app.get("/api/health")
 def health(db=Depends(db_dependency)):
     db.execute("SELECT id FROM projects LIMIT 1").fetchone()
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "dynamic_browser": os.getenv("DARKROOM_BROWSER_AVAILABLE", "false").lower() == "true",
+    }
 
 
 @app.get("/api/companies")
@@ -154,9 +152,7 @@ def companies(db=Depends(db_dependency), user=Depends(actor)):
 def add_company(body: Named, db=Depends(db_dependency), user=Depends(actor)):
     if not user["operator"]:
         raise HTTPException(403, "Factory owner access is required.")
-    return access.add_company(
-        db, user["id"], title(body.name), body.request_key or uid()
-    )
+    return access.add_company(db, user["id"], title(body.name), body.request_key or uid())
 
 
 @app.get("/api/companies/{cid}/projects")
@@ -166,15 +162,11 @@ def projects(cid: str, db=Depends(db_dependency), user=Depends(actor)):
 
 @app.post("/api/companies/{cid}/projects")
 def add_project(cid: str, body: Named, db=Depends(db_dependency), user=Depends(actor)):
-    return access.add_project(
-        db, cid, user["id"], title(body.name), body.request_key or uid()
-    )
+    return access.add_project(db, cid, user["id"], title(body.name), body.request_key or uid())
 
 
 @app.post("/api/companies/{cid}/invitations")
-def invite_company(
-    cid: str, body: Invite, db=Depends(db_dependency), user=Depends(actor)
-):
+def invite_company(cid: str, body: Invite, db=Depends(db_dependency), user=Depends(actor)):
     with write(db):
         if access.company(db, cid, user["id"])["role"] != "owner":
             raise HTTPException(403, "Company owner access is required.")
@@ -188,9 +180,7 @@ def invite_company(
 
 
 @app.delete("/api/companies/{cid}/members/{person}")
-def revoke_company(
-    cid: str, person: str, db=Depends(db_dependency), user=Depends(actor)
-):
+def revoke_company(cid: str, person: str, db=Depends(db_dependency), user=Depends(actor)):
     with write(db):
         if access.company(db, cid, user["id"])["role"] != "owner":
             raise HTTPException(403, "Company owner access is required.")
@@ -215,15 +205,9 @@ def revoke(pid: str, person: str, db=Depends(db_dependency), user=Depends(actor)
         p = scoped(pid, db, user, True)
         current = access.project(db, pid, person)
         if current["role"] == "owner":
-            raise HTTPException(
-                403, "A company owner retains ownership of its projects."
-            )
-        db.execute(
-            "DELETE FROM project_members WHERE project=? AND user_id=?", (pid, person)
-        )
-        db.execute(
-            "INSERT OR IGNORE INTO project_exclusions VALUES(?,?)", (pid, person)
-        )
+            raise HTTPException(403, "A company owner retains ownership of its projects.")
+        db.execute("DELETE FROM project_members WHERE project=? AND user_id=?", (pid, person))
+        db.execute("INSERT OR IGNORE INTO project_exclusions VALUES(?,?)", (pid, person))
         audit(db, p["company"], pid, user["id"], "membership.revoked", person)
     return {"revoked": True}
 
@@ -239,9 +223,7 @@ def resource_status(db, p):
         if isinstance(rows, dict)
         else rows
     )
-    setup = db.execute(
-        "SELECT status,detail FROM setup_jobs WHERE project=?", (p["id"],)
-    ).fetchone()
+    setup = db.execute("SELECT status,detail FROM setup_jobs WHERE project=?", (p["id"],)).fetchone()
     return resources, dict(setup) if setup else {"status": "pending", "detail": ""}
 
 
@@ -271,10 +253,7 @@ def list_runs(db, p):
             (p["id"],),
         )
     }
-    return [
-        dict(r, **{k: v for k, v in extra.get(r["id"], {}).items() if k != "id"})
-        for r in runs
-    ]
+    return [dict(r, **{k: v for k, v in extra.get(r["id"], {}).items() if k != "id"}) for r in runs]
 
 
 @app.get("/api/projects/{pid}/workspace")
@@ -291,20 +270,27 @@ def workspace(pid: str, db=Depends(db_dependency), user=Depends(actor)):
             (pid,),
         )
     ]
+    runs = list_runs(db, p)
+    knowledge = kb(db, p, user)
+    decisions = knowledge.with_citations(eng.decisions(cid, pid, user["id"], pending_only=False))
+    notes = knowledge.meetings()
     return {
+        "activity": activity.activity(db, p, user["id"], runs, decisions, notes),
         "company": access.company(db, cid, user["id"]),
         "project": p,
         "agents": access.agent_roster(db, pid) + catalog.roster(),
         "departments": catalog.departments(),
         "role_proposals": catalog.proposals(),
-        "initiatives": list_runs(db, p),
-        "decisions": eng.decisions(cid, pid, user["id"]),
+        "initiatives": runs,
+        "decisions": decisions,
         "resources": resources,
+        "provider_operations": released_operations(db, cid, pid),
         "setup": setup,
         "budget": eng.budget(cid, pid),
         "members": access.roster(db, pid),
         "routines": routines,
-        "knowledge": kb(db, p, user).meetings(),
+        "drafts": drafts(db, pid, user["id"]),
+        "knowledge": notes,
     }
 
 
@@ -336,7 +322,7 @@ def start_run(db, p, user, body, routine=None):
             run_limit_usd=body.run_limit_usd,
             previous_run=body.previous_run,
         )
-        reviewer = routine["reviewer"] if routine else project_reviewer(db, p["id"], "")
+        reviewer = (routine["reviewer"] if routine else "") or project_reviewer(db, p["id"], "Reviewer")
         db.execute(
             "INSERT OR IGNORE INTO run_index VALUES(?,?,?,?,?,?,?)",
             (
@@ -353,9 +339,7 @@ def start_run(db, p, user, body, routine=None):
 
 
 @app.post("/api/projects/{pid}/initiatives")
-def create_run(
-    pid: str, body: Initiative, db=Depends(db_dependency), user=Depends(actor)
-):
+def create_run(pid: str, body: Initiative, db=Depends(db_dependency), user=Depends(actor)):
     return start_run(db, scoped(pid, db, user), user, body)
 
 
@@ -367,7 +351,13 @@ def initiative(pid: str, rid: str, db=Depends(db_dependency), user=Depends(actor
         "SELECT title,reviewer,routine FROM run_index WHERE id=? AND project=?",
         (rid, pid),
     ).fetchone()
-    return {**result, **(dict(row) if row else {})}
+    knowledge = kb(db, p, user)
+    return {
+        **result,
+        **(dict(row) if row else {}),
+        "decisions": knowledge.with_citations(result["decisions"]),
+        "knowledge": knowledge.for_initiative(rid),
+    }
 
 
 @app.post("/api/projects/{pid}/initiatives/{rid}/stop")
@@ -387,9 +377,7 @@ def decide(db, p, user, rid, did, body):
         and "revision" in decision
         and str(body.revision) != str(decision["revision"])
     ):
-        raise HTTPException(
-            409, "This decision has been revised. Reload the current choice."
-        )
+        raise HTTPException(409, "This decision has been revised. Reload the current choice.")
     return eng.answer(
         p["company"],
         p["id"],
@@ -415,9 +403,7 @@ def answer(
 
 
 @app.post("/api/projects/{pid}/decisions/{did}/answer")
-def answer_in_project(
-    pid: str, did: str, body: Answer, db=Depends(db_dependency), user=Depends(actor)
-):
+def answer_in_project(pid: str, did: str, body: Answer, db=Depends(db_dependency), user=Depends(actor)):
     p = scoped(pid, db, user)
     eng = Engine(db)
     for r in eng.runs(p["company"], pid):
@@ -435,12 +421,10 @@ def project_reviewer(db, pid, rid):
 
 
 @app.post("/api/projects/{pid}/routines")
-def add_routine(
-    pid: str, body: Routine, db=Depends(db_dependency), user=Depends(actor)
-):
+def add_routine(pid: str, body: Routine, db=Depends(db_dependency), user=Depends(actor)):
     p = scoped(pid, db, user, True)
     live_project(p)
-    reviewer = project_reviewer(db, pid, body.reviewer_id)
+    reviewer = project_reviewer(db, pid, body.reviewer_id) if body.reviewer_id else ""
     key = body.request_key or uid()
     with write(db):
         db.execute(
@@ -458,13 +442,13 @@ def add_routine(
 def edit_routine(
     pid: str,
     routine_id: str,
-    body: dict,
+    body: RoutineReviewer,
     db=Depends(db_dependency),
     user=Depends(actor),
 ):
     with write(db):
         scoped(pid, db, user, True)
-        reviewer = project_reviewer(db, pid, body.get("reviewer_id", ""))
+        reviewer = project_reviewer(db, pid, body.reviewer_id) if body.reviewer_id else ""
         if not db.execute(
             "UPDATE routine_config SET reviewer=? WHERE id=? AND project=?",
             (reviewer, routine_id, pid),
@@ -482,9 +466,7 @@ def run_routine(
     user=Depends(actor),
 ):
     p = scoped(pid, db, user)
-    row = db.execute(
-        "SELECT * FROM routine_config WHERE project=? AND id=?", (pid, routine_id)
-    ).fetchone()
+    row = db.execute("SELECT * FROM routine_config WHERE project=? AND id=?", (pid, routine_id)).fetchone()
     if row is None:
         raise HTTPException(404, "Routine not found.")
     data = Initiative(
@@ -493,6 +475,31 @@ def run_routine(
         request_key=body.get("request_key"),
     )
     return start_run(db, p, user, data, row)
+
+
+@app.post("/api/knowledge/meetings")
+def unscoped_meeting(user=Depends(actor)):
+    raise HTTPException(409, "Choose the destination company and project before saving the transcript.")
+
+
+@app.post("/api/projects/{pid}/initiatives/{rid}/decisions/{did}/sources")
+def cite_source(pid: str, rid: str, did: str, body: dict, db=Depends(db_dependency), user=Depends(actor)):
+    project = scoped(pid, db, user)
+    live_project(project)
+    run = Engine(db).get(project["company"], pid, rid)
+    if not any(d["id"] == did for d in run["decisions"]):
+        raise HTTPException(404, "Decision not found.")
+    return kb(db, project, user).cite(did, body.get("source_id"), body.get("revision"))
+
+
+@app.get(
+    "/api/projects/{pid}/knowledge/clauses/{did}/{revision}/{clause}", response_class=PlainTextResponse
+)
+def cited_clause(
+    pid: str, did: str, revision: str, clause: str, db=Depends(db_dependency), user=Depends(actor)
+):
+    project = scoped(pid, db, user)
+    return accepted_clause(db, project["company"], pid, did, revision, clause)
 
 
 @app.get("/api/projects/{pid}/knowledge/meetings")
@@ -504,7 +511,19 @@ def meetings(pid: str, db=Depends(db_dependency), user=Depends(actor)):
 def intake(pid: str, body: dict, db=Depends(db_dependency), user=Depends(actor)):
     p = scoped(pid, db, user)
     live_project(p)
+    if body.get("initiative_id") is not None:
+        Engine(db)
+        rid = body["initiative_id"]
+        if (
+            not isinstance(rid, str)
+            or not db.execute(
+                "SELECT 1 FROM dr_runs WHERE company=? AND project=? AND id=?",
+                (p["company"], pid, rid),
+            ).fetchone()
+        ):
+            raise HTTPException(404, "Initiative not found in this project.")
     allowed = {
+        "initiative_id",
         "title",
         "text",
         "source_id",
@@ -516,33 +535,25 @@ def intake(pid: str, body: dict, db=Depends(db_dependency), user=Depends(actor))
         "approved_summary",
         "conclusions",
     }
-    if not all(
-        isinstance(body.get(k), str) and body[k].strip() for k in ("title", "text")
-    ):
+    if not all(isinstance(body.get(k), str) and body[k].strip() for k in ("title", "text")):
         raise HTTPException(422, "Provide a meeting title and transcript.")
     return kb(db, p, user).capture(**{k: v for k, v in body.items() if k in allowed})
 
 
 @app.get("/api/projects/{pid}/knowledge/meetings/{source_id}")
-def meeting_card(
-    pid: str, source_id: str, db=Depends(db_dependency), user=Depends(actor)
-):
+def meeting_card(pid: str, source_id: str, db=Depends(db_dependency), user=Depends(actor)):
     return kb(db, scoped(pid, db, user), user).meeting(source_id)
 
 
 @app.post("/api/projects/{pid}/knowledge/meetings/{source_id}/refresh")
-def refresh_meeting(
-    pid: str, source_id: str, db=Depends(db_dependency), user=Depends(actor)
-):
+def refresh_meeting(pid: str, source_id: str, db=Depends(db_dependency), user=Depends(actor)):
     project = scoped(pid, db, user)
     live_project(project)
     return kb(db, project, user).refresh(source_id)
 
 
 @app.get("/api/projects/{pid}/knowledge/context")
-def knowledge_context(
-    pid: str, q: str, limit: int = 4, db=Depends(db_dependency), user=Depends(actor)
-):
+def knowledge_context(pid: str, q: str, limit: int = 4, db=Depends(db_dependency), user=Depends(actor)):
     return kb(db, scoped(pid, db, user), user).context(q, limit)
 
 
@@ -550,9 +561,7 @@ def knowledge_context(
     "/api/projects/{pid}/knowledge/files/{commit}/{path:path}",
     response_class=PlainTextResponse,
 )
-def read_knowledge(
-    pid: str, commit: str, path: str, db=Depends(db_dependency), user=Depends(actor)
-):
+def read_knowledge(pid: str, commit: str, path: str, db=Depends(db_dependency), user=Depends(actor)):
     return kb(db, scoped(pid, db, user), user).read_file(commit, path)
 
 
@@ -560,9 +569,7 @@ def read_knowledge(
     "/api/projects/{pid}/knowledge/sources/{sid}/{revision}",
     response_class=PlainTextResponse,
 )
-def read_source(
-    pid: str, sid: str, revision: str, db=Depends(db_dependency), user=Depends(actor)
-):
+def read_source(pid: str, sid: str, revision: str, db=Depends(db_dependency), user=Depends(actor)):
     return kb(db, scoped(pid, db, user), user).source(sid, revision)
 
 
@@ -571,7 +578,9 @@ def index():
     return FileResponse(static / "index.html")
 
 
+activity.register(app, kb, list_runs)
 app.include_router(project_routes)
+register_drafts(app, start_run)
 register_growth(app, db_dependency, actor, scoped)
 
 app.mount("/static", StaticFiles(directory=static), name="static")

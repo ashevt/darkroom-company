@@ -1,6 +1,6 @@
 import { esc, enc, icon, brand, items, openDecision, originPath, empty, btn } from './ui.js';
 import { navigation, welcome, shell, noCompanies, noProjects } from './layout.js';
-import { pages, filterRuns, meetingResults } from './views.js';
+import { pages, filterRuns, meetingResults, searchResults } from './views.js';
 import { makeDialog, dialogMarkup } from './dialogs.js';
 
 const app = document.querySelector('#app'),
@@ -66,8 +66,11 @@ async function api(url, { method = 'GET', payload, anonymous = false } = {}) {
 function readRoute() {
   if (!location.hash.startsWith('#/')) return {};
   try {
-    const [company, project, view, run] = location.hash.slice(2).split('/').map(decodeURIComponent);
-    return { company, project, view, run };
+    const [company, project, view, run, decision] = location.hash
+      .slice(2)
+      .split('/')
+      .map(decodeURIComponent);
+    return { company, project, view, run, decision };
   } catch {
     return {};
   }
@@ -115,6 +118,7 @@ function render(body, { focus = false } = {}) {
   if (s.w?.project?.retired) {
     const writable = new Set([
       'provision',
+      'product-data',
       'initiative',
       'routine',
       'run-routine',
@@ -198,6 +202,7 @@ async function load({ preserve = false, forceFocus = false } = {}) {
     s.projects = [];
     s.view = requested.view || 'overview';
     s.run = requested.run || '';
+    s.linkedDecision = requested.decision || '';
     app.innerHTML =
       '<main class="startup" id="main" tabindex="-1">' +
       brand() +
@@ -256,6 +261,7 @@ async function load({ preserve = false, forceFocus = false } = {}) {
     }
     s.view = Object.hasOwn(pages, requested.view) ? requested.view : 'overview';
     s.run = requested.run || '';
+    s.linkedDecision = requested.decision || '';
     if (s.view === 'initiative' && !s.run) s.view = 'initiatives';
     const base = '/api/projects/' + enc(project.id);
     const [workspace, detail] = await Promise.all([
@@ -270,7 +276,9 @@ async function load({ preserve = false, forceFocus = false } = {}) {
       items(workspace.role_proposals).filter(
         (p) => p.status === 'awaiting_owner' && p.owner === s.session.user.id,
       ).length;
-    const canonical = originPath(s.company, s.project, s.view, s.run);
+    const canonical =
+      originPath(s.company, s.project, s.view, s.run) +
+      (s.view === 'initiative' && s.linkedDecision ? '/' + enc(s.linkedDecision) : '');
     if (canonical !== location.hash) history.replaceState(null, '', canonical);
     if (!preserve || !same || !modal.open) paint({ focus: forceFocus });
   } catch (err) {
@@ -387,17 +395,21 @@ modal.addEventListener('submit', async (e) => {
   const slot = form.querySelector('.form-status');
   const submit = form.querySelector('[type="submit"]');
   try {
-    const spec = current.prepare(values, raw);
+    const alternate = e.submitter?.value === 'alternate';
+    const spec = current.prepare(values, raw, alternate);
     sending = true;
     submit.disabled = true;
     slot.textContent = 'Saving…';
     const out = await api(spec.url, spec);
     closeDialog();
-    if (current.next === 'company') nav(out.id, '');
+    if (alternate && current.action === 'initiative') {
+      if (s.view === 'initiatives') await load();
+      else nav(s.company, s.project, 'initiatives');
+    } else if (current.next === 'company') nav(out.id, '');
     else if (current.next === 'project') nav(s.company, out.id);
     else if (current.next === 'initiative') nav(s.company, s.project, 'initiative', out.id);
     else await load({ preserve: true });
-    notify(current.message || 'Saved.');
+    notify(alternate ? 'Private draft saved.' : current.message || 'Saved.');
   } catch (err) {
     slot.className = 'form-status error-box';
     slot.textContent = err.message;
@@ -449,18 +461,26 @@ document.addEventListener('click', async (e) => {
   showDialog(action, a.dataset.id, a.dataset.kind);
 });
 document.addEventListener('submit', async (e) => {
-  if (e.target.id !== 'knowledge-search') return;
+  if (!['knowledge-search', 'activity-search'].includes(e.target.id)) return;
   e.preventDefault();
   const form = e.target,
     project = s.project,
-    target = document.getElementById('knowledge-results'),
+    target = document.getElementById(
+      form.id === 'activity-search' ? 'activity-results' : 'knowledge-results',
+    ),
     query = new FormData(form).get('query').trim();
   target.textContent = 'Searching…';
   try {
     const rows = await api(
-      '/api/projects/' + enc(project) + '/knowledge/context?q=' + enc(query) + '&limit=12',
+      '/api/projects/' +
+        enc(project) +
+        (form.id === 'activity-search' ? '/search?q=' : '/knowledge/context?q=') +
+        enc(query) +
+        (form.id === 'activity-search' ? '' : '&limit=12'),
     );
-    if (target.isConnected && s.project === project) target.innerHTML = meetingResults(items(rows));
+    if (target.isConnected && s.project === project)
+      target.innerHTML =
+        form.id === 'activity-search' ? searchResults(s, rows) : meetingResults(items(rows));
   } catch (error) {
     if (target.isConnected) target.textContent = error.message;
   }
