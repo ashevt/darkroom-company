@@ -381,11 +381,17 @@ class Provisioner:
                 )
             return {**info, "provider_status": info["status"]}
 
+        static_projects = os.getenv("DARKROOM_STATIC_PREVIEW_PROJECTS", "").split()
         for kind, action in (
             ("repository", repository),
             ("hosting", hosting),
             ("supabase", database),
         ):
+            if kind == "supabase" and f"{company}/{project}" in static_projects:
+                existing = self._bindings(company, project).get(kind, {})
+                if existing.get("status") != "ready":
+                    self._bind(company, project, kind, {"status": "unused", "detail": "Static preview without product accounts or storage."})
+                continue
             try:
                 result = self._job(company, project, "bind-" + kind, action)
                 self._bind(company, project, kind, {**result, "status": "ready"})
@@ -854,8 +860,12 @@ class Provisioner:
             "ready"
             if all(
                 data.get(k, {}).get("status") == "ready"
-                for k in ("repository", "hosting", "supabase", "roles")
+                for k in ("repository", "hosting", "roles")
             )
+            and (data.get("supabase", {}).get("status") == "ready" or (
+                data.get("supabase", {}).get("status") == "unused" and
+                f"{company}/{project}" in os.getenv("DARKROOM_STATIC_PREVIEW_PROJECTS", "").split()
+            ))
             else "pending"
         )
         active_setup = self.db.execute(

@@ -95,6 +95,13 @@ class ProjectProvisionTest(unittest.TestCase):
         self.assertEqual(result["setup_status"], "ready", result)
         return self.s.snapshot(*self.scope)
 
+    def test_static_preview_skips_store_only_for_configured_project(self):
+        with patch.dict(os.environ, {"DARKROOM_STATIC_PREVIEW_PROJECTS": "/".join(self.scope)}):
+            result = self.s.provision(*self.scope)
+            self.assertEqual(result["setup_status"], "ready")
+            self.assertEqual(result["resources"]["supabase"]["status"], "unused")
+        self.assertEqual(self.s.status(*self.scope)["setup_status"], "pending")
+
     def test_repeated_provision_returns_same_real_repository_and_versioned_roles(self):
         first = self.setup_project()
         self.setup_project()
