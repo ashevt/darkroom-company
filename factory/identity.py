@@ -14,6 +14,7 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, JSONResponse
 
+from . import board_auth
 from .db import connect, uid, write
 
 routes = APIRouter()
@@ -154,7 +155,7 @@ def set_cookie(response, name, token, seconds, path="/"):
     )
 
 
-def logged_in(db, person_id, *, ticket=False):
+def logged_in(db, person_id, *, ticket=False, native_token=None):
     token, csrf = secrets.token_urlsafe(40), secrets.token_urlsafe(24)
     db.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
     db.execute(
@@ -167,8 +168,14 @@ def logged_in(db, person_id, *, ticket=False):
         else RedirectResponse("/", status_code=303)
     )
     set_cookie(response, session_cookie, token, 43200)
-    if os.getenv("DARKROOM_BOARD_OWNER"):
-        response.delete_cookie("paperclip-default.session_token")
+    if native_token:
+        db.execute(
+            "INSERT INTO board_sessions VALUES(?,?)",
+            (digest(token), digest(native_token)),
+        )
+        set_cookie(response, board_auth.COOKIE, native_token, 43200)
+    elif os.getenv("DARKROOM_BOARD_OWNER"):
+        response.delete_cookie(board_auth.COOKIE)
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
@@ -187,7 +194,7 @@ def get_session(req: Request, db=Depends(db_dependency)):
 
 
 @routes.get("/auth/login")
-def login(db=Depends(db_dependency)):
+def login(next: str = "/", db=Depends(db_dependency)):
     if not oauth_ready():
         raise HTTPException(
             503, "The operator must configure the factory's Google web client."
@@ -204,6 +211,11 @@ def login(db=Depends(db_dependency)):
             "INSERT INTO oauth_states VALUES(?,?,?,?)",
             (digest(state), nonce, verifier, time.time() + 600),
         )
+        if os.getenv("DARKROOM_BOARD_OWNER"):
+            db.execute(
+                "INSERT INTO board_routes VALUES(?,?)",
+                (digest(state), board_auth.destination(next)),
+            )
     query = parse.urlencode(
         {
             "client_id": os.environ["DARKROOM_GOOGLE_CLIENT_ID"],
@@ -233,6 +245,10 @@ def callback(req: Request, state: str = "", code: str = "", db=Depends(db_depend
     ):
         raise HTTPException(400, "The sign-in request has expired. Start again.")
     with write(db):
+        route = db.execute(
+            "SELECT path FROM board_routes WHERE state=?", (digest(state),)
+        ).fetchone()
+        path = route[0] if route else "/"
         row = db.execute(
             "DELETE FROM oauth_states WHERE digest=? AND expires>? RETURNING *",
             (digest(state), time.time()),
@@ -269,17 +285,35 @@ def callback(req: Request, state: str = "", code: str = "", db=Depends(db_depend
         raise HTTPException(401, "Google sign-in could not be verified.") from None
     if claims.get("email_verified") is not True or claims["nonce"] != row["nonce"]:
         raise HTTPException(403, "A verified Google email is required.")
-    with write(db):
-        person = db.execute(
-            "SELECT * FROM people WHERE email=?", (email_address(claims["email"]),)
+    board = bool(os.getenv("DARKROOM_BOARD_OWNER"))
+    address = email_address(claims["email"])
+    person = db.execute("SELECT * FROM people WHERE email=?", (address,)).fetchone()
+    if person and person["subject"] not in (None, claims["sub"]):
+        raise HTTPException(403, "Google identity mismatch.")
+    known = (
+        person
+        and db.execute(
+            "SELECT 1 FROM board_identities WHERE person=?", (person["id"],)
         ).fetchone()
-        if not allows_login(db, person) or person["subject"] not in (
-            None,
-            claims["sub"],
-        ):
+    )
+    owner = (
+        person
+        and person["operator"]
+        and person["id"] == os.getenv("DARKROOM_BOARD_OWNER")
+    )
+    if board:
+        if not owner and not known and not board_auth.human_invitation(path):
             raise HTTPException(
-                403, "This Google account has no invitation to this factory."
+                403, "Open your Paperclip invitation to join a company."
             )
+    elif not allows_login(db, person):
+        raise HTTPException(
+            403, "This Google account has no invitation to this factory."
+        )
+    with write(db):
+        person = invited_person(db, address)
+        if person["subject"] not in (None, claims["sub"]):
+            raise HTTPException(403, "Google identity mismatch.")
         db.execute(
             "UPDATE people SET subject=?,name=? WHERE id=?",
             (
@@ -288,9 +322,14 @@ def callback(req: Request, state: str = "", code: str = "", db=Depends(db_depend
                 person["id"],
             ),
         )
-        response = logged_in(db, person["id"])
-    if os.getenv("DARKROOM_BOARD_OWNER"):
-        response.headers["location"] = "/auth/board"
+        person = db.execute(
+            "SELECT * FROM people WHERE id=?", (person["id"],)
+        ).fetchone()
+    if board:
+        response = board_login(db, person, path, registering=not known and not owner)
+    else:
+        with write(db):
+            response = logged_in(db, person["id"])
     response.delete_cookie(state_cookie, path="/auth/callback")
     return response
 
@@ -332,53 +371,46 @@ def logout(req: Request, user=Depends(actor), db=Depends(db_dependency)):
     return response
 
 
-@routes.get("/auth/board")
-def open_board(req: Request, db=Depends(db_dependency)):
-    """Map the single installation owner to the existing native administrator."""
-    from pathlib import Path
-    from http.cookies import SimpleCookie
+def board_login(db, person, path, *, registering=False):
+    native, token = board_auth.sign_in(person, registering=registering)
+    with write(db):
+        db.execute(
+            "INSERT OR IGNORE INTO board_identities VALUES(?,?)", (person["id"], native)
+        )
+        if not db.execute(
+            "SELECT 1 FROM board_identities WHERE person=? AND native_id=?",
+            (person["id"], native),
+        ).fetchone():
+            raise HTTPException(403, "Board identity mismatch.")
+        response = logged_in(db, person["id"], native_token=token)
+    response.headers["location"] = board_auth.destination(path)
+    return response
 
+
+@routes.get("/auth/board")
+def open_board(req: Request, next: str = "/", db=Depends(db_dependency)):
+    path = board_auth.destination(next)
     user = session(db, req)
     if not user:
-        return RedirectResponse("/auth/login", status_code=303)
-    if not user["operator"] or user["id"] != os.getenv("DARKROOM_BOARD_OWNER"):
-        return RedirectResponse("/factory/", status_code=303)
-    credentials = Path(os.environ["CREDENTIALS_DIRECTORY"]) / "board-password"
-    payload = json.dumps(
-        {"email": "supervisor@darkroom.invalid", "password": credentials.read_text()}
-    ).encode()
-    target = request.Request(
-        "http://127.0.0.1:3100/api/auth/sign-in/email",
-        data=payload,
-        headers={"Origin": "http://127.0.0.1:3100", "Content-Type": "application/json"},
-    )
-    response = RedirectResponse("/", status_code=303)
-    response.headers["Cache-Control"] = "no-store"
-    try:
-        with request.urlopen(target, timeout=10) as result:
-            for header in result.headers.get_all("Set-Cookie", []):
-                for name, cookie in SimpleCookie(header).items():
-                    if name.endswith("session_token"):
-                        response.set_cookie(
-                            name,
-                            cookie.value,
-                            secure=True,
-                            httponly=True,
-                            samesite="lax",
-                            max_age=43200,
-                        )
-                        return response
-    except OSError:
-        pass
-    raise HTTPException(503, "Native board session unavailable.")
+        return RedirectResponse(
+            "/auth/login?" + parse.urlencode({"next": path}), status_code=303
+        )
+    person = db.execute("SELECT * FROM people WHERE id=?", (user["id"],)).fetchone()
+    return board_login(db, person, path)
 
 
 @routes.get("/auth/board-access")
 def board_access(req: Request, db=Depends(db_dependency)):
-    """nginx auth_request gate. A native cookie alone never grants Board authority."""
     user = session(db, req)
     if not user:
-        raise HTTPException(401, "Sign in to the factory.")
-    if not user["operator"] or user["id"] != os.getenv("DARKROOM_BOARD_OWNER"):
-        raise HTTPException(403, "Use your company workspace.")
+        raise HTTPException(401, "Sign in to Paperclip.")
+    native = req.cookies.get(board_auth.COOKIE)
+    if (
+        not native
+        or not db.execute(
+            "SELECT 1 FROM board_sessions WHERE session=? AND cookie_digest=?",
+            (digest(req.cookies[session_cookie]), digest(native)),
+        ).fetchone()
+    ):
+        raise HTTPException(403, "Reopen your personal Paperclip session.")
     return {"ok": True}

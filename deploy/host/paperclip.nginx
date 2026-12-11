@@ -22,31 +22,38 @@ server {
         proxy_set_header Content-Length "";
         proxy_pass http://127.0.0.1:8100/auth/board-access;
     }
-    location /factory/ {
-        proxy_pass http://127.0.0.1:8100/;
-        proxy_set_header Host darkroom-factory.exe.xyz;
-    }
+    # Retired user interface. Never expose the legacy project API through this host.
+    location = /factory { return 303 /; }
+    location ^~ /factory/api/ { return 404; }
+    location ^~ /factory/ { return 303 /; }
+    location = /auth/board-access { return 404; }
     location /auth/ {
         proxy_pass http://127.0.0.1:8100;
     }
-    location /static/ {
+    location = /static/board.js {
+        auth_request /_board_access;
         proxy_pass http://127.0.0.1:8100;
     }
+    location /static/ { return 404; }
     location = /api/health {
-        proxy_pass http://127.0.0.1:3100;
-    }
-    location = / {
-        auth_request /_board_access;
-        error_page 401 403 = @login;
-        if ($http_cookie !~ "paperclip-default[.]session_token=") { return 302 /auth/board; }
         proxy_pass http://127.0.0.1:3100;
     }
     location = /api/auth/sign-out {
         add_header Set-Cookie "darkroom_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax" always;
         proxy_pass http://127.0.0.1:3100;
     }
+    # Only the Google callback may enroll or sign in native identities on loopback.
+    location = /api/auth/get-session {
+        auth_request /_board_access;
+        proxy_pass http://127.0.0.1:3100;
+    }
+    location = /api/auth/profile {
+        auth_request /_board_access;
+        proxy_pass http://127.0.0.1:3100;
+    }
+    location ~* ^/api/auth(?:/|$) { return 404; }
     location @login {
-        return 302 /auth/board;
+        return 302 /auth/board?next=$uri;
     }
     location /api/ {
         auth_request /_board_access;

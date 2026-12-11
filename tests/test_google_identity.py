@@ -130,7 +130,7 @@ class GoogleIdentityTest(unittest.TestCase):
         self.assertEqual(self.exchange(email_verified=False)[0].status_code, 403)
         self.assertIsNone(self.client.get("/api/session").json()["user"])
 
-    def test_native_access_requires_the_current_configured_operator(self):
+    def test_native_access_requires_a_paired_session_even_for_operator(self):
         self.client.cookies.set("paperclip-default.session_token", "stale")
         self.assertEqual(self.client.get("/auth/board-access").status_code, 401)
         self.exchange()
@@ -138,7 +138,12 @@ class GoogleIdentityTest(unittest.TestCase):
         with patch.dict(os.environ, {"DARKROOM_BOARD_OWNER": "someone-else"}):
             self.assertEqual(self.client.get("/auth/board-access").status_code, 403)
         with patch.dict(os.environ, {"DARKROOM_BOARD_OWNER": user["id"]}):
+            self.assertEqual(self.client.get("/auth/board-access").status_code, 403)
+            with patch("factory.board_auth.sign_in", return_value=("admin", "paired")):
+                response = self.client.get("/auth/board?next=//external.example")
+            self.assertEqual(response.headers["location"], "/")
             self.assertEqual(self.client.get("/auth/board-access").status_code, 200)
-            csrf = self.client.get("/api/session").json()["csrf_token"]
+        csrf = self.client.get("/api/session").json()["csrf_token"]
+        with patch.dict(os.environ, {"DARKROOM_BOARD_OWNER": user["id"]}):
             self.client.post("/auth/logout", headers={"X-CSRF-Token": csrf})
             self.assertEqual(self.client.get("/auth/board-access").status_code, 401)

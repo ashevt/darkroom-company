@@ -1,6 +1,7 @@
 """Darkroom's operator and project APIs. Each operation resolves membership server-side."""
 
 import json
+import os
 import sqlite3
 import time
 from contextlib import asynccontextmanager
@@ -47,6 +48,10 @@ static = Path(__file__).parent / "static"
 
 @app.middleware("http")
 async def response_policy(req: Request, call_next):
+    if os.getenv("DARKROOM_BOARD_OWNER") and not (
+        req.url.path.startswith("/auth/") or req.url.path in {"/api/health", "/static/board.js"}
+    ):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
     if req.headers.get("content-length", "").isdigit() and int(req.headers["content-length"]) > 2_000_000:
         return JSONResponse({"detail": "Request exceeds the two megabyte limit."}, status_code=413)
     result = await call_next(req)
