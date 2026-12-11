@@ -14,6 +14,15 @@ GitHub access to the factory repository is already available in this workspace. 
 
 **Order of setup.** Repository documentation, the coverage checker and Git exercise work locally without provider logins. Host and identity come next, followed by one project with GitHub, Vercel and Supabase. Enable real model spend after limits and receipt handling pass on synthetic data. A stable provider URL is sufficient for the pilot. Domain registrar or DNS access is needed only if the owner selects a custom domain. No Zep or fund-research accounts are required.
 
+## Paperclip integration work
+
+The planning baseline is upstream `v2026.1207.0`. At install time, record the actual build and any patches. Two checks determine the work required for that build.
+
+- **Factory sign-in.** The upstream self-hosted Better Auth configuration declares email/password and a managed workspace handoff. For Google sign-in, wire the supported provider and callback to invitation and membership handling, or verify an equivalent existing integration. Exercise sign-in with an invited founder and an uninvited account. [Upstream auth configuration](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/server/src/auth/better-auth.ts#L292-L325) · [Factory sign-in scenarios](../specs/access.feature)
+- **Routine reviewer.** Upstream issues accept a structured execution policy. The upstream routine create/update schema has no reviewer field. Persist the selected reviewer on the routine, apply the policy to its root issue and propagate it to descendants as they are created. Exercise a second-level task created after launch and an authorized override. [Routine input schema](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/packages/shared/src/validators/routine.ts) · [Issue execution policy](https://github.com/paperclipai/paperclip/blob/v2026.1207.0/docs/guides/execution-policy.md) · [Delivery scenarios](../specs/delivery.feature)
+
+## Runtime credentials
+
 **Unattended operation.** A developer's interactive OAuth/MCP session is separate from the credential used by a long-lived worker. Verify creation, environment updates, revocation and restart with the intended runtime identity. Keep any unavailable action visible as a specific owner setup step. The provider grant and account plan determine which steps can run automatically.
 
 **Checking exe.dev over HTTPS.** An owner can issue an expiring, command-scoped token and bind it to the provisioner as `EXE_TOKEN`. Use `POST https://exe.dev/exec` with the command `whoami`, then `ls` to verify identity and inventory from the actual runtime. A tag restricts which VMs the token can manage and is applied to VMs it creates. A fresh tag can legitimately return an empty list. Grant `new` for approved provisioning and `ssh` for setup inside those VMs. Record the grant scope and check outcome without storing the bearer token in the repository. [HTTPS API and token scope](https://exe.dev/docs/https-api)
