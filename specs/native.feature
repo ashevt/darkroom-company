@@ -60,6 +60,7 @@ Feature: Private Paperclip projections
     Given an unused Paperclip invitation for a person
     When a new teammate signs in through Google from the invitation
     Then the teammate returns to the native invitation with a personal session
+    And the internal service does not serve the legacy workspace
     And the operator cookie cannot replace that session
 
   @covers_DR-4.7

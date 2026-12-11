@@ -28,7 +28,9 @@ def _invite(w):
             },
         )
     )
-    w.google = TestClient(app, base_url="https://factory.invalid", follow_redirects=False)
+    w.google = TestClient(
+        app, base_url="https://factory.invalid", follow_redirects=False
+    )
     w.stack.callback(w.google.close)
     w.keypair = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     w.stack.enter_context(
@@ -45,7 +47,7 @@ def _invite(w):
 
 
 def _sign_in(w, email, destination="/"):
-    redirect = w.google.get("/auth/login", params={"next":destination})
+    redirect = w.google.get("/auth/login", params={"next": destination})
     params = parse_qs(urlsplit(redirect.headers["location"]).query)
     assert params["scope"] == ["openid email profile"]
     now = int(time.time())
@@ -59,7 +61,9 @@ def _sign_in(w, email, destination="/"):
         "aud": "test-factory",
         "nonce": params["nonce"][0],
     }
-    token = jwt.encode(claims, w.keypair, algorithm="RS256", headers={"kid": "synthetic"})
+    token = jwt.encode(
+        claims, w.keypair, algorithm="RS256", headers={"kid": "synthetic"}
+    )
     with patch(
         "factory.identity.request.urlopen",
         return_value=io.BytesIO(json.dumps({"id_token": token}).encode()),
@@ -84,7 +88,9 @@ def login(w):
 @then("Lena has one membership in A")
 def membership(w):
     assert w.google_reply.status_code == 303
-    assert [c["id"] for c in w.google.get("/api/companies").json()["companies"]] == [w.a]
+    assert [c["id"] for c in w.google.get("/api/companies").json()["companies"]] == [
+        w.a
+    ]
     assert (
         w.db.execute(
             "SELECT COUNT(*) FROM company_members WHERE company=? AND user_id='lena'",
@@ -104,7 +110,10 @@ def denied(w):
     assert w.google_reply.status_code == 403
     assert w.google.get("/api/companies/" + w.a + "/projects").status_code == 401
     assert (
-        w.db.execute("SELECT COUNT(*) FROM people WHERE email='friend@example.invalid'").fetchone()[0] == 0
+        w.db.execute(
+            "SELECT COUNT(*) FROM people WHERE email='friend@example.invalid'"
+        ).fetchone()[0]
+        == 0
     )
 
 
@@ -144,13 +153,22 @@ def native_agent(w):
 
 @when("a new teammate signs in through Google from the invitation")
 def sign_in_native(w):
-    w.stack.enter_context(patch("factory.board_auth.invitation", return_value={
-        "inviteType": "company_join", "allowedJoinTypes": w.invite_type,
-        "companyId": "first",
-    }))
-    w.personal = w.stack.enter_context(patch(
-        "factory.board_auth.sign_in", return_value=("personal-id", "personal-session")
-    ))
+    w.stack.enter_context(
+        patch(
+            "factory.board_auth.invitation",
+            return_value={
+                "inviteType": "company_join",
+                "allowedJoinTypes": w.invite_type,
+                "companyId": "first",
+            },
+        )
+    )
+    w.personal = w.stack.enter_context(
+        patch(
+            "factory.board_auth.sign_in",
+            return_value=("personal-id", "personal-session"),
+        )
+    )
     _sign_in(w, "peer@example.invalid", w.invite)
 
 
@@ -174,3 +192,10 @@ def no_native(w):
     assert w.google_reply.status_code == 403
     w.personal.assert_not_called()
     assert w.google.get("/auth/board-access").status_code == 401
+
+
+@then("the internal service does not serve the legacy workspace")
+def no_legacy_workspace(w):
+    for path in ("/", "/static/index.html", "/api/companies"):
+        assert w.google.get(path).status_code == 404, path
+    assert w.google.get("/api/health").status_code == 200
