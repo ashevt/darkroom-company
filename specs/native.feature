@@ -68,3 +68,22 @@ Feature: Private Paperclip projections
     Given a Paperclip invitation limited to agents
     When a new teammate signs in through Google from the invitation
     Then no personal board session is issued
+
+  @covers_DR-1.7 @covers_DR-4.3
+  Scenario Outline: Discuss work in a personal chat without launching delivery
+    Given an owner opened a projectless chat with <role> in Paperclip
+    When Paperclip retries the same saved human message
+    Then the same role answers once using only the current conversation
+    And no delivery or approval starts and one model call is charged
+
+    Examples:
+      | role      |
+      | PM        |
+      | Developer |
+      | Reviewer  |
+
+  @covers_DR-1.7 @covers_DR-4.2
+  Scenario: A chat cannot use another company's role
+    Given an owner opened a projectless chat with PM in Paperclip
+    When the chat points to an unrelated company
+    Then the worker refuses the message and records zero provider usage for the rejected attempt

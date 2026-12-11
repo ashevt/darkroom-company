@@ -221,3 +221,173 @@ def different(w):
     from factory.native_sync import mapping
 
     assert mapping(w.db, w.z) == {} and mapping(w.db, w.x)["company"] == w.a
+
+
+@given(
+    r"an owner opened a projectless chat with (PM|Developer|Reviewer) in Paperclip",
+    pattern=True,
+)
+def chat_open(w, role):
+    import uuid
+    from unittest.mock import Mock, patch
+    from factory import native_delivery
+
+    saved(w)
+    native_delivery.prepare(w.db)
+    w.db.execute("UPDATE setup_jobs SET status='ready' WHERE project=?", (w.x,))
+    w.db.commit()
+    w.chat_role = role
+    w.chat_id = str(uuid.uuid4())
+    w.chat_message = str(uuid.uuid4())
+    w.chat_run = {
+        "companyId": w.a,
+        "agentId": role.lower(),
+        "status": "running",
+        "invocationSource": "on_demand",
+        "contextSnapshot": {
+            "issueId": w.chat_id,
+            "wakeCommentId": w.chat_message,
+            "conversationMode": True,
+            "conversationSessionGeneration": 1,
+        },
+    }
+    w.chat_issue = {
+        "id": w.chat_id,
+        "companyId": w.a,
+        "scope": "chat",
+        "conversationState": "active",
+        "conversationAgentId": role.lower(),
+        "assigneeAgentId": role.lower(),
+        "conversationUserId": "board-owner",
+        "createdByUserId": "board-owner",
+        "conversationSessionGeneration": 1,
+        "status": "in_progress",
+    }
+    msg = {
+        "id": w.chat_message,
+        "issueId": w.chat_id,
+        "companyId": w.a,
+        "authorUserId": "board-owner",
+        "body": "Help plan a receipt.",
+        "origin": "comment",
+        "createdAt": "2026-12-11T02:00:00Z",
+    }
+    comments = [
+        dict(msg, id="old", body="OLD SECRET", createdAt="2026-12-11T01:00:00Z"),
+        dict(
+            msg,
+            id="reset",
+            body="/new",
+            conversationSessionGeneration=1,
+            createdAt="2026-12-11T01:30:00Z",
+        ),
+        msg,
+        dict(msg, id="later", body="NOT YET", createdAt="2026-12-11T03:00:00Z"),
+    ]
+    w.chat_client = Mock()
+    w.chat_client.identity.return_value = {"userId": "board-owner"}
+
+    def fetch(method, path):
+        assert method == "GET"
+        if path.startswith("heartbeat-runs/"):
+            return w.chat_run
+        if path == "issues/" + w.chat_id:
+            return w.chat_issue
+        if path.startswith("issues/" + w.chat_id + "/comments"):
+            return comments
+        if path == "companies/" + w.a:
+            return {"status": "active"}
+        return w.native._request(method, path)
+
+    w.chat_client._request.side_effect = fetch
+    w.chat_inputs = []
+
+    def send(self, body, *args):
+        import json
+
+        request = json.loads(body)
+        w.chat_inputs.append(request)
+        return {
+            "model": request["model"],
+            "id": "resp_role",
+            "status": "completed",
+            "usage": {"input_tokens": 100, "output_tokens": 50},
+            "output": [
+                {
+                    "type": "message",
+                    "content": [
+                        {
+                            "type": "output_text",
+                            "text": '{"reply":"What should the receipt show?"}',
+                        }
+                    ],
+                }
+            ],
+        }
+
+    w.stack.enter_context(patch.dict("os.environ", OPENAI_API_KEY="fixture"))
+    w.stack.enter_context(patch("factory.workers.Responses._send", send))
+
+
+@when("Paperclip retries the same saved human message")
+def chat_retry(w):
+    from factory.native_delivery import dispatch
+
+    w.chat_results = [dispatch(w.db, w.chat_client, h) for h in ("first", "second")]
+
+
+@then("the same role answers once using only the current conversation")
+def chat_reply(w):
+    import json
+
+    assert len(w.chat_inputs) == 1
+    payload = w.chat_inputs[0]
+    assert w.chat_role in payload["instructions"]
+    assert "Help plan a receipt." in payload["input"]
+    assert "OLD SECRET" not in payload["input"] and "NOT YET" not in payload["input"]
+    assert w.chat_results[0] == w.chat_results[1]
+    assert json.loads(w.chat_results[0]) == {
+        "issue": w.chat_id,
+        "body": "What should the receipt show?",
+    }
+
+
+@then("no delivery or approval starts and one model call is charged")
+def chat_no_work(w):
+    for table in ("dr_runs", "dr_decisions"):
+        assert w.db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0] == 0
+    assert (
+        w.db.execute("SELECT COUNT(*) FROM dr_calls WHERE state='settled'").fetchone()[
+            0
+        ]
+        == 1
+    )
+    assert [
+        r[0]
+        for r in w.db.execute("SELECT estimate FROM native_receipts ORDER BY rowid")
+    ] == [120, 0]
+
+
+@when("the chat points to an unrelated company")
+def wrong_chat_company(w):
+    from factory.native_delivery import dispatch
+
+    w.chat_issue["companyId"] = w.b
+    try:
+        dispatch(w.db, w.chat_client, "denied")
+    except PermissionError:
+        return
+    raise AssertionError("Unrelated company allowed")
+
+
+@then(
+    "the worker refuses the message and records zero provider usage for the rejected attempt"
+)
+def chat_no_spend(w):
+    assert not w.chat_inputs
+    assert (
+        w.db.execute(
+            "SELECT estimate FROM native_receipts WHERE heartbeat='denied'"
+        ).fetchone()[0]
+        == 0
+    )

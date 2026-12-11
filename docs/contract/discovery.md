@@ -13,3 +13,5 @@
 A rejection preserves the previous revision. A request for clarification returns dependent work to discovery. Acceptance applies to the option and revision the owner saw. If the rule has materially changed since then, the PM presents the current choice before changing the contract.
 
 **DR-1.6.** A behavior-change scenario specifies initial conditions, one meaningful action and an observable result. The team captures the expected discrepancy before a fix and checks the same example afterward. For numerical or domain-specific outcomes, the PM records an independent reference and its provenance.
+
+**DR-1.7.** In Paperclip Chat, the owner can discuss a request with a provisioned PM, Developer or Reviewer without selecting a project. The role answers in that conversation using only its current session. A message cannot start delivery, approve work or change a repository. Replaying a saved message reuses its answer and cost. A role from a different company cannot answer or spend. A failed dispatch before any provider call leaves a zero-cost receipt. Unknown usage stays unresolved.
