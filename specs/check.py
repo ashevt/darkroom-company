@@ -9,7 +9,6 @@ from gherkin.errors import CompositeParserException
 from gherkin.parser import Parser
 from gherkin.pickles.compiler import Compiler
 
-
 ROOT = Path(__file__).resolve().parents[1]
 CLAUSE = re.compile(r"^\*\*(DR-\d+\.\d+)\.\*\*", re.MULTILINE)
 

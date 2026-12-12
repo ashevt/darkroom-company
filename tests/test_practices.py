@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import unittest
+
 from factory.knowledge import KnowledgeError
 from factory.practices import Practices
 

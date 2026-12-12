@@ -4,32 +4,31 @@ import argparse
 import hashlib
 import json
 import os
-from collections import Counter
-from pathlib import Path
 import sys
 import traceback
+from collections import Counter
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from gherkin.parser import Parser
 from gherkin.pickles.compiler import Compiler
-
-from steps import binding
 from steps import (  # noqa: F401
-    worker_steps,
     access_steps,
-    portal_access_steps,
-    identity_steps,
-    delivery_steps,
+    binding,
     delivery_control_steps,
+    delivery_steps,
     growth_steps,
-    organization_steps,
+    identity_steps,
     knowledge_steps,
     money_steps,
     native_steps,
+    organization_steps,
+    pilot_steps,
+    portal_access_steps,
     provider_steps,
     recovery_steps,
-    pilot_steps,
+    worker_steps,
 )
 from steps.world import World
 

@@ -4,10 +4,10 @@ import fcntl
 import http.cookiejar
 import json
 import os
-from pathlib import Path
 import secrets
 import tempfile
 import time
+from pathlib import Path
 from urllib import error, parse, request
 
 

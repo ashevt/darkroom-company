@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
+
 from factory import db
 from factory.app import app
 from factory.identity import invited_person

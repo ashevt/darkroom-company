@@ -141,6 +141,39 @@ class Trial(unittest.TestCase):
             all(b.rows["issues/" + i["id"]]["status"] == "done" for i in b.issues)
         )
 
+    def test_read_only_replay_never_republishes_or_dispatches(self):
+        b = self.board
+        trial.run(b, "lab", "project")
+        self.publish.reset_mock()
+        path = "issues/" + b.issues[0]["id"] + "/comments"
+        receipt = {"body": next(iter(b.comments.values()))}
+        b.rows[path].append(receipt)
+        with patch.object(b, "_request", wraps=b._request) as requests:
+            result = trial.run(b, "lab", "project", verify_only=True)
+            self.assertEqual(result[2], b.digest)
+            receipt["body"] = receipt["body"].replace(b.digest, "other")
+            with self.assertRaisesRegex(RuntimeError, "Missing saved preview"):
+                trial.run(b, "lab", "project", verify_only=True)
+            self.assertTrue(
+                all(call.args[0] == "GET" for call in requests.call_args_list)
+            )
+        self.publish.assert_not_called()
+        self.assertEqual(len(b.runs), 5)
+
+    def test_standalone_step_preserves_demand_after_success_and_failure(self):
+        with patch.object(
+            self.board, "create_issue", side_effect=RuntimeError("offline")
+        ):
+            with self.assertRaisesRegex(RuntimeError, "offline"):
+                rehearsal.step(self.board, 0)
+
+        def heartbeat():
+            return self.board.rows["agents/PM"]["runtimeConfig"]["heartbeat"]
+
+        self.assertTrue(heartbeat()["wakeOnDemand"])
+        rehearsal.step(self.board, 0)
+        self.assertTrue(heartbeat()["wakeOnDemand"])
+
     def test_rejection_keeps_preview_private(self):
         self.board.verdict = "REJECT"
         with self.assertRaisesRegex(RuntimeError, "Review stopped"):

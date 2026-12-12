@@ -1,6 +1,6 @@
 # Native operations in Darkroom 1.1
 
-Start with the [four examples](../specs/organization.feature) and the [rehearsal](../journal/2026-12-12-organization.md). The target is Studio on Paperclip 2026.1207.0. Check the installed settings separately. Installing the portable company alone does not change server settings.
+Start with the [four examples](../specs/organization.feature) and the [rehearsal](../journal/2026-12-12-organization.md). These instructions apply to the separate Studio deployment on Paperclip 2026.1207.0. For the primary organization use the [Darkroom guide](paperclip.md#choose-a-company). Check the installed settings separately. Installing the portable company alone does not change server settings.
 
 ## Tasks and execution
 

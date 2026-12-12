@@ -7,17 +7,12 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
+from factory.paperclip import PAPERCLIP_ROLES, TEAM_NAMES
 from factory.skill_pack import PINS, role_skills
-from factory.paperclip import PAPERCLIP_ROLES
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "1.2.0"
-NAMES = {
-    "developer": "Developer",
-    "designer": "Product Designer",
-    "pm": "PM",
-    "reviewer": "Reviewer",
-}
+NAMES = TEAM_NAMES
 SKILLS = {role: role_skills(role) for role in NAMES}
 
 

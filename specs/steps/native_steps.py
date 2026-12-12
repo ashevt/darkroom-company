@@ -91,6 +91,7 @@ def denied(w):
 @given("the project explicitly admits the three process adapters")
 def admitted(w):
     from unittest.mock import patch
+
     from factory.paperclip import role_adapter
 
     with patch.dict("os.environ", {"DARKROOM_NATIVE_DELIVERY": "1"}):
@@ -230,6 +231,7 @@ def different(w):
 def chat_open(w, role):
     import uuid
     from unittest.mock import Mock, patch
+
     from factory import native_delivery
 
     saved(w)
@@ -453,6 +455,7 @@ def restored_chat_result(w):
 def native_run(w, documented=False):
     w.provider_fixture = True
     from uuid import uuid4
+
     from .worker_steps import prepare
 
     w.issue = str(uuid4())
@@ -473,7 +476,9 @@ def pending_pm(w):
 @when("the PM heartbeat resolves the founder's approval")
 def resolve_pm(w):
     from unittest.mock import Mock, patch
-    from factory import native_delivery as nd, native_sync as ns
+
+    from factory import native_delivery as nd
+    from factory import native_sync as ns
 
     client = Mock()
     client._request.side_effect = lambda method, path: (
@@ -543,7 +548,8 @@ def hosted_role(w, role):
 @when("that role submits a structured response request")
 def send_medium(w):
     import json
-    from factory.workers import CallContext, Responses, role_profile, obj, TEXT
+
+    from factory.workers import TEXT, CallContext, Responses, obj, role_profile
     w.requests = []
 
     def send(body, *_):
@@ -692,7 +698,8 @@ class PilotFixture:
 
     def __call__(self, method, path, body=None):
         from uuid import uuid4
-        from deploy.paperclip.pilot import SKILLS, REVISION, VERCEL
+
+        from deploy.paperclip.pilot import REVISION, SKILLS, VERCEL
         resource = path.split("/")[-1]
         who = path.split("/")[1] if path.startswith("agents/") else None
         files = [f for f in self.rows["file"] if f["agentId"] == who]
@@ -822,13 +829,22 @@ def pilot_no_fallback(w):
     assert not w.instance.rows["environments"] and not w.instance.rows["agents"]
 
 
-@given(r"a staged pilot now has (a foreign SSH credential|approval bypass enabled|a different instruction file|a retained sandbox|disabled isolation|a second project boundary|a revoked subscription|a second project grant|demand wakes during setup|periodic wakes after approval|a lab routine with demand wakes)", pattern=True)
+@given(r"a staged pilot now has (a foreign SSH credential|approval bypass enabled|a different instruction file|a retained sandbox|disabled isolation|a second project boundary|a revoked subscription|a second project grant|demand wakes during setup|periodic wakes after approval|a lab routine with demand wakes|a renamed private project|disabled hiring approval|a second task assigner|a renamed reference company)", pattern=True)
 def drift_pilot(w, change):
     from copy import deepcopy
+
     from deploy.paperclip.pilot import stage
     stage(w.instance)
     rows = w.instance.rows
-    if change == "demand wakes during setup":
+    if change == "a renamed private project":
+        rows["projects"][0]["name"] = "Native delivery rehearsal"
+    elif change == "disabled hiring approval":
+        rows["companies"][-1]["requireBoardApprovalForNewAgents"] = False
+    elif change == "a second task assigner":
+        rows["agents"][0]["permissions"]["canAssignTasks"] = True
+    elif change == "a renamed reference company":
+        rows["companies"][-1].update(name="Moved", issuePrefix="COD")
+    elif change == "demand wakes during setup":
         pilot_demand(w)
     elif change in ("periodic wakes after approval", "a lab routine with demand wakes"):
         approved_pilot(w)
@@ -869,7 +885,9 @@ def pilot_recheck(w):
 
 @then("qualification is refused without dispatch or changing the saved configuration")
 def pilot_drift_rejected(w):
-    assert w.pilot_error in {"Missing or foreign environment credentials", "Check adapterConfig",
+    assert w.pilot_error in {"Review the existing private project before staging",
+                             "Review the existing reference company before staging", "Unexpected companies",
+                             "Missing or foreign environment credentials", "Check adapterConfig",
                              "Check role instructions", "Unexpected environment settings",
                              "Enable isolated workspaces in Paperclip", "Check Developer permissions",
                              "Check lab subscription", "Check Developer project grants",
@@ -940,6 +958,7 @@ def verify_designer(w):
 @given(r"the engineering lab has (an unapproved image|an external designer project|a designer with coding skills|an unexpected team member)", pattern=True)
 def change_lab(w, fault):
     from copy import deepcopy
+
     from deploy.paperclip.pilot import stage
     stage(w.instance)
     rows = w.instance.rows
@@ -1042,7 +1061,8 @@ def preserve_result(w):
 @when("the operator installs a designer twice for the same project")
 def install_twice(w):
     from unittest.mock import MagicMock
-    from factory.native_sync import install_designer, cached_team, mapping
+
+    from factory.native_sync import cached_team, install_designer, mapping
 
     w.board = MagicMock()
     w.board.hire_role.return_value = "designer-for-x"
@@ -1063,7 +1083,7 @@ def one_designer(w):
 
 @given("a reviewed four-role company package")
 def release_source(w):
-    from deploy.paperclip.company import ROOT, files, drift
+    from deploy.paperclip.company import ROOT, drift, files
     w.package = files()
     assert not drift(ROOT/"company", w.package)
     assert len([key for key in w.package if key.startswith("agents/")]) == 4
@@ -1072,9 +1092,11 @@ def release_source(w):
 
 @when("a maintainer edits just the PM guide in a fork")
 def edit_release(w):
-    from deploy.paperclip.company import ROOT, files
-    import tempfile, shutil
+    import shutil
+    import tempfile
     from pathlib import Path
+
+    from deploy.paperclip.company import ROOT, files
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for folder in ("roles", "deploy/paperclip/skills"):
@@ -1283,3 +1305,21 @@ def no_duplicate(w):
     assert not w.chat_inputs
     assert not w.db.execute("SELECT 1 FROM native_receipts").fetchone()
     assert not w.db.execute("SELECT 1 FROM dr_calls").fetchone()
+
+
+@then("Darkroom requires board approval for hires and only PM can assign within its private project")
+def primary_team_policy(w):
+    rows = w.instance.rows
+    primary, = [c for c in rows["companies"] if c["name"] == "Darkroom"]
+    assert primary["id"] == w.second["company"]
+    assert primary["requireBoardApprovalForNewAgents"] is True
+    project, = rows["projects"]
+    assert project["visibility"] == "private" and project["status"] == "in_progress"
+    assert {a["name"] for a in rows["agents"]} == {"PM", "Product Designer", "Developer", "Reviewer"}
+    for agent in rows["agents"]:
+        permissions = agent["permissions"]
+        assert permissions["canAssignTasks"] is (agent["name"] == "PM")
+        assert permissions["canCreateAgents"] is False
+        assert permissions["authorizationPolicy"]["trustBoundary"] == {
+            "mode": "low_trust_review", "companyId": primary["id"], "projectIds": [project["id"]]
+        }

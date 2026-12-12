@@ -8,11 +8,11 @@ import os
 import re
 import secrets
 import time
-from urllib import parse, request, error
+from urllib import parse, request
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse, JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from . import board_auth
 from .db import connect, uid, write

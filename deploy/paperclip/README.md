@@ -27,6 +27,19 @@ Each Darkroom role has a project-scoped native trust boundary. A review mirror l
 
 ## Darkroom
 
+Darkroom Engineering is the private project of the reference organization. Use the native sidebar preference to put Darkroom first for the owner. Keep Studio independent. A blank organization from the UI stays blank until explicitly configured or [imported](../../docs/releases.md). Use the Git package for new teams.
+
+On an existing installation start with a read-only check. The legacy flag `--lab` is an alias for `--primary`. For a saved Pocket Tip trial on the operator machine, load the browser image and board profile and pass the existing UUIDs. The second command rechecks saved scope, design, implementation, verdicts and receipts. It runs Chromium in the network-disabled sandbox. It never starts a model or publishes a preview. A historical publication receipt does not establish current availability.
+
+```sh
+python -m deploy.paperclip.audit --primary
+python -m deploy.paperclip.trial --primary "$COMPANY_UUID" --project "$PROJECT_UUID" --verify-only
+```
+
+For an upgrade, compare the existing IDs, previous guide hashes, active runs and grants before writing. Stop on local edits. Preserve IDs by editing the existing organization and project in Paperclip. Require board approval for hires. Grant task assignment to PM only within the private project. Update each managed entry against its current revision. Repeat the read-only audit. Never import a replacement team over a live installation.
+
+### First installation
+
 Use the [pilot plan](../../planning/native-codex.md) and [configuration](pilot.json) on the pinned release. The [staging command](pilot.py) is a manual installer for the instance operator. It uses Paperclip for secrets, lifecycle holds, environments, skill assignments and company records. It has no scheduler or task executor. Run one installer at a time on the dedicated host. Before staging, the instance operator must enable isolated workspaces in Paperclip. The installer reads that switch and refuses to change it. Deploy the [engineering image](image/README.md), all four managed [role guides](../../roles/AGENTS.md) and their [development](lab.md), [design](design-lab.md) and [PM and review](review-lab.md) supplements. The previous [Node bootstrap](sandbox-setup.sh) is available for explicit rollback with `--stock`.
 
 ```sh

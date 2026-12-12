@@ -121,8 +121,9 @@ def step(
             ):
                 raise RuntimeError("Check preceding tasks or active runs")
             # Assignment and comments share one wake switch. Avoid an extra auto-run.
-            demand(api, path, False)
+            original = api("GET", path)["runtimeConfig"]["heartbeat"]["wakeOnDemand"]
             try:
+                demand(api, path, False)
                 key = f"{key_prefix}-{pid}-{index}"
                 issue = client.create_issue(
                     cid,
@@ -156,7 +157,7 @@ def step(
                 )
                 return issue["identifier"], run.get("id"), run.get("status")
             finally:
-                demand(api, path, False)
+                demand(api, path, original)
         (issue,) = matches
         issue = api(
             "GET", "issues/" + issue["id"]

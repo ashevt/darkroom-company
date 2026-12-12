@@ -17,6 +17,8 @@ Darkroom packages **four roles, three skills and a way of working**. [Paperclip]
   <br><sub>Paperclip’s native org chart after a test import. All four agents start paused.</sub>
 </p>
 
+**Which company is the reference?** On our hosted installation, start in **Darkroom → Darkroom Engineering**. Studio is an independent company. For a new installation, use the versioned [team package](company/COMPANY.md). It contains the reviewed instructions and skills without either company's data or credentials. See [how the hosted profiles differ](docs/paperclip.md).
+
 ## Quickstart
 
 Use **one** of the following paths. Import into a fresh test organization first. The [team package](company/COMPANY.md) works independently of our hosted pilot.

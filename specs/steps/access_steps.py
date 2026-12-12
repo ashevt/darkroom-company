@@ -1,4 +1,4 @@
-from . import given, when, then
+from . import given, then, when
 
 
 def invite(w, person, project, owner):

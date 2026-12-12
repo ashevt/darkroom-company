@@ -1,11 +1,11 @@
 """Exercise native import and hire layout against a disposable stock npm server."""
 import shutil
 
+from organization_smoke import main
 from playwright.sync_api import expect, sync_playwright
 
 from deploy.paperclip.company import NAMES, SKILLS, archive
 from factory.paperclip import PaperclipClient
-from organization_smoke import main
 from specs.steps.hire_layout import CSS, MEASURE
 
 

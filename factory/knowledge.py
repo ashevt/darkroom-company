@@ -6,10 +6,10 @@ import datetime as dt
 import fcntl
 import hashlib
 import hmac
-import secrets
 import json
 import os
 import re
+import secrets
 import sqlite3
 import subprocess
 import tempfile
@@ -298,7 +298,7 @@ class KnowledgeStore:
                 "credential.helper=",
                 "--config-env=http.https://github.com/.extraHeader=DARKROOM_GIT_HEADER",
             ]
-        result = subprocess.run(cmd + list(args), input=data, capture_output=True, env=env, timeout=35)
+        result = subprocess.run(cmd + list(args), check=False, input=data, capture_output=True, env=env, timeout=35)
         if result.returncode not in ok:
             raise KnowledgeError("Git could not complete the requested knowledge operation.", 503)
         return result.stdout.decode()

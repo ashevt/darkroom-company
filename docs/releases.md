@@ -46,7 +46,7 @@ The [quickstart](../README.md#quickstart) covers CLI and ZIP imports. The hosted
 Run from the reviewed checkout with the appropriate operator environment loaded. Use the factory's local project UUID for Studio. The scripts need no secrets on the command line.
 
 ```sh
-python -m deploy.paperclip.audit --lab
+python -m deploy.paperclip.audit --primary
 python -m deploy.paperclip.audit --studio "$LOCAL_PROJECT_UUID"
 ```
 

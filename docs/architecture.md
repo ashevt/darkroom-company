@@ -4,6 +4,8 @@ Everyone uses the upstream Paperclip board. One Paperclip organization represent
 
 ## Current setup
 
+Darkroom is the hosted reference organization. Its existing private project is Darkroom Engineering. Studio can be renamed independently. The durable source of team defaults is the reviewed Git release. Import that release into each new company and verify it there. A live company never supplies another company with agent identities, permissions, conversations, repository access or billing. Paperclip sidebar ordering is a per-user preference. It grants no authority over another organization.
+
 Paperclip owns the interface, organizations, memberships, tasks, pending decisions, wakeups, review stages and budgets. [The portable package](releases.md) supplies the role guides, skills and native Codex defaults. A destination operator chooses the repository, identity, model, permissions and spending limits. Studio uses the direct Codex adapter with project-scoped worktrees. Darkroom uses a separate [exe.dev sandbox profile](../deploy/paperclip/README.md#darkroom). The starter is independent of both hosts.
 
 The hosted installation adds a verified Google session bridge, operator provisioning, scoped [approval styles](../factory/static/approvals.css), compatibility for older receipts, and optional evidence and release jobs. The signed-in ZIP download serves the same generated files as the CLI. No extra approval handler or custom hire form is involved. See [native operations](native_operations.md) and [the import rehearsal](../journal/2026-12-12-team-import.md).

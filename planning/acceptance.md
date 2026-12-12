@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The English contract has 74 clauses and 175 compiled examples. The [team release run](acceptance-team.json) passed all 175. The [native browser exercise](../journal/2026-12-12-team-import.md) is separate.
+The English contract has 75 clauses and 180 compiled examples. The [reference organization run](acceptance-primary.json) exercises isolation, hiring approval, assignment and safe restaging. See the [operator evidence](../journal/2026-12-12-primary.md) for the separate server checks.
+
+The previous contract had 74 clauses and 175 compiled examples. The [team release run](acceptance-team.json) passed all 175. The [native browser exercise](../journal/2026-12-12-team-import.md) is separate.
 
 The previous contract had 72 clauses and 173 examples. The [organization run](acceptance-organization.json) passed all 173. See the [native server rehearsal](../journal/2026-12-12-organization.md) for dispatch and handoff checks.
 

@@ -1,10 +1,10 @@
 """Inside the disposable networkless image only. No credentials or host mounts."""
 
-import json
 import base64
+import json
 import os
-import subprocess
 import shutil
+import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -140,6 +140,7 @@ trust_level = "trusted"
             "-",
         ],
         input=job["prompt"],
+        check=False,
         capture_output=True,
         text=True,
         timeout=235,

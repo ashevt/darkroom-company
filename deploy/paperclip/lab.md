@@ -1,4 +1,4 @@
-## Codex Lab handoff
+## Darkroom Engineering · isolated workspace
 
 Treat the disposable workspace as offline. Use the supplied task and local files. Do not attempt network calls, inspect the bridge or look for credentials. If the task lacks necessary input, report the gap once.
 

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import sys
+
 from playwright.sync_api import sync_playwright
 
 tip18 = "--tip18" in sys.argv
@@ -21,13 +22,13 @@ with sync_playwright() as pw:
         page.set_default_timeout(3000)
         page.route("**/*", lambda route: route.abort())
         errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
         page.set_content(html.decode())
         field = page.locator("#subtotal")
         total = page.locator("#total")
         error = page.locator("#error")
 
-        def visible():
+        def visible(page=page):
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
 
         visible()

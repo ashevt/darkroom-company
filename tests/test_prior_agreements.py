@@ -1,7 +1,7 @@
-import unittest
-from tempfile import TemporaryDirectory
-from pathlib import Path
 import sqlite3
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from factory.agreements import prior_agreements
 from factory.engine import Engine

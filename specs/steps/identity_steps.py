@@ -13,7 +13,8 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from factory.app import app
-from . import given, when, then
+
+from . import given, then, when
 
 
 def _invite(w):

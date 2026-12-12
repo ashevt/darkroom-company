@@ -1,7 +1,8 @@
 """Replay the MOB-1 design in an offline, touch-enabled Chromium context."""
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 source = Path(__file__).with_name("half-and-half.html")
@@ -12,12 +13,12 @@ with sync_playwright() as playwright:
                                 has_touch=True, is_mobile=True, offline=True)
         page.route("**/*", lambda route: route.abort())
         errors = []
-        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.on("pageerror", lambda exc, errors=errors: errors.append(str(exc)))
         page.set_content(source.read_text())
         field = page.locator("#total")
         submit = page.get_by_role("button", name="Split")
 
-        def inside():
+        def inside(page=page, submit=submit):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert submit.bounding_box()["height"] >= 44
 

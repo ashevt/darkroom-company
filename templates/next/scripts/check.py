@@ -1,12 +1,13 @@
 """Check both entry points with synthetic auth config and a loopback HTTP server."""
 
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from urllib.parse import urlsplit, parse_qs
-import os
-from playwright.sync_api import sync_playwright, expect
+from urllib.parse import parse_qs, urlsplit
+
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +28,7 @@ def check(browser, directory):
                 page = browser.new_page(viewport={"width": width, "height": 844})
                 page.set_default_timeout(5000)
                 errors = []
-                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
 
                 def route(req):
                     if req.request.url == origin + "/.well-known/darkroom-product.json":

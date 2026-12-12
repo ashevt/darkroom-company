@@ -6,12 +6,12 @@ import time
 import uuid
 from pathlib import Path
 
-from . import access, native_sync, recovery, native_documents
+from . import access, native_documents, native_sync, recovery
 from .db import root, write
-from .engine import Engine
-from .paperclip import PaperclipClient
-from .knowledge import project_store
 from .dispatch import tick
+from .engine import Engine
+from .knowledge import project_store
+from .paperclip import PaperclipClient
 
 SOCKET = Path("/run/darkroom-native/dispatch.sock")
 logger = logging.getLogger(__name__)

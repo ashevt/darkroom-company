@@ -1,31 +1,29 @@
 """Darkroom's operator and project APIs. Each operation resolves membership server-side."""
 
-import json
 import os
-import sqlite3
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse, FileResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import access, recovery, activity
-from .db import initialize, root, uid, audit, write
-from .identity import routes, actor, db_dependency, email_address, invited_person
-from .engine import Engine, WorkflowError
-from .provision import Provisioner
-from .knowledge import KnowledgeError, accepted_clause, project_store
-from .provider_queue import released_operations
-from .growth import Catalog
+from . import access, activity, recovery
 from .browser_preflight import status as browser_status
+from .db import audit, initialize, root, uid, write
 from .draft_routes import drafts, register_drafts
+from .engine import Engine, WorkflowError
+from .growth import Catalog
 from .growth_routes import register_growth
-from .project_routes import routes as project_routes
+from .identity import actor, db_dependency, email_address, invited_person, routes
+from .knowledge import KnowledgeError, accepted_clause, project_store
 from .product_providers import ProvisionError
+from .project_routes import routes as project_routes
+from .provider_queue import released_operations
+from .provision import Provisioner
 
 
 @asynccontextmanager

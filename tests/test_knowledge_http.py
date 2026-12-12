@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 from factory import access
@@ -102,8 +103,8 @@ class KnowledgeHTTPTests(unittest.TestCase):
             self.assertIn("Kickoff", self.http.get(latest["card_url"]).text)
 
     def test_remote_publication_is_supervised_and_attached_to_one_initiative(self):
-        from factory.knowledge_delivery import advance_knowledge
         from factory.knowledge import KnowledgeStore
+        from factory.knowledge_delivery import advance_knowledge
 
         run = self.http.post(
             f"/api/projects/{self.project}/initiatives", json={"request": "Use the kickoff agreement."}
@@ -166,8 +167,8 @@ class KnowledgeHTTPTests(unittest.TestCase):
             self.assertFalse(advance_knowledge(self.db))
 
     def test_terminal_summary_once_and_private_only_source_has_no_job(self):
-        from factory.knowledge_delivery import advance_knowledge
         from factory.engine import Engine
+        from factory.knowledge_delivery import advance_knowledge
 
         run = self.http.post(
             f"/api/projects/{self.project}/initiatives", json={"request": "Calculate test estimate."}

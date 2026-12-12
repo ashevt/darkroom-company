@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from factory import studio, skill_pack
+from factory import skill_pack, studio
 from factory.native_documents import report
 from factory.workers import TEAM, WorkerError
 

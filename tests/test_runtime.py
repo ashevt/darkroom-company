@@ -6,10 +6,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from fastapi import HTTPException
+
 from factory import access, db, runtime
 from factory.engine import Engine
 from factory.identity import invited_person
-from fastapi import HTTPException
 
 
 class SupervisorTest(unittest.TestCase):

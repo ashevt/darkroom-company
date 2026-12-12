@@ -6,12 +6,13 @@
   },
   "company": {
     "name": "Darkroom",
-    "description": "Darkroom native pilot v1. Operator only. No production grants.",
+    "description": "Primary Darkroom workspace. Reference team for private development and acceptance.",
+    "requireBoardApprovalForNewAgents": true,
     "budgetMonthlyCents": 50
   },
   "environment": {
     "name": "Darkroom disposable",
-    "description": "Codex Lab only. Configure lifecycle and SSH credentials before qualification.",
+    "description": "Private Darkroom sandbox. Configure lifecycle and SSH credentials before qualification.",
     "driver": "sandbox",
     "status": "active",
     "config": {
@@ -28,7 +29,8 @@
     }
   },
   "project": {
-    "name": "Native delivery rehearsal",
+    "name": "Darkroom Engineering",
+    "status": "in_progress",
     "visibility": "private",
     "executionWorkspacePolicy": {
       "enabled": true,
@@ -36,7 +38,7 @@
       "allowIssueOverride": false,
       "workspaceStrategy": {"type": "cloud_sandbox"}
     },
-    "description": "Synthetic examples only. No customer repository, deployment or billing connection."
+    "description": "Private workspace for the reference team. Use synthetic inputs until project-specific resources are approved."
   },
   "pm": {"name": "PM", "role": "pm"},
   "reviewer": {"name": "Reviewer", "role": "qa"},

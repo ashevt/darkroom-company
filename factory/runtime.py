@@ -18,8 +18,8 @@ from .dispatch import tick
 from .engine import Engine
 from .knowledge import project_store
 from .knowledge_delivery import advance_knowledge
-from .provision import Provisioner
 from .provider_queue import advance_provider_operation
+from .provision import Provisioner
 from .recovery import paused, running
 
 logger = logging.getLogger("darkroom.supervisor")
@@ -210,13 +210,13 @@ def supervise(once=False):
         server = None
         if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
             from .native_delivery import (
-                listener,
-                receive,
-                reconcile_decisions,
-                prepare,
-                reconcile_costs,
-                handoffs,
                 PaperclipClient,
+                handoffs,
+                listener,
+                prepare,
+                receive,
+                reconcile_costs,
+                reconcile_decisions,
             )
 
             prepare(db)

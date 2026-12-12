@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from factory.product_providers import ProvisionError, Vercel
 from factory.provision import Provisioner
+
 from . import given, then, when
 
 
@@ -137,6 +138,7 @@ def find_after(w):
 class ProviderFixture:
     def __init__(self, w):
         import os
+
         from factory.product_providers import GitHub
 
         w.local_product()
@@ -405,7 +407,7 @@ def incompatible_release(w):
 @when("the release owner authorizes restoration of C1 in the same project")
 @when("the release owner requests restoration of C1")
 def request_restore(w):
-    from factory.provider_queue import released_operations, advance_provider_operation
+    from factory.provider_queue import advance_provider_operation, released_operations
 
     w.endpoint(
         "POST",
@@ -450,8 +452,9 @@ def unprovisioned(w):
 @when("two deliveries of P arrive simultaneously")
 def two_setup_arrivals(w):
     import threading
-    from factory import db
     from concurrent.futures import ThreadPoolExecutor
+
+    from factory import db
 
     occupied = threading.Event()
     release = threading.Event()
@@ -546,7 +549,9 @@ def no_production_grant(w):
 
 @given("a test provider returned a diagnostic containing a unique synthetic secret")
 def sensitive_response(w):
-    import io, urllib.error
+    import io
+    import urllib.error
+
     from factory.product_providers import request
 
     w.secret = "synthetic-provider-secret-92ab"
@@ -576,7 +581,8 @@ def redaction(w):
 
 
 def product_account_client(w, origin="https://product.invalid"):
-    import json, subprocess
+    import json
+    import subprocess
     from pathlib import Path
 
     script = Path(__file__).with_name("product_account.mjs")
@@ -638,7 +644,9 @@ def boundary_survives(w):
 
 
 def retirement_fixture(w, confirm=True):
-    import os, json
+    import json
+    import os
+
     from factory.dedicated_worker import DedicatedWorker, scope_info
 
     w.vm = DedicatedWorker(token="fixture")

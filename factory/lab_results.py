@@ -2,9 +2,9 @@
 
 import logging
 import os
-from uuid import UUID, uuid5
+from uuid import UUID
 
-from .paperclip import PaperclipClient, PaperclipError
+from .paperclip import TEAM_NAMES, PaperclipClient, PaperclipError, reference_agent_ids
 from .results import image, mock, usage_line
 from .workers import WorkerError
 
@@ -118,10 +118,7 @@ def sync(client, company, project, seen):
     info = api("GET", "projects/" + project)
     if info.get("companyId") != company or info.get("visibility") != "private":
         raise PaperclipError("Lab project boundary changed")
-    agents = {
-        str(uuid5(UUID(company), "darkroom-native-pilot-" + key)): label
-        for key, label in (("developer", "Developer"), ("designer", "Product Designer"), ("pm","PM"), ("reviewer","Reviewer"))
-    }
+    agents = {ident: TEAM_NAMES[role] for role, ident in reference_agent_ids(company).items()}
     recent = api("GET", f"companies/{company}/heartbeat-runs?limit=100&summary=true")
     pending = {}
     for row in recent:

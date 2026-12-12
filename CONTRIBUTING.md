@@ -20,12 +20,10 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m deploy.paperclip.company --zip
-python specs/check.py
-python specs/acceptance.py --strict
-python -m unittest discover -s tests
-git diff --check
+./scripts/check
 ```
+
+The check runs Ruff, validates the portable archive, compiles and executes the specifications, runs the unit suite and checks whitespace. Pass `--json /tmp/acceptance.json` to save the business results. Set `PAPERCLIP_TEST_SERVER` to the absolute npm server entry point to include the two native server exercises in sequence. The agent CLI in the organization exercise is synthetic. Neither exercise uses a real subscription.
 
 ## Check a Paperclip upgrade
 

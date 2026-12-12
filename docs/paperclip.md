@@ -4,7 +4,15 @@
 
 Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu for a blank setup. For a preconfigured team use [native import](releases.md#try-before-installing). In a provisioned Studio project Developer, Reviewer and Product Designer report to PM. The old Factory URL returns to Paperclip.
 
-**Darkroom** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#darkroom) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
+## Choose a company
+
+**Darkroom → Darkroom Engineering** is the hosted reference workspace. The existing COD issue links still work. The owner's company list puts Darkroom first. A remembered selection or a direct link can still open another company. Check the name before starting a task.
+
+**Studio** is a separate company with its own people, work and access. A rename leaves its IDs and history intact. Invite collaborators only there if that is their team. Review existing tasks, memberships, repository grants and the payer before inviting them. Company access can expose earlier work.
+
+**Git** is the source of the portable role guides and skill pins. The four reference agents use native Codex with disposable workspaces. In this profile only PM has assignment permission. All hires require board approval. The agent must still have a reachable Paperclip connection to make the handoff. A delegated task and a run in its history are evidence that a handoff actually happened.
+
+Darkroom's [staging procedure](../deploy/paperclip/README.md#darkroom) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
 
 For the 1.1 rollout, see [Tasks and execution](native_operations.md#tasks-and-execution). Check the installed version before assuming these settings.
 
@@ -26,17 +34,17 @@ In Studio choose **New task**, select the managed project, assign **Product Desi
 
 Use PM for implementation. The PM, Developer and Reviewer retain their approval and release roles. The design assignment alone never changes a repository. New managed projects get project-specific identities. A project created only in Paperclip still needs factory provisioning. Paid starts remain owner-only.
 
-A Studio response displays measured tokens and the estimated model spend for that turn. Completed delivery reports cover the delivery run. In Darkroom open **Result and usage** under task documents for the latest available image and individual run receipts, including retries. The lab updates this document in the background. The model's original comment can still show source code. Included subscription usage is labeled with the additional charge and an estimated API equivalent where rates are known. Estimates exclude hosting, the subscription fee and unrelated calls.
+A Studio response displays measured tokens and the estimated model spend for that turn. Completed delivery reports cover the delivery run. In Darkroom open **Result and usage** under task documents for the latest available image and individual run receipts, including retries. The results worker updates this document in the background. The model's original comment can still show source code. Included subscription usage is labeled with the additional charge and an estimated API equivalent where rates are known. Estimates exclude hosting, the subscription fee and unrelated calls.
 
 ## Try a mobile design in Darkroom
 
-Choose **Darkroom → New task → Native delivery rehearsal** and assign **Product Designer**. Use synthetic data. For example, ask for one self-contained mobile HTML screen that splits a receipt, preserves bad input, and shows who gets the odd cent. Request the source, one Given/When/Then example and the checks run. Read the final task comment after the machine is removed. See [Half & Half](../examples/mobile/README.md) for the result.
+Choose **Darkroom → New task → Darkroom Engineering** and assign **Product Designer**. Use synthetic data. For example, ask for one self-contained mobile HTML screen that splits a receipt, preserves bad input, and shows who gets the odd cent. Request the source, one Given/When/Then example and the checks run. Read the final task comment after the machine is removed. See [Half & Half](../examples/mobile/README.md) for the result.
 
-The operator copies the accepted source and example into the Developer task when implementation is needed. Neither agent can assign work. Each starts from a clean VM on demand. The lab has no shared checkout, automatic PM handoff or production deployment. Keep the exercise in its private project. Verify layout and taps independently in Chromium. The operator records evidence and closes the issue to avoid repeated attempts to resolve its status.
+Each agent starts from a clean VM on demand. For offline exercises the operator relays the accepted source and example to Developer. Designer and Developer cannot assign tasks. The reference workspace has no shared product checkout or production deployment. Automatic PM handoff requires a separate live test. Keep the exercise in its private project. Verify layout and taps independently in Chromium. The operator records evidence and closes the issue to avoid repeated attempts to resolve its status.
 
-## Talk to an agent
+## Legacy Studio worker commands and chat
 
-Open **Chat** and choose PM, Product Designer, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The Studio worker opens the same product role guide used in delivery. It can request paths from the current project snapshot. A delivery branch may differ from the default branch. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.
+These instructions apply only to the earlier Process adapter. Open **Chat** and choose PM, Product Designer, Developer or Reviewer. In that configuration the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The Studio worker opens the same product role guide used in delivery. It can request paths from the current project snapshot. A delivery branch may differ from the default branch. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.
 
 An agent reply must appear under the agent's name after reload. A saved message or a running indicator alone is insufficient. If a previous attempt is held for recovery, inspect the run, the worker log and the accounting receipt before retrying. Never clear an unknown charge on the strength of a process exit alone. See the [incident record](../journal/2026-12-11-chat.md).
 

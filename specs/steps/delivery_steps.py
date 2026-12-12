@@ -1,4 +1,4 @@
-from . import given, when, then
+from . import given, then, when
 
 
 @given("the founder requested a complete final document")

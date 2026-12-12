@@ -2,6 +2,7 @@
 
 import json
 from urllib.parse import urlsplit
+
 from .paperclip import PaperclipError
 
 
@@ -130,17 +131,18 @@ def report(client, issue, run, *, video=None):
         "Your prototype is ready. " if review.get("workspace") == "studio" else ""
     )
     return headline + " · ".join(
-        [l for l in links if l]
+        [link for link in links if link]
         + ["[Review and requirements](" + pinned(issue, target) + ")"]
     )
 
 
 def demo_link(db, client, issue, run, company, project):
     """A recording supplements the independent check. It is never the verdict."""
-    from uuid import UUID
-    from .studio import record_demo
-    from .provision import Provisioner, ProvisionError
     import logging
+    from uuid import UUID
+
+    from .provision import Provisioner, ProvisionError
+    from .studio import record_demo
 
     if run["review"].get("workspace") != "studio":
         return None

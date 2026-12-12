@@ -1,6 +1,6 @@
 """Small DOM contract for Paperclip 2026.1207.0. Also run against the npm UI on upgrades."""
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 

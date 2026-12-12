@@ -157,7 +157,37 @@ def wait_result(api, rid, aid):
     raise RuntimeError("Run deadline exceeded")
 
 
-def run(client, company, project):
+def verify_saved(client, config, agents):
+    """Replay a signed-off example locally. Never fetch the preview or start work."""
+    records = config["records"]
+    step(client, 2, dispatch=False, **config)
+    data = build(records[2][2]).encode()
+    evidence = check(data)
+    digest = sha(data)
+    root = records[0][0]
+    comments = client._request("GET", "issues/" + root["id"] + "/comments")
+    # The original preview receipt is historical evidence, not a new uptime check.
+    if not any(
+        not row.get("deletedAt")
+        and not row.get("authorAgentId")
+        and row.get("body", "").startswith(
+            "**Pocket Tip · 18%** · [Open tested preview]("
+        )
+        and f"Reviewer and PM accepted `{digest}`." in row["body"]
+        for row in comments
+    ):
+        raise RuntimeError("Missing saved preview receipt for this revision")
+    evidence = dict(evidence, previewSha256=digest)
+    step(client, len(STAGES) - 1, evidence, dispatch=False, **config)
+    for index, (role, _, _) in enumerate(STAGES):
+        issue, run_id, _ = records[index]
+        if issue["status"] != "done":
+            raise RuntimeError("Incomplete saved trial")
+        wait_result(client._request, run_id, agents[role])
+    return root["identifier"], evidence["summary"], digest
+
+
+def run(client, company, project, *, verify_only=False):
     team = audit(client)
     if (team["company"], team["project"]) != (company, project):
         raise RuntimeError("Check operator binding")
@@ -177,6 +207,8 @@ def run(client, company, project):
         "records": records,
         "expected_team": team,
     }
+    if verify_only:
+        return verify_saved(client, config, agents)
     with ExitStack() as restore:
         for aid in agents.values():
             path = "agents/" + aid
@@ -235,9 +267,21 @@ def run(client, company, project):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--lab", required=True, type=UUID)
+    parser.add_argument("--primary", "--lab", dest="company", required=True, type=UUID)
+    parser.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="Check saved work without dispatching or publishing",
+    )
     parser.add_argument("--project", required=True, type=UUID)
     args = parser.parse_args()
     with open("/run/darkroom-tip2.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        print(run(PaperclipClient.from_env(), str(args.lab), str(args.project)))
+        print(
+            run(
+                PaperclipClient.from_env(),
+                str(args.company),
+                str(args.project),
+                verify_only=args.verify_only,
+            )
+        )

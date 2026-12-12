@@ -320,3 +320,24 @@ Feature: Private Paperclip projections
     Given an owner opened a projectless chat with PM in Paperclip
     When the old worker receives a run assigned to a native Codex agent
     Then the worker makes no request and creates no second accounting record
+
+  @covers_DR-2.24 @covers_DR-2.12
+  Scenario: Keep the reference team separate from an existing company
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    When the operator stages the Codex pilot twice
+    Then Darkroom requires board approval for hires and only PM can assign within its private project
+    And the existing team is unchanged and no probe or wake was sent
+
+  @covers_DR-2.24
+  Scenario Outline: Protect a reference team during reinstallation
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    And a staged pilot now has <drift>
+    When the operator rechecks the staged pilot
+    Then qualification is refused without dispatch or changing the saved configuration
+
+    Examples:
+      | drift                           |
+      | a renamed private project       |
+      | disabled hiring approval        |
+      | a second task assigner          |
+      | a renamed reference company     |

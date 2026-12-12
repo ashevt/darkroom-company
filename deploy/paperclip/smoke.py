@@ -1,7 +1,7 @@
 """Exercise real private Paperclip with a disposable example company and no model calls."""
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))

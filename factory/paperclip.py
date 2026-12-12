@@ -14,7 +14,20 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 ROLE_NAMES = {"pm": "PM", "developer": "Developer", "reviewer": "Reviewer"}
 PAPERCLIP_ROLES = {"designer": "designer", "pm": "pm", "developer": "engineer", "reviewer": "qa"}
+TEAM_NAMES = {
+    "developer": ROLE_NAMES["developer"],
+    "designer": "Product Designer",
+    "pm": ROLE_NAMES["pm"],
+    "reviewer": ROLE_NAMES["reviewer"],
+}
 TIMEOUT = 30
+
+
+def reference_agent_ids(company):
+    """Keep installed identities stable across company renames and package upgrades."""
+    namespace = UUID(company)
+    return {role: str(uuid5(namespace, "darkroom-native-pilot-" + role)) for role in TEAM_NAMES}
+
 
 # Darkroom owns delivery, authorization and budget reservation. If an operator
 # invokes a mirrored role from native Paperclip, fail explicitly instead of
@@ -206,7 +219,7 @@ class PaperclipClient:
             return {"company_id": cid, "project_id": pid, "agents": roles}
 
     def hire_role(self, *, cid, pid, role, marker, manager, guide):
-        label = "Product Designer" if role == "designer" else ROLE_NAMES[role]
+        label = TEAM_NAMES[role]
         agents = self._request("GET", f"companies/{cid}/agents")
         row = next((a for a in agents if (a.get("metadata") or {}).get("darkroomRoleId") == marker), None)
         if row and (row.get("companyId", cid) != cid or row["id"] != marker or

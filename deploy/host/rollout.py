@@ -147,6 +147,7 @@ def envelope(vm, cert, revision, origin=None):
                 "rsa_oaep_md:sha256",
             ],
             input=stream.getvalue(),
+            check=False,
             capture_output=True,
         )
         if result.returncode:

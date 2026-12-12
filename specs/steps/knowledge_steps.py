@@ -1,4 +1,4 @@
-from . import given, when, then
+from . import given, then, when
 from .access_steps import invite
 
 
@@ -34,6 +34,7 @@ def install_guides(w, current):
 
 def lookup(w):
     from factory.dispatch import tick
+
     from .pilot_steps import ScriptedModel
 
     class Observe(ScriptedModel):

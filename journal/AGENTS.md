@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 12, 2026. One reference organization and an independent Studio](2026-12-12-primary.md)
+
 - [December 12, 2026. Import a team and verify a native decision](2026-12-12-team-import.md)
 
 - [December 12, 2026. Native handoff, parallel changes and staffing rehearsal](2026-12-12-organization.md)

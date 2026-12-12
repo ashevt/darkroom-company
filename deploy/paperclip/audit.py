@@ -6,12 +6,14 @@ import json
 import os
 import sqlite3
 from uuid import UUID
+
 from factory import native_sync, skill_pack
 from factory.db import root
 from factory.paperclip import PaperclipClient, studio_guide
 from factory.provision import Provisioner
 from factory.skill_pack import PINS
-from .company import ROOT, NAMES, SKILLS, VERSION, drift, files
+
+from .company import NAMES, ROOT, SKILLS, VERSION, drift, files
 from .rehearsal import audit as check_lab
 
 
@@ -41,8 +43,8 @@ def check_team(client, team, *, lab=False):
     changes = []
     for role, label in NAMES.items():
         path = "agents/" + team["agents"][role]
-        guide = api("GET", path + "/instructions-bundle/file?path=AGENTS.md")
-        if not lab:
+        if not lab:  # The reference installer already verified the combined guide.
+            guide = api("GET", path + "/instructions-bundle/file?path=AGENTS.md")
             canonical = (ROOT / "roles" / (role + ".md")).read_text()
             if guide["content"].strip() != studio_guide(role, canonical).strip():
                 changes.append(label + " instructions")
@@ -104,7 +106,7 @@ def studio(client, db, project, *, add=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--lab", action="store_true")
+    group.add_argument("--primary", "--lab", dest="primary", action="store_true")
     group.add_argument("--studio", type=UUID, metavar="LOCAL_PROJECT_UUID")
     parser.add_argument(
         "--add-upstream",
@@ -116,7 +118,7 @@ if __name__ == "__main__":
     if changes:
         raise SystemExit("Rebuild the portable package first")
     client = PaperclipClient.from_env()
-    if args.lab:
+    if args.primary:
         if args.add_upstream:
             parser.error("Only valid with --studio")
         t = check_lab(client)
