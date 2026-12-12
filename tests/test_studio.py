@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from factory import studio
+from factory import studio, skill_pack
 from factory.native_documents import report
 from factory.workers import TEAM, WorkerError
 
@@ -100,7 +100,7 @@ class StudioTest(unittest.TestCase):
             calls.append((path, data))
             return {"key": "company/c/" + data.get("name", "")}
 
-        studio.provision_skills(
+        skill_pack.provision_skills(
             api,
             {
                 "company_id": "c",

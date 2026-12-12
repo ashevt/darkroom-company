@@ -37,3 +37,5 @@ Check that the Codex executable is resolvable in the selected target. The factor
 5. Simulate a duplicate wake, revoked access, quota exhaustion and an exhausted task reservation. Require one handoff, no extra charge and no automatic fallback. Keep the existing team if any gate fails.
 
 Evidence and current gaps are in the [pilot log](../journal/2026-12-11-native-codex.md).
+
+The [native mobile trial](../journal/2026-12-12-native-trial.md) records the staged handoffs and remaining product migration checks. See the [operator guide](../deploy/paperclip/README.md#product-migration-check).

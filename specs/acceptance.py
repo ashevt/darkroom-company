@@ -47,10 +47,12 @@ def input_digest():
     files = set(ROOT.glob("requirements*.txt"))
     files.update((ROOT / "docs" / "contract").glob("*.md"))
     files.update((ROOT / "company").rglob("*.md"))
-    files.update((ROOT / "deploy/studio/skills").rglob("SKILL.md"))
+    files.update((ROOT / "deploy/paperclip/skills").rglob("SKILL.md"))
+    files.update((ROOT / "examples/mobile").glob("*.py"))
+    files.update((ROOT / "examples/mobile").glob("*.html"))
     pilot = ROOT / "deploy" / "paperclip"
     for directory, names in (
-        (pilot, ("pilot.py", "pilot.json", "lab.md", "design-lab.md", "review-lab.md", "company.py", "audit.py", "rehearsal.py", "sandbox-setup.sh")),
+        (pilot, ("pilot.py", "pilot.json", "lab.md", "design-lab.md", "review-lab.md", "company.py", "audit.py", "rehearsal.py", "trial.py", "cutover.py", "sandbox-setup.sh")),
         (pilot / "image", ("Dockerfile", ".dockerignore", "check.sh", "registry.yml")),
     ):
         files.update(directory / name for name in names if (directory / name).is_file())

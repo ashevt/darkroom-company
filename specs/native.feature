@@ -284,3 +284,21 @@ Feature: Private Paperclip projections
     Given an assigned offline design guide with a replaced reference
     When the Studio worker loads the reference
     Then the modified file is withheld before the model runs
+
+  @covers_DR-2.20
+  Scenario: The mobile patch contains extra executable content
+    Given an 18 percent selector that also loads another script
+    When the lab validates the submitted change
+    Then the new page is withheld from staging
+
+  @covers_DR-2.21
+  Scenario Outline: Preserve the active product team
+    Given a candidate native team with <gap>
+    When the operator checks the provider switch
+    Then the existing product stays active with a report of <gap>
+
+    Examples:
+      | gap                         |
+      | no task spending limit      |
+      | foreign project credentials |
+      | missing browser evidence    |

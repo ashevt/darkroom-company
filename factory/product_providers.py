@@ -468,11 +468,11 @@ class Vercel:
             {"Authorization": "Bearer " + self.token},
         )
 
-    def project(self, company, project):
+    def project(self, company, project, *, existing_only=False):
         name, scope = slug(company, project), marker(company, project)
         path = "/v9/projects/" + name
-        current = optional(self.api, path)
-        if not current:
+        current = self.api(path) if existing_only else optional(self.api, path)
+        if not current and not existing_only:
             try:
                 current = self.api(
                     "/v11/projects",
@@ -514,6 +514,8 @@ class Vercel:
             )
         # This is a dedicated public demo project; product data remains behind its own Auth.
         if current.get("ssoProtection"):
+            if existing_only:
+                raise ProvisionError("Private staging target.", provider="Vercel")
             self.api(path, "PATCH", {"ssoProtection": None})
         return {"id": current["id"], "name": name, "team": self.team}
 

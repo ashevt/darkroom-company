@@ -1,6 +1,7 @@
 """One operator-requested step at a time in the private synthetic lab."""
 
 import hashlib
+
 from deploy.paperclip.pilot import stage
 from factory.results import mock
 
@@ -70,19 +71,36 @@ def demand(api, path, on):
             raise RuntimeError("Verify demand switch")
 
 
-def step(client, number, evidence=None):
+def step(
+    client,
+    number,
+    evidence=None,
+    *,
+    title_prefix=TITLE,
+    goal=GOAL,
+    steps=STEPS,
+    key_prefix="pocket-tip-v1",
+    build=mock,
+    records=None,
+    expected_team=None,
+    dispatch=True,
+):
     t = audit(client)
+    if expected_team and any(
+        t[k] != expected_team[k] for k in ("company", "project", *t["roles"])
+    ):
+        raise RuntimeError("Team changed")
     api = client._request
     cid, pid = t["company"], t["project"]
     base = f"companies/{cid}/"
-    if number not in range(len(STEPS)):
+    if number not in range(len(steps)):
         raise ValueError("Unknown step")
     issues = api("GET", base + "issues")
     parent = None
-    context = GOAL
+    context = goal
     digest = None
-    for index, (role, label, request) in enumerate(STEPS[: number + 1]):
-        title = f"{TITLE} · {index + 1} · {label}"
+    for index, (role, label, request) in enumerate(steps[: number + 1]):
+        title = f"{title_prefix} · {index + 1} · {label}"
         matches = [i for i in issues if i["projectId"] == pid and i["title"] == title]
         aid = t[role]
         path = "agents/" + aid
@@ -93,7 +111,8 @@ def step(client, number, evidence=None):
         )
         if not matches:
             if (
-                index != number
+                not dispatch
+                or index != number
                 or api("GET", path)["status"] != "idle"
                 or any(
                     r["status"] in ("running", "queued", "scheduled_retry")
@@ -104,7 +123,7 @@ def step(client, number, evidence=None):
             # Assignment and comments share one wake switch. Avoid an extra auto-run.
             demand(api, path, False)
             try:
-                key = f"pocket-tip-v1-{pid}-{index}"
+                key = f"{key_prefix}-{pid}-{index}"
                 issue = client.create_issue(
                     cid,
                     pid,
@@ -126,14 +145,14 @@ def step(client, number, evidence=None):
                 run = api(
                     "POST",
                     path + "/wakeup",
-                    dict(
-                        source="on_demand",
-                        triggerDetail="manual",
-                        reason="issue_assigned",
-                        payload=dict(issueId=issue["id"]),
-                        forceFreshSession=True,
-                        idempotencyKey=key,
-                    ),
+                    {
+                        "source": "on_demand",
+                        "triggerDetail": "manual",
+                        "reason": "issue_assigned",
+                        "payload": {"issueId": issue["id"]},
+                        "forceFreshSession": True,
+                        "idempotencyKey": key,
+                    },
                 )
                 return issue["identifier"], run.get("id"), run.get("status")
             finally:
@@ -143,16 +162,26 @@ def step(client, number, evidence=None):
             "GET", "issues/" + issue["id"]
         )  # list responses clip long descriptions
         if (
+            issue["projectId"],
+            issue["title"],
             issue["companyId"],
             issue["assigneeAgentId"],
             issue.get("parentId"),
             issue["description"],
-        ) != (cid, aid, parent, prompt):
+        ) != (pid, title, cid, aid, parent, prompt) or issue.get("status") in (
+            "cancelled",
+            "blocked",
+        ):
             raise RuntimeError("Task changed")
         if index == 0:
             parent = issue["id"]
         ip = "issues/" + issue["id"]
         (run,) = api("GET", ip + "/runs")
+        if expected_team and (
+            run.get("adapterType") != "codex_local"
+            or run.get("contextIssueId") != issue["id"]
+        ):
+            raise RuntimeError("Check native run identity")
         if run["agentId"] != aid or run["status"] != "succeeded":
             raise RuntimeError("Inspect " + issue["identifier"])
         (comment,) = [
@@ -165,10 +194,14 @@ def step(client, number, evidence=None):
         body = comment["body"].strip()
         if not body or len(body) > 32000:
             raise RuntimeError("Check output size")
+        if records is not None:
+            records[index] = (issue, run["runId"], body)
         if index == 2:
-            html = mock(body)
+            html = build(body)
             if not html:
                 raise RuntimeError("No HTML")
+            if build is not mock:
+                body = "Testable source\n```html\n" + html + "\n```"
             digest = hashlib.sha256(html.encode()).hexdigest()
             if number > 2:
                 if (

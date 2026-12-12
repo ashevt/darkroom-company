@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from factory.studio import PINS, role_skills
+from factory.skill_pack import PINS, role_skills
 from factory.paperclip import PAPERCLIP_ROLES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +49,7 @@ skills:
 """ + (root / "roles" / (slug + ".md")).read_text()
     for slug, pin in PINS.items():
         path = f"skills/{slug}/SKILL.md"
-        body = (root / "deploy/studio" / path).read_text()
+        body = (root / "deploy/paperclip" / path).read_text()
         if hashlib.sha256(body.encode()).hexdigest() != pin:
             raise ValueError("Unreviewed skill " + slug)
         out[path] = body

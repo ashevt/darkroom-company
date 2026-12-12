@@ -8,18 +8,8 @@ import socket
 import urllib.request
 from pathlib import PurePosixPath
 
+from .skill_pack import PINS
 from .workers import CHANGES, TEAM, NoRedirect, WorkerError, compact, obj
-
-# Only reviewed Markdown is mounted. A catalog edit requires independent review.
-PINS = {
-    "create-prd": "d3f840431886c2158fab9e40fd77434fbba12001e2fadf5bfeb54677a10bfeb0",
-    "interview-script": "1e2bf5f243ac92c19b897b15e17a79f30c2fd6cf3cf84a009bbe0df1fc0045d1",
-    "darkroom-interface-review": "a16910db4d6d0329b7a94c1f52c8bd94b0056f49430c3dfd4890caf23e3dcb36",
-}
-
-
-def role_skills(role):
-    return list(PINS) if role == "pm" else ["darkroom-interface-review"]
 
 
 def assigned(db, ctx, references=None):
@@ -368,46 +358,3 @@ def record_demo(snapshot, example):
     if data.startswith(bytes.fromhex("1a45dfa3")) and len(data) <= 1800000:
         return data
     return None
-
-
-def provision_skills(api, team):
-    """Seed a new team once. Preserve the owner's subsequent assignment choices."""
-    from pathlib import Path
-
-    from .paperclip import PaperclipError
-
-    root = Path(__file__).resolve().parents[1] / "deploy" / "studio" / "skills"
-    cid = team["company_id"]
-    base = "companies/" + cid + "/skills"
-    known = {s["key"] for s in api("GET", base)}
-    keys = {}
-    for slug, pin in PINS.items():
-        key = "company/" + cid + "/" + slug
-        keys[slug] = key
-        if key in known:
-            continue
-        content = (root / slug / "SKILL.md").read_text()
-        if hashlib.sha256(content.encode()).hexdigest() != pin:
-            raise PaperclipError("Skill bundle mismatch: " + slug)
-        skill = api(
-            "POST",
-            base,
-            {
-                "idempotencyKey": key + "/" + pin,
-                "name": slug,
-                "slug": slug,
-                "sharingScope": "company",
-                "markdown": content,
-            },
-        )
-        if skill["key"] != key:
-            raise PaperclipError(
-                "Skill was installed outside the expected company path."
-            )
-    for role, aid in team["agents"].items():
-        wanted = [keys[s] for s in role_skills(role)]
-        api(
-            "POST",
-            "agents/" + aid + "/skills/sync",
-            {"mode": "add", "desiredSkills": wanted},
-        )

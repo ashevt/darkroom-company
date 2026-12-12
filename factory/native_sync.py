@@ -182,7 +182,7 @@ def install_designer(db, client, project, team, *, new_team=False):
     if new_team:
         return  # Whole-team skill sync and atomic mapping follow verification.
     if os.getenv("DARKROOM_STUDIO_SKILLS") == "1":
-        from .studio import provision_skills
+        from .skill_pack import provision_skills
 
         provision_skills(
             client._request, {"company_id": cid, "agents": {"designer": aid}}
@@ -227,7 +227,7 @@ def sync_project(db, company, project, *, client=None):
         install_designer(db, client, project, team, new_team=True)
     verify_team(client, team)
     if os.getenv("DARKROOM_STUDIO_SKILLS") == "1":
-        from .studio import provision_skills
+        from .skill_pack import provision_skills
 
         provision_skills(client._request, team)
         verify_team(client, team)

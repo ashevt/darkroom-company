@@ -1,5 +1,6 @@
 # Factory development journal
 
+- [December 12, 2026. One trigger, five native runs and a staging surprise](2026-12-12-native-trial.md)
 - [December 12, 2026. A portable team and a five-stage mobile rehearsal](2026-12-12-agent-company.md)
 - [December 12, 2026. Showing the result and measuring usage](2026-12-12-visible-results.md)
 - [December 12, 2026. A mobile designer on a disposable machine](2026-12-12-mobile-design.md)

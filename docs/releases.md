@@ -12,12 +12,12 @@
 ## Create a variant
 
 1. Fork the repository or make a branch. Edit the relevant source in [roles](../roles/AGENTS.md). Keep stable slugs when changing the behavior of an existing role. The company package is generated. In a standalone copy of the package you can edit its Markdown directly.
-2. Change [role assignments](../factory/studio.py) in `role_skills` if needed. The [skill sources](../deploy/studio/skills) retain their original notices. Review the full change and update the appropriate SHA-256 pin. The Vercel skills are optional imports from a [pinned upstream commit](../factory/skill_pack.py). Their files stay outside the portable directory.
+2. Change [role assignments](../factory/skill_pack.py) in `role_skills` if needed. The [skill sources](../deploy/paperclip/skills) retain their original notices. Review the full change and update the appropriate SHA-256 pin. The Vercel skills are optional imports from a [pinned upstream commit](../factory/skill_pack.py). Their files stay outside the portable directory.
 3. Set your package name, slug and release version in [the builder](../deploy/paperclip/company.py). From the root run the following with Python 3.11+ in the [test environment](../specs/AGENTS.md).
 
 ```sh
 python -m deploy.paperclip.company --write
-git diff -- roles company deploy/studio/skills
+git diff -- roles company deploy/paperclip/skills
 python -m deploy.paperclip.company
 python specs/check.py
 python specs/acceptance.py --strict

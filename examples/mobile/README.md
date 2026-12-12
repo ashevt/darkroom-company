@@ -13,3 +13,15 @@ TIP-1 covers the approved synthetic bill example. Given a $12.50 bill with 15% s
 ```sh
 DARKROOM_CHROMIUM="$(command -v chromium)" .venv/bin/python examples/mobile/check_tip.py < examples/mobile/pocket-tip.html
 ```
+
+## Pocket Tip 18%
+
+TIP-2 adds one choice to the approved static sample. The [saved patch](tip-18.md) and the original page reproduce the browser-tested bytes. From the repository root, run the following in the test environment.
+
+```sh
+python -c 'from deploy.paperclip.trial import build; import sys; sys.stdout.write(build(open("examples/mobile/tip-18.md").read()))' > /tmp/tip2.html
+sha256sum /tmp/tip2.html
+DARKROOM_CHROMIUM="$(command -v chromium)" python examples/mobile/check_tip.py --tip18 < /tmp/tip2.html
+```
+
+The expected digest is `2e50119e8d9a823e8cefd3269d35faf0dd1f81d6d37571ddbdd2391b2f0fa6c5`. Use [the isolated runner](../../deploy/paperclip/trial.py) for newly generated code.

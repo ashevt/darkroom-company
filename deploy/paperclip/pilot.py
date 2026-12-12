@@ -10,7 +10,7 @@ from factory.ledger import dollars
 from factory.workers import TEAM
 from factory.skill_pack import REVISION, VERCEL, SKILLS
 from deploy.paperclip.company import SKILLS as COMMON
-from factory.studio import PINS, provision_skills
+from factory.skill_pack import PINS, provision_skills
 from factory.paperclip import PaperclipClient
 
 PLAN = json.loads(Path(__file__).with_name("pilot.json").read_text())

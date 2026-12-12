@@ -1076,7 +1076,7 @@ def edit_release(w):
     from pathlib import Path
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        for folder in ("roles", "deploy/studio/skills"):
+        for folder in ("roles", "deploy/paperclip/skills"):
             shutil.copytree(ROOT/folder, root/folder)
         (root/"roles/pm.md").write_text("A forked guide")
         w.fork = files(root)
@@ -1149,3 +1149,59 @@ def get_reference(w):
 @then("the modified file is withheld before the model runs")
 def reference_rejected(w):
     assert "reference" in w.error
+
+
+@given("an 18 percent selector that also loads another script")
+def extra_script(w):
+    w.patch = """```html
+<label class="chip"><input id="tip18" type="radio" name="tip" value="18">
+<span><b aria-hidden="true">✓</b>18%</span></label><script src="/extra.js"></script>
+```
+```css
+.choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+```"""
+
+
+@when("the lab validates the submitted change")
+def validate_patch(w):
+    from deploy.paperclip.trial import build
+    try:
+        w.page = build(w.patch)
+    except ValueError as exc:
+        w.error = str(exc)
+
+
+@then("the new page is withheld from staging")
+def patch_rejected(w):
+    assert w.error == "Unapproved selector" and not getattr(w, "page", None)
+
+
+@given(r"a candidate native team with (.+)", pattern=True)
+def missing_prerequisite(w, gap):
+    from deploy.paperclip.pilot import PLAN
+    from deploy.paperclip.company import NAMES
+    w.provider_fixture = True
+    w.team = dict(company_id=w.a, project_id=w.x, agents=dict(NAMES))
+    w.candidate = dict(PLAN["project"], companyId=w.a, id=w.x)
+    w.grants = [dict(companyId=w.a, provider="openai", method="api_key",
+                     ownership="shared", status="connected", id="test", grantId="assigned")]
+    env = dict(PLAN["environment"], config=dict(PLAN["environment"]["config"], tags=["dr-" + w.x]))
+    owner = "foreign" if gap == "foreign project credentials" else w.a
+    refs = [dict(companyId=owner, status="active", configPath=k) for k in ("apiKey", "sshPrivateKey")]
+    w.environments = [(env, refs)]
+    w.cap = gap != "no task spending limit"
+    w.preview = gap != "missing browser evidence"
+
+
+@when("the operator checks the provider switch")
+def check_product_plan(w):
+    from deploy.paperclip.cutover import plan
+    w.report = plan(w.team, w.candidate, w.grants, w.environments, drift=[],
+                    task_cap=w.cap, preview=w.preview)
+
+
+@then(r"the existing product stays active with a report of (.+)", pattern=True)
+def no_change(w, gap):
+    assert w.report["action"] == "keep current team"
+    assert w.report["gaps"] == [gap]
+    assert set(w.report["target"].values()) == {"codex_local"}

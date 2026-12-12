@@ -10,7 +10,7 @@ from factory import native_sync, skill_pack
 from factory.db import root
 from factory.paperclip import PaperclipClient, studio_guide
 from factory.provision import Provisioner
-from factory.studio import PINS
+from factory.skill_pack import PINS
 from .company import ROOT, NAMES, SKILLS, VERSION, drift, files
 from .rehearsal import audit as check_lab
 

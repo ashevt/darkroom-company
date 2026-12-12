@@ -1,5 +1,5 @@
 {
-  "code_and_features_sha256": "baf9f61149c375ece163ed3fadbc4107335ecb24aa750d84123397e88be283d8",
+  "code_and_features_sha256": "8070428e7eba252e3f0f3431b60e1a1c10e85b68d0583b6cbe48664c9cda1050",
   "inputs_changed_during_run": false,
   "mode": "isolated_local",
   "results": [
@@ -1116,6 +1116,42 @@
       "case": "A reviewed skill reference changes in Paperclip",
       "clauses": [
         "DR-2.18"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "The mobile patch contains extra executable content",
+      "clauses": [
+        "DR-2.20"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Preserve the active product team",
+      "clauses": [
+        "DR-2.21"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Preserve the active product team",
+      "clauses": [
+        "DR-2.21"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Preserve the active product team",
+      "clauses": [
+        "DR-2.21"
       ],
       "status": "passed",
       "evidence": "provider_fixture"

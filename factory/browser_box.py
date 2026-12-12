@@ -47,7 +47,7 @@ def isolated_checks(example, assets, image):
     return validate_observation(run_container(image, payload))
 
 
-def run_container(image, payload, *, preview=False):
+def run_container(image, payload, *, preview=False, tip=False):
     name = "darkroom-check-" + uuid.uuid4().hex
     args = [
         "docker",
@@ -72,7 +72,12 @@ def run_container(image, payload, *, preview=False):
         "-i",
         image,
     ]
-    if preview:
+    if tip:
+        # Only the operator CLI can select this tracked check. No command from the request.
+        from pathlib import Path
+        check = Path(__file__).resolve().parents[1] / "examples/mobile/check_tip.py"
+        args[-1:] = ["--entrypoint", "python", image, "-c", check.read_text(), "--tip18"]
+    elif preview:
         from .preview import PROGRAM
         args[-1:] = ["--entrypoint", "python", image, "-c", PROGRAM]
     client_env = {
