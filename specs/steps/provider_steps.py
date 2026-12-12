@@ -800,3 +800,48 @@ def starter_account(w):
         assert f'id="{control}"' in account
     assert "Sign in with Google" in account
     assert "public/account/account.js" in files
+
+
+@when("a developer selects the server build for one Next.js workspace")
+def select_next_server(w):
+    import json
+    import os
+    import subprocess
+    from pathlib import Path
+
+    # Load the real config in separate processes without installing npm dependencies.
+    root = Path(__file__).resolve().parents[2] / "templates" / "next"
+
+    def output(env):
+        result = subprocess.run(
+            [
+                "node",
+                "--input-type=module",
+                "-e",
+                "import config from './next.config.ts'; console.log(JSON.stringify(config))",
+            ],
+            cwd=root,
+            env={"PATH": os.environ["PATH"], **env},
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        return json.loads(result.stdout).get("output", "server")
+
+    w.next_profiles = (output({"DARKROOM_NEXT_SERVER": "1"}), output({}))
+
+
+@then("Next.js allows server handlers in that workspace")
+def next_server_selected(w):
+    assert w.next_profiles[0] == "server", w.next_profiles
+
+
+@then("the default build still exports static files and seeds no server code")
+def default_static_seed(w):
+    assert w.next_profiles[1] == "export"
+    files = w.starter()
+    assert "public/index.html" in files
+    assert "package.json" not in files and not any(
+        k.startswith(("app/", "public/api/")) for k in files
+    )

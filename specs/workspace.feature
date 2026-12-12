@@ -133,3 +133,10 @@ Feature: Workspace setup and publication
     When a fresh product receives its initial files
     Then the home page opens the account route and both pages load the shared shadcn styles
     And only the existing account module controls sign-in and document uploads
+
+  @covers_DR-2.1
+  Scenario: A developer tries a server route without changing the static release
+    Given the factory has its versioned UI starter
+    When a developer selects the server build for one Next.js workspace
+    Then Next.js allows server handlers in that workspace
+    And the default build still exports static files and seeds no server code
