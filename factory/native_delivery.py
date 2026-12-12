@@ -55,6 +55,7 @@ def dispatch(db, client, heartbeat):
         run.get("status") != "running"
         or run.get("invocationSource") == "timer"
         or recovery.paused(db)
+        or client._request("GET", "agents/" + run["agentId"]).get("adapterType") != "process"
     ):
         raise PermissionError
 

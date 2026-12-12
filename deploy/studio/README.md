@@ -1,4 +1,6 @@
-# Studio on a Paperclip worker
+# Legacy Studio process worker
+
+For the native Codex profile see [Studio migration](../paperclip/README.md#product-migration-check). This page describes the earlier worker and its per-turn accounting.
 
 Start with the [owner workflow](../../docs/paperclip.md). The founder is the human commissioning the work. Only the installation owner can start paid work in this pilot. An invited collaborator is not a billing owner by default.
 
@@ -12,7 +14,7 @@ Start with the [owner workflow](../../docs/paperclip.md). The founder is the hum
 
 The hosted process adapter retains the original claim, budget, review, Git and release boundaries. [Studio](../../factory/studio.py) passes requests to the [metered provider client](../../factory/workers.py). Codex runs inside a networkless, unprivileged container. It receives no host mounts or provider keys. The fixed socket service selects the image. Input counting, API calls and credentials remain on the host. A session has 235 seconds of CLI time and the available balance of the same task. The native delivery ceiling is $0.50. A new Studio chat turn also has a $0.50 ceiling within the shared budget. Receipts give rate-card estimates, including $0.01 per public search and input costs. Billing statements remain authoritative. No ChatGPT login is mounted.
 
-The [interface skill](skills/darkroom-interface-review/SKILL.md) supplies a conditional design practice. The dedicated Product Designer also receives this skill. The factory creates the role per project and verifies membership before execution. [Interview](skills/interview-script/SKILL.md) and [PRD](skills/create-prd/SKILL.md) are reviewed snapshots from [pm-skills](https://github.com/phuryn/pm-skills/tree/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef) with the upstream license. Newly provisioned teams receive company-scoped entries. Paperclip stores assignments. The process adapter needs our bridge to materialize them. Only the reviewed Markdown hashes are eligible. Re-review edits before changing pins. Script bundles and arbitrary catalog imports are outside this grant.
+The [interface skill](../paperclip/skills/darkroom-interface-review/SKILL.md) supplies a conditional design practice. The dedicated Product Designer also receives this skill. The factory creates the role per project and verifies membership before execution. [Interview](../paperclip/skills/interview-script/SKILL.md) and [PRD](../paperclip/skills/create-prd/SKILL.md) are reviewed snapshots from [pm-skills](https://github.com/phuryn/pm-skills/tree/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef) with the upstream license. Newly provisioned teams receive company-scoped entries. Paperclip stores assignments. The process adapter needs our bridge to materialize them. Only the reviewed Markdown hashes are eligible. Re-review edits before changing pins. Script bundles and arbitrary catalog imports are outside this grant.
 
 ## Operating the pilot
 

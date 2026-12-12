@@ -106,6 +106,13 @@ def verify_team(client, team):
             or set(team["agents"].values()) != allowed
         ):
             raise PaperclipError("Unexpected native project membership.")
+        if (
+            client._request("GET", "agents/" + team["agents"]["pm"]).get("adapterType")
+            == "codex_local"
+        ):
+            from .paperclip_codex import validate
+
+            return validate(client, team, remote_project)
     for role, agent in team["agents"].items():
         detail = client._request("GET", "agents/" + agent)
         grant = client._request("GET", "agents/" + agent + "/project-access")

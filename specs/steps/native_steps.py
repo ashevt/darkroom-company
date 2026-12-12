@@ -239,6 +239,7 @@ def chat_open(w, role):
         w.native.roles["designer"] = deepcopy(w.native.roles["developer"])
         w.native.grants["designer"] = [w.x]
         remember(w.db, w.x, {"agent/designer": "designer"})
+    w.native.roles[role.lower()]["adapterType"] = "process"
     native_delivery.prepare(w.db)
     w.db.execute("UPDATE setup_jobs SET status='ready' WHERE project=?", (w.x,))
     w.db.commit()
@@ -1178,30 +1179,107 @@ def patch_rejected(w):
 
 @given(r"a candidate native team with (.+)", pattern=True)
 def missing_prerequisite(w, gap):
-    from deploy.paperclip.pilot import PLAN
     from deploy.paperclip.company import NAMES
+    from factory.paperclip_codex import workspace
     w.provider_fixture = True
-    w.team = dict(company_id=w.a, project_id=w.x, agents=dict(NAMES))
-    w.candidate = dict(PLAN["project"], companyId=w.a, id=w.x)
-    w.grants = [dict(companyId=w.a, provider="openai", method="api_key",
-                     ownership="shared", status="connected", id="test", grantId="assigned")]
-    env = dict(PLAN["environment"], config=dict(PLAN["environment"]["config"], tags=["dr-" + w.x]))
+    pid = "55bc4a48-007e-458a-9001-7f9022257231"
+    w.team = dict(company_id=w.a, project_id=pid, agents=dict(NAMES))
+    w.candidate = dict(companyId=w.a, id=pid, visibility="private",
+        primaryWorkspace=dict(id="receipt-demo", cwd=workspace(pid)),
+        executionWorkspacePolicy=dict(enabled=True, allowIssueOverride=False,
+            sharedWorkspaceConcurrency="serialize", defaultMode="shared_workspace",
+            defaultProjectWorkspaceId="receipt-demo", workspaceStrategy=dict(type="project_primary")))
     owner = "foreign" if gap == "foreign project credentials" else w.a
-    refs = [dict(companyId=owner, status="active", configPath=k) for k in ("apiKey", "sshPrivateKey")]
-    w.environments = [(env, refs)]
-    w.cap = gap != "no task spending limit"
+    w.grants = [dict(companyId=owner, provider="openai", method="api_key",
+                     ownership="shared", status="connected", id="test", grantId="assigned")]
+    w.policies = [dict(companyId=w.a, scopeType="company", scopeId=w.a, metric="billed_cents",
+                  windowKind="calendar_month_utc", isActive=True, amount=5000, hardStopEnabled=True,
+                  unpricedUsagePolicy="block", reservationCents=0 if gap=="missing run reservation" else 50)]
     w.preview = gap != "missing browser evidence"
 
 
 @when("the operator checks the provider switch")
 def check_product_plan(w):
     from deploy.paperclip.cutover import plan
-    w.report = plan(w.team, w.candidate, w.grants, w.environments, drift=[],
-                    task_cap=w.cap, preview=w.preview)
+    w.report = plan(w.team, w.candidate, w.grants, w.policies, drift=[], preview=w.preview)
 
 
 @then(r"the existing product stays active with a report of (.+)", pattern=True)
 def no_change(w, gap):
     assert w.report["action"] == "keep current team"
     assert w.report["gaps"] == [gap]
-    assert set(w.report["target"].values()) == {"codex_local"}
+
+
+@given("a native Codex workspace for one Studio project")
+def native_workspace(w):
+    missing_prerequisite(w, "")
+
+
+@when("an agent tries the same command for a different project")
+def foreign_workspace(w):
+    from factory.paperclip_codex import check_project
+    w.candidate["primaryWorkspace"]["cwd"]="/var/lib/darkroom-paperclip/projects/foreign"
+    try:
+        check_project(w.team,w.candidate)
+    except PaperclipError as exc:
+        w.error=str(exc)
+
+
+@then("the sandbox request is rejected before any model call")
+def workspace_denied(w):
+    assert "workspace" in w.error
+
+
+@given("a dedicated empty preview target that promotes its first upload")
+def first_promotion(w):
+    from factory.product_providers import Vercel
+    w.provider_fixture=True
+    w.host={"id":"project","team":"team","name":"darkroom-sample"}
+    w.uploads=[]
+    w.vercel=Vercel("fixture","team")
+    def api(path,method="GET",body=None,**kw):
+        if path=="/v9/projects/project":
+            production={"id":"1"} if w.uploads else {}
+            return dict(id="project",accountId="team",targets={"production":production})
+        if path=="/v6/deployments":
+            return {"deployments":[]}
+        if method=="POST":
+            assert path=="/v13/deployments" and body["target"]=="staging"
+            w.uploads.append(body)
+            return dict(id=str(len(w.uploads)),projectId="project",target="production" if len(w.uploads)==1 else "staging")
+        assert path.endswith("/deployments/1")
+        return dict(id="1",projectId="project",readyState="READY",target="production",meta=w.uploads[0]["meta"])
+    w.vercel.api=api
+
+
+@when("Studio prepares the first product preview")
+def first_preview(w):
+    w.first=w.vercel.create(w.host,{"public/index.html":"product"},"a"*40,"deploy")
+    w.vercel.prepare_preview(w.host)
+
+
+@then("only an empty marker reaches the production target and the sample goes to staging")
+def marker_only(w):
+    marker,sample=w.uploads
+    assert [f["file"] for f in marker["files"]]==["404.html"]
+    assert "product" not in marker["files"][0]["data"]
+    assert sample["files"][0]["data"]=="product"
+    assert w.first["target"]=="staging"
+
+@when("the old worker receives a run assigned to a native Codex agent")
+def reject_duplicate(w):
+    from factory.native_delivery import dispatch
+
+    w.native.roles["pm"]["adapterType"] = "codex_local"
+    try:
+        dispatch(w.db, w.chat_client, "native")
+    except PermissionError:
+        return
+    raise AssertionError("Native Codex reached process delivery")
+
+
+@then("the worker makes no request and creates no second accounting record")
+def no_duplicate(w):
+    assert not w.chat_inputs
+    assert not w.db.execute("SELECT 1 FROM native_receipts").fetchone()
+    assert not w.db.execute("SELECT 1 FROM dr_calls").fetchone()

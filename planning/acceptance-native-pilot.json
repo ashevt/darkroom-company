@@ -1,5 +1,5 @@
 {
-  "code_and_features_sha256": "8070428e7eba252e3f0f3431b60e1a1c10e85b68d0583b6cbe48664c9cda1050",
+  "code_and_features_sha256": "886b03765f3d55ed4b268041e9a410b611e75695c859fab765b99dfe9c202fd0",
   "inputs_changed_during_run": false,
   "mode": "isolated_local",
   "results": [
@@ -1152,6 +1152,33 @@
       "case": "Preserve the active product team",
       "clauses": [
         "DR-2.21"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Prevent a different project from entering the Studio command",
+      "clauses": [
+        "DR-2.22"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "The hosting provider promotes its first deployment",
+      "clauses": [
+        "DR-2.23"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Avoid a second executor for native requests",
+      "clauses": [
+        "DR-2.22"
       ],
       "status": "passed",
       "evidence": "provider_fixture"

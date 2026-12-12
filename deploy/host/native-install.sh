@@ -34,6 +34,7 @@ cat >/etc/systemd/system/darkroom-paperclip.service.d/95-native.conf <<UNIT
 [Service]
 Environment=PAPERCLIP_ALLOWED_HOSTNAMES=darkroom-factory.exe.xyz
 Environment=PAPERCLIP_AUTH_PUBLIC_BASE_URL=https://darkroom-factory.exe.xyz
+Environment=PAPERCLIP_API_URL=http://127.0.0.1:3100
 EnvironmentFile=/etc/darkroom/paperclip/board.env
 UNIT
 # The proxy denies external password and registration routes before loopback enrollment opens.

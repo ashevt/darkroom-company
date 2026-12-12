@@ -166,6 +166,7 @@ class Trial(unittest.TestCase):
         with patch.object(trial, "Vercel") as provider:
             v = provider.return_value
             v.live_production.return_value = {"deployment_id": None}
+            v.prepare_preview.side_effect = RuntimeError("first upload")
             v.find_deployment.return_value = None
             with self.assertRaisesRegex(RuntimeError, "first upload"):
                 verify_preview(self.board.team, b"synthetic")

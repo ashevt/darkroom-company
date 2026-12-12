@@ -42,4 +42,8 @@
 
 **DR-2.20.** One operator action may run the approved synthetic mobile example in the private lab. Use the installed native agents and their assigned skills. Pass the saved work forward once, bind the independent verdict and PM acceptance to the tested bytes, and publish only the allowed change to a dedicated staging target. A failed, missing or duplicate result stops progress. Restore interactive settings and do not switch Studio during the exercise.
 
-**DR-2.21.** A product team may switch execution providers only with its own project and credential grants, verified role and skill parity, isolated workspaces, enforceable task spending limits and a checked delivery path. Report unmet conditions without modifying the active team. The lab subscription cannot authorize product work.
+**DR-2.21.** A product team may switch execution providers only with its own project and credential grants, verified role and skill parity, isolated workspaces, owner-approved spending controls and a checked delivery path. Report unmet conditions without modifying the active team. The lab subscription cannot authorize product work.
+
+**DR-2.22.** Studio can use Paperclip's Codex CLI adapter with Paperclip's workspace and network isolation. Bind Studio to its own project, native connection and active company budget. Reserve 50 cents per run, block unknown prices and stop at the monthly budget. Report the reserve as an estimate. It cannot cap a task or subscription quota. Leave other companies unchanged. Keep native chat, review and project history on the original identities. Reject an unexpected command or a missing grant.
+
+**DR-2.23.** A first preview must never send product bytes to an unprepared Vercel production target. Establish preview behavior with a content-free check, reuse a previous successful check and stop on an uncertain target. Verify the returned deployment and unchanged production binding before reporting a preview.

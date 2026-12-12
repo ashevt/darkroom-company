@@ -299,6 +299,24 @@ Feature: Private Paperclip projections
 
     Examples:
       | gap                         |
-      | no task spending limit      |
+      | missing run reservation     |
       | foreign project credentials |
       | missing browser evidence    |
+
+  @covers_DR-2.22
+  Scenario: Prevent a different project from entering the Studio command
+    Given a native Codex workspace for one Studio project
+    When an agent tries the same command for a different project
+    Then the sandbox request is rejected before any model call
+
+  @covers_DR-2.23
+  Scenario: The hosting provider promotes its first deployment
+    Given a dedicated empty preview target that promotes its first upload
+    When Studio prepares the first product preview
+    Then only an empty marker reaches the production target and the sample goes to staging
+
+  @covers_DR-2.22
+  Scenario: Avoid a second executor for native requests
+    Given an owner opened a projectless chat with PM in Paperclip
+    When the old worker receives a run assigned to a native Codex agent
+    Then the worker makes no request and creates no second accounting record

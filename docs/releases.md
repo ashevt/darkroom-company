@@ -49,3 +49,7 @@ For a newly provisioned Studio project the three packaged skills ship with setup
 Review differences against the previously installed commit. Run the example in a private project. Compare the full task, screenshot, check report, reviewed revision and actual token receipt. Keep product edits when merging release changes into the product repository. Use Paperclip's managed instructions editor for the corresponding role and preserve its environment supplement. Run the audit again. Roll back by restoring the previous guides and skill versions in the same company. Changing an agent in one company never silently changes another company's active work.
 
 Before a public release, decide on a license for the original material, review dependencies and attribution and audit the publication history separately. A private package preview has no effect on repository visibility.
+
+## Studio execution settings
+
+Choose the [native Codex migration](../deploy/paperclip/README.md#product-migration-check) separately from installing the team package. The portable release excludes account grants, budgets, workspace paths and credentials. Agent templates can be shared across companies. Each installation needs its own authorization and a real provider smoke test.

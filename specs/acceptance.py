@@ -52,7 +52,7 @@ def input_digest():
     files.update((ROOT / "examples/mobile").glob("*.html"))
     pilot = ROOT / "deploy" / "paperclip"
     for directory, names in (
-        (pilot, ("pilot.py", "pilot.json", "lab.md", "design-lab.md", "review-lab.md", "company.py", "audit.py", "rehearsal.py", "trial.py", "cutover.py", "sandbox-setup.sh")),
+        (pilot, ("pilot.py", "pilot.json", "lab.md", "design-lab.md", "review-lab.md", "company.py", "audit.py", "rehearsal.py", "trial.py", "cutover.py", "compat.py", "sandbox-setup.sh")),
         (pilot / "image", ("Dockerfile", ".dockerignore", "check.sh", "registry.yml")),
     ):
         files.update(directory / name for name in names if (directory / name).is_file())

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -680,6 +681,83 @@ class Vercel:
                 return self.deployment(row.get("uid") or row["id"])
         return None
 
+    def prepare_preview(self, project):
+        """Absorb first-deploy promotion with a static, empty 404 on a dedicated project."""
+        live = self.live_production(project)["deployment_id"]
+        if live:
+            return live
+        if project.get("team") != self.team or not project["name"].startswith(
+            "darkroom-"
+        ):
+            raise ProvisionError(
+                "Check the dedicated staging target.", provider="Vercel"
+            )
+        operation = "darkroom-empty-v1-" + project["id"]
+        rows = self.api("/v6/deployments", projectId=project["id"], limit=10)[
+            "deployments"
+        ]
+        found = next(
+            (
+                r
+                for r in rows
+                if r.get("meta", {}).get("darkroomOperation") == operation
+            ),
+            None,
+        )
+        if found:
+            identity = found.get("uid") or found["id"]
+        else:
+            marker = {
+                "name": project["name"],
+                "project": project["id"],
+                "target": "staging",
+                "files": [
+                    {
+                        "file": "404.html",
+                        "data": "<!doctype html><title>404</title>",
+                        "encoding": "utf-8",
+                    }
+                ],
+                "projectSettings": {
+                    "framework": None,
+                    "buildCommand": "",
+                    "installCommand": "",
+                    "outputDirectory": ".",
+                },
+                "meta": {"darkroomOperation": operation},
+            }
+            identity = self.api("/v13/deployments", "POST", marker)["id"]
+        for _ in range(30):
+            dep = self.deployment(identity)
+            if (
+                dep.get("projectId") != project["id"]
+                or dep.get("meta", {}).get("darkroomOperation") != operation
+            ):
+                break
+            if dep.get("readyState") == "READY":
+                active = self.live_production(project)["deployment_id"]
+                if active == identity and dep.get("target") == "production":
+                    return active
+                if not active and dep.get("target") in ("preview", "staging", None):
+                    return None
+            if dep.get("readyState") in ("ERROR", "CANCELED"):
+                break
+            time.sleep(1)
+        raise ProvisionError(
+            "Check the empty deployment before shipping any product.", provider="Vercel"
+        )
+
+    def _upload_preview(self, project, payload):
+        live = self.prepare_preview(project)
+        dep = self.api("/v13/deployments", "POST", payload)
+        if (
+            dep.get("target") not in ("staging", "preview", None)
+            or dep.get("projectId") != project["id"]
+            or self.live_production(project)["deployment_id"] != live
+        ):
+            raise ProvisionError("Unexpected preview assignment.", provider="Vercel")
+        return dep
+
     def schema_build(self, project, files, op):
         payload = {
             "name": project["name"],
@@ -695,7 +773,7 @@ class Vercel:
             },
             "meta": {"darkroomOperation": op, "darkroomKind": "storage-policy"},
         }
-        return self.api("/v13/deployments", "POST", payload)
+        return self._upload_preview(project, payload)
 
     def live_production(self, project):
         current = self.api("/v9/projects/" + encode(project["id"]))
@@ -791,7 +869,12 @@ class Vercel:
             },
             "meta": {"darkroomOperation": op, "darkroomRevision": revision},
         }
-        payload["target"] = "staging" if target == "preview" else "production"
+        if target == "preview":
+            payload["target"] = "staging"
+            return self._upload_preview(project, payload)
+        if target != "production":
+            raise ProvisionError("Unknown deployment target.", provider="Vercel")
+        payload["target"] = "production"
         return self.api("/v13/deployments", "POST", payload)
 
     @staticmethod

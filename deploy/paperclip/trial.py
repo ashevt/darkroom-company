@@ -103,10 +103,7 @@ def preview(team, data):
     live = provider.live_production(host)["deployment_id"]
     dep = provider.find_deployment(host, key, "preview")
     if not dep:
-        if not live:
-            raise RuntimeError(
-                "Vercel can promote the first upload. Prepare a dedicated preview target first."
-            )
+        live = provider.prepare_preview(host)
         dep = provider.create(
             host, {"public/index.html": data.decode()}, digest, key, target="preview"
         )

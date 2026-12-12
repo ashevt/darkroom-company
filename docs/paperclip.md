@@ -6,6 +6,14 @@ Open the private host and sign in with Google. Owners and invited members use Pa
 
 **Codex Lab** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#codex-lab) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
 
+## Which adapter is running?
+
+Check **Agents → PM → Harness / Runtime** in the selected company. With **Codex**, Paperclip runs the CLI, supplies assigned skills and records usage under **Runs**, **Costs** and **Budgets**. The Studio company reserve is $0.50 per run. Included ChatGPT subscription use can consume quota while billed cost is $0. The reserve cannot guarantee a maximum cost for a task. See the [operator checks](../deploy/paperclip/README.md#product-migration-check).
+
+The [Studio rehearsal](../journal/2026-12-12-studio-native.md) uses ChatGPT with GPT-6.2 Astra for PM and GPT-6.2 Sol for the other roles. All use medium reasoning. If reassignment leaves a pending review with no queued or active run, check the latest wake and wait for workspace release. Use the native review action once after cleanup. Never rerun an already approved stage.
+
+The workflow below describes installations still using **Process**. Its special commands, worker-generated reports, API ledger and automatic publication require that worker.
+
 ## Request a design and read the result
 
 In Studio choose **New task**, select the managed project, assign **Product Designer** and set **Todo**. Request a standalone mobile HTML mock. The owner can also ask in Chat. Open the image in the completion comment or the **Product design and usage** document. The source stays in the document. The default screenshot captures the opening screen. It cannot demonstrate interaction or certify a native build.
@@ -55,7 +63,7 @@ Open Approved in the task history to read the reviewed requirements. The saved d
 
 An organization invitation alone does not provision a project or allow paid delivery. A product preview has its own visibility policy.
 
-Each provisioned company maps to a distinct Paperclip organization. Each private project admits the three registered agents. Their managed AGENTS.md entries describe the roles. The process worker passes the product revision's roles/pm.md, roles/developer.md or roles/reviewer.md to the model. Update the corresponding file in the product repository to change behavior. Setup fills an empty native bundle and preserves existing edits.
+Each provisioned company maps to a distinct Paperclip organization. Each private project admits its registered agents. Their managed AGENTS.md entries describe the roles. The process worker passes the product revision's roles/pm.md, roles/developer.md or roles/reviewer.md to the model. Update the corresponding file in the product repository to change behavior. Setup fills an empty native bundle and preserves existing edits.
 
 ## Boundaries
 
@@ -64,7 +72,3 @@ Paperclip owns the board, organization, assignments, confirmations, run log and 
 The pinned process adapter uses the standard trust preset. The pilot lacks isolated Paperclip workspaces required by the low-trust preset. Each process sends only its run UUID to the worker. The worker checks company, private project, role, adapter and assignment before execution. This is application-level enforcement on a shared host. Keep the installation private and restrict agent administration to trusted people. See the [membership test and remaining limits](../journal/2026-12-11-architecture-audit.md).
 
 The host overlay in [native-install.sh](../deploy/host/native-install.sh) assumes the existing private pilot hostname, nginx, an authenticated loopback Paperclip installation, its Board credential, one operator and the base Factory systemd services. Existing mirror-only agents require explicit migration and verification before switching. Fresh project setup selects the active mode. Do not enable both executors on the same run.
-
-## Why the process adapter is still configured
-
-Both `process` and `codex_local` are Paperclip adapters. The first launches our supervised entry point. The second can expose assigned skills in an ephemeral Codex home. Switching the dropdown alone fails [team verification](../factory/native_sync.py) and skips the existing delivery entry point. Today the [Studio bridge](../factory/studio.py) loads reviewed Markdown assigned in the company's Paperclip catalog. See the [decision and migration checks](../journal/2026-12-11-starters.md).

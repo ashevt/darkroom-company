@@ -52,6 +52,7 @@ if [[ ! -f "$app/.complete" ]]; then
     chmod -R a+rX "$stage"
     mv -T "$stage" "$app"
 fi
+python3 "$src/compat.py" "$app"
 ln -sfn "$app" "$base/release"
 python3 "$src/bootstrap.py" initialize --state "$state"
 install -m 0644 "$src/darkroom-paperclip.service" /etc/systemd/system/darkroom-paperclip.service

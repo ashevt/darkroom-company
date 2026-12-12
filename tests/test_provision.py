@@ -289,9 +289,10 @@ class ProjectProvisionTest(unittest.TestCase):
 
         def send(path, method, body):
             captured.update(body)
-            return {}
+            return {"projectId":"prj_1","target":"staging"}
 
         provider.api = send
+        provider.live_production = lambda project: {"deployment_id":"previous"}
         provider.create(
             {"name": "new", "id": "prj_1"},
             {"public/index.html": "html", "docs/private.md": "secret"},
