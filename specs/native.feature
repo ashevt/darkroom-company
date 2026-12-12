@@ -253,3 +253,28 @@ Feature: Private Paperclip projections
     Given a saved native project and three scoped role identities
     When the operator installs a designer twice for the same project
     Then the designer is bound once to the project under its PM
+
+  @covers_DR-2.18
+  Scenario: Fork a portable team
+    Given a reviewed four-role company package
+    When a maintainer edits just the PM guide in a fork
+    Then the original release detects the changed PM and preserves the other guides
+
+  @covers_DR-2.19 @covers_DR-2.18
+  Scenario: Stage the whole mobile team
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    When the operator stages the Codex pilot twice
+    Then the four distinct lab roles have pinned guidance and no automatic wake
+
+  @covers_DR-2.19
+  Scenario Outline: Bind a verdict to the tested preview
+    Given a tested preview and a <kind> review
+    When the operator checks the review for PM handoff
+    Then the acceptance gate is <state>
+
+    Examples:
+      | kind               | state  |
+      | matching           | open   |
+      | rejected           | closed |
+      | different revision | closed |
+      | missing check      | closed |

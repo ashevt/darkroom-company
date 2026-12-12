@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Tip</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --cream: #FFF7E8;
+      --ink: #20251F;
+      --forest: #145844;
+      --line: #8D8577;
+      --error: #842C23;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: var(--ink);
+      background: #EFE7D8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      min-block-size: 100vh;
+      min-block-size: 100svh;
+      margin: 0;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+    }
+
+    main {
+      inline-size: 100%;
+      max-inline-size: 398px;
+      padding: 24px;
+      border: 1px solid #D9CCB8;
+      border-radius: 24px;
+      background: var(--cream);
+      box-shadow: 0 12px 32px #20251F15;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.035em; }
+    label, legend, #total-label { font-weight: 650; }
+
+    .amount {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-block-start: 8px;
+      padding-inline: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #FFFCF5;
+    }
+
+    #subtotal {
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: 48px;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #error { margin: 0; color: var(--error); }
+    #error:not(:empty) { margin-block-start: 8px; }
+
+    fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+    legend { margin-block-end: 8px; padding: 0; }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .chip { position: relative; cursor: pointer; }
+
+    .chip input {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: 0;
+      clip-path: inset(50%);
+    }
+
+    .chip span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-block-size: 48px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .chip b { display: none; }
+    .chip input:checked + span { background: var(--forest); color: white; border-color: var(--forest); }
+    .chip input:checked + span b { display: inline; }
+
+    .amount:focus-within, .chip input:focus-visible + span {
+      outline: 2px solid var(--forest);
+      outline-offset: 2px;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 16px;
+      padding-block-start: 16px;
+      border-block-start: 1px dashed var(--line);
+    }
+
+    #total {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+      font-size: 2rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+  </style>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <h1 id="title">Pocket Tip</h1>
+
+    <div>
+      <label for="subtotal">Bill amount (USD)</label>
+      <div class="amount">
+        <span aria-hidden="true">$</span>
+        <input id="subtotal" type="text" inputmode="decimal" value="12.50"
+               aria-describedby="error" aria-invalid="false" autocomplete="off">
+      </div>
+      <p id="error" role="status" aria-atomic="true"></p>
+    </div>
+
+    <fieldset>
+      <legend>Tip</legend>
+      <div class="choices">
+        <label class="chip">
+          <input id="tip0" type="radio" name="tip" value="0">
+          <span><b aria-hidden="true">✓</b>0%</span>
+        </label>
+        <label class="chip">
+          <input id="tip15" type="radio" name="tip" value="15" checked>
+          <span><b aria-hidden="true">✓</b>15%</span>
+        </label>
+        <label class="chip">
+          <input id="tip20" type="radio" name="tip" value="20">
+          <span><b aria-hidden="true">✓</b>20%</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="summary">
+      <span id="total-label">Total with tip</span>
+      <output id="total" for="subtotal tip0 tip15 tip20" aria-labelledby="total-label"
+              aria-live="polite" aria-atomic="true">$14.38</output>
+    </div>
+  </main>
+  <script>
+    const subtotal = document.getElementById('subtotal');
+    const total = document.getElementById('total');
+    const error = document.getElementById('error');
+    const tips = [...document.querySelectorAll('input[name="tip"]')];
+    const wholeDollars = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+    function readCents(value) {
+      const amount = value.trim();
+      if (!/^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$/.test(amount)) return 0n;
+      const [dollars, fraction = ''] = amount.split('.');
+      return BigInt(dollars || '0') * 100n + BigInt(fraction.padEnd(2, '0'));
+    }
+
+    function render() {
+      const cents = readCents(subtotal.value);
+      const invalid = cents === 0n;
+      subtotal.setAttribute('aria-invalid', String(invalid));
+      error.textContent = invalid ? 'Enter an amount above $0 with up to two decimal places.' : '';
+
+      if (invalid) {
+        total.textContent = '';
+        return;
+      }
+
+      const percent = BigInt(tips.find(tip => tip.checked).value);
+      const result = cents + (cents * percent + 50n) / 100n;
+      const dollars = wholeDollars.format(result / 100n);
+      const remainder = String(result % 100n).padStart(2, '0');
+      total.textContent = '$' + dollars + '.' + remainder;
+    }
+
+    subtotal.addEventListener('input', render);
+    tips.forEach(tip => tip.addEventListener('change', render));
+    render();
+  </script>
+</body>
+</html>
+<!-- BEGIN OFFLINE TEST
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const html = fs.readFileSync(process.argv[2], 'utf8');
+
+function element(id) {
+  const tag = html.match(new RegExp('<[a-z]+ id="' + id + '"[^>]*>'))[0];
+  const listeners = new EventTarget();
+  return {
+    value: tag.match(/ value="([^"]*)"/)?.[1],
+    checked: / checked\b/.test(tag),
+    textContent: html.slice(html.indexOf(tag) + tag.length).split('<')[0],
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+    addEventListener: listeners.addEventListener.bind(listeners),
+    dispatchEvent: listeners.dispatchEvent.bind(listeners)
+  };
+}
+
+const ids = ['subtotal', 'total', 'error', 'tip0', 'tip15', 'tip20'];
+const nodes = Object.fromEntries(ids.map(id => [id, element(id)]));
+const radios = [nodes.tip0, nodes.tip15, nodes.tip20];
+const { subtotal, total, error } = nodes;
+assert.equal(subtotal.value, '12.50');
+assert.equal(total.textContent, '$14.38');
+assert.equal(radios.find(radio => radio.checked), nodes.tip15);
+vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+  document: {
+    getElementById: id => nodes[id],
+    querySelectorAll(selector) {
+      assert.equal(selector, 'input[name="tip"]');
+      return radios;
+    }
+  }
+});
+
+function choose(radio) {
+  radios.forEach(item => { item.checked = item === radio; });
+  radio.dispatchEvent(new Event('change'));
+}
+
+function enter(value) {
+  subtotal.value = value;
+  subtotal.dispatchEvent(new Event('input'));
+}
+
+assert.equal(total.textContent, '$14.38');
+choose(nodes.tip20);
+assert.equal(total.textContent, '$15.00', 'TIP-1-S1 selects 20%');
+choose(nodes.tip0);
+assert.equal(total.textContent, '$12.50');
+
+for (const value of ['0', '', '-1', '12.501']) {
+  enter(value);
+  assert.equal(subtotal.value, value);
+  assert.equal(subtotal.attributes['aria-invalid'], 'true');
+  assert.equal(error.textContent, 'Enter an amount above $0 with up to two decimal places.');
+  assert.equal(total.textContent, '');
+  assert.equal(nodes.tip0.checked, true);
+  enter('12.50');
+  assert.equal(subtotal.attributes['aria-invalid'], 'false');
+  assert.equal(error.textContent, '');
+  assert.equal(total.textContent, '$12.50');
+}
+
+choose(nodes.tip15);
+enter('0.10');
+assert.equal(total.textContent, '$0.12');
+enter('90071992547409.93');
+assert.equal(total.textContent, '$103,582,791,429,521.42');
+console.log('PASS TIP-1-S1, 0%, invalid input and recovery, half-up tie, and large amount');
+END OFFLINE TEST -->
