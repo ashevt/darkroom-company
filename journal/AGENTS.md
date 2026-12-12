@@ -1,5 +1,6 @@
 # Factory development journal
 
+- [December 11, 2026. Paperclip adapter tradeoffs and the new project starter](2026-12-11-starters.md)
 - [December 11, 2026. From a single edit to an isolated Codex loop](2026-12-11-studio.md)
 
 - [December 11, 2026. When a passing receipt example hid a constant](2026-12-11-preview-review.md)

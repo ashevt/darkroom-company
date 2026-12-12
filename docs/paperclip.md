@@ -46,3 +46,7 @@ Paperclip owns the board, organization, assignments, confirmations, run log and 
 The pinned process adapter uses the standard trust preset. The pilot lacks isolated Paperclip workspaces required by the low-trust preset. Each process sends only its run UUID to the worker. The worker checks company, private project, role, adapter and assignment before execution. This is application-level enforcement on a shared host. Keep the installation private and restrict agent administration to trusted people. See the [membership test and remaining limits](../journal/2026-12-11-architecture-audit.md).
 
 The host overlay in [native-install.sh](../deploy/host/native-install.sh) assumes the existing private pilot hostname, nginx, an authenticated loopback Paperclip installation, its Board credential, one operator and the base Factory systemd services. Existing mirror-only agents require explicit migration and verification before switching. Fresh project setup selects the active mode. Do not enable both executors on the same run.
+
+## Why the process adapter is still configured
+
+Both `process` and `codex_local` are Paperclip adapters. The first launches our supervised entry point. The second can expose assigned skills in an ephemeral Codex home. Switching the dropdown alone fails [team verification](../factory/native_sync.py) and skips the existing delivery entry point. Today the [Studio bridge](../factory/studio.py) loads reviewed Markdown assigned in the company's Paperclip catalog. See the [decision and migration checks](../journal/2026-12-11-starters.md).

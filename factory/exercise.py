@@ -1,14 +1,17 @@
 """Execute a founder-approved, data-only user journey from a clean session."""
 
 import html.parser
+import http.server
 import mimetypes
 import os
 import posixpath
 import re
 import tempfile
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import ExitStack, contextmanager
 
 from .workers import NoRedirect, WorkerError
 
@@ -215,6 +218,46 @@ def locator(page, name, button=False):
     return page.get_by_label(name, exact=True)
 
 
+BROWSER_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'"
+
+
+@contextmanager
+def download_origin(assets):
+    """Chromium can fetch a download outside Playwright's page interception.
+
+    Serve only the in-memory public snapshot on an ephemeral loopback port.
+    The production browser runs inside gVisor with networking disabled.
+    """
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            if self.headers.get("Host") != self.server.expected_host:
+                return self.send_error(403)
+            try:
+                status, mime, text = assets.get(urllib.parse.urlsplit(self.path).path)
+            except (WorkerError, ValueError):
+                return self.send_error(400)
+            body = text.encode()
+            self.send_response(status)
+            self.send_header("Content-Type", mime + "; charset=utf-8")
+            self.send_header("Content-Security-Policy", BROWSER_CSP)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        server.expected_host = f"127.0.0.1:{server.server_port}"
+        thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+        thread.start()
+        try:
+            yield "http://" + server.expected_host
+        finally:
+            server.shutdown()
+            thread.join()
+
+
 def browser_checks(ex, assets, *, isolated_container=False):
     try:
         from playwright.sync_api import Error, sync_playwright
@@ -224,7 +267,7 @@ def browser_checks(ex, assets, *, isolated_container=False):
             "Install Playwright and a sandbox-capable Chromium on this worker for this journey."
         ) from None
 
-    with tempfile.TemporaryDirectory(prefix="darkroom-browser-") as tmp, sync_playwright() as p:
+    with tempfile.TemporaryDirectory(prefix="darkroom-browser-") as tmp, sync_playwright() as p, ExitStack() as stack:
         env = {"HOME": tmp, "TMPDIR": tmp, "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
         try:
             browser = p.chromium.launch(
@@ -244,20 +287,24 @@ def browser_checks(ex, assets, *, isolated_container=False):
             failures = []
             origin = assets.url.rstrip("/") if assets.url else "https://product.test"
 
+            loopback = ex["observe"] == "download" and not assets.url
+            if loopback:
+                origin = stack.enter_context(download_origin(assets))
+
             def route(r):
                 u = urllib.parse.urlsplit(r.request.url)
                 if r.request.method != "GET" or u.scheme + "://" + u.netloc != origin:
                     r.abort()
                     return
+                if loopback:
+                    return r.continue_()
                 try:
                     status, content_type, text = assets.get(u.path)
                     r.fulfill(
                         status=status,
                         content_type=content_type,
                         body=text,
-                        headers={
-                            "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'"
-                        },
+                        headers={"Content-Security-Policy": BROWSER_CSP},
                     )
                 except WorkerError as exc:
                     failures.append(exc)

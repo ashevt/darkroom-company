@@ -762,3 +762,41 @@ def waiting_for_provider(w):
         item["worker"]["id"] == "vm-" + w.x
         and w.retired_view["provider_operations"][0]["status"] == "reconciling"
     )
+
+
+@given("the factory has its versioned UI starter")
+def starter_source(w):
+    w.starter = Provisioner._template
+
+
+@when("a fresh product receives its initial files")
+def new_product_files(w):
+    w.product_files = w.starter()
+
+
+@then("the home page opens the account route and both pages load the shared shadcn styles")
+def starter_pages(w):
+    files = w.product_files
+    home = files["public/index.html"]
+    assert 'href="/account/"' in home
+    assert 'href="./starter.css"' in home
+    account = files["public/account/index.html"]
+    assert 'href="./starter.css"' in account
+    assert files["public/account/starter.css"] == files["public/starter.css"]
+    assert "--primary:" in files["public/starter.css"]
+    assert 'data-slot="card"' in home
+    assert "_next/" not in home + account
+
+
+@then("only the existing account module controls sign-in and document uploads")
+def starter_account(w):
+    files = w.product_files
+    account = files["public/account/index.html"]
+    assert "<script" not in files["public/index.html"]
+    assert account.count("<script") == 1
+    assert 'src="/account/account.js"' in account
+    assert 'type="module"' in account
+    for control in ("login", "logout", "upload", "status", "signed", "files"):
+        assert f'id="{control}"' in account
+    assert "Sign in with Google" in account
+    assert "public/account/account.js" in files

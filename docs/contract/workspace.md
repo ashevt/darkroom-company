@@ -1,6 +1,6 @@
 # DR-2. Workspace provisioning
 
-**DR-2.1.** Creating a company from a template prepares the team's workspace. Repeating the same request, even concurrently, reuses created resources and resumes missing steps.
+**DR-2.1.** Creating a company from a template prepares the team's workspace. Repeating the same request, even concurrently, reuses created resources and resumes missing steps. Fresh projects receive a Next.js and shadcn/ui design rendered into portable HTML and CSS for static previews. An updated starter never overwrites an initialized project.
 
 **DR-2.2.** A public demo URL lets a new tester sign in with Google. First sign-in creates a product user record and subsequent visits recover it.
 

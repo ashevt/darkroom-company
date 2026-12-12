@@ -1,5 +1,7 @@
 # What a new company receives
 
+The [starter guide](../templates/AGENTS.md) distinguishes the factory’s Next.js source from the static files seeded into a product. Vercel currently serves the latter without running a project build.
+
 The owner selects a name, collaborators, initial project, spending limits and provider connections. The setup card shows ready resources, outstanding steps and who can resolve them. Readiness includes a check under each relevant role, including Developer reading instructions inside the assigned workspace.
 
 | Product entry point | Initial content | Owner |

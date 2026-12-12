@@ -11,6 +11,32 @@ from factory.exercise import exercise
     "Configure the sandboxed Chromium worker to exercise JavaScript",
 )
 class DynamicBrowser(unittest.TestCase):
+    def test_download_on_a_fresh_styled_product(self):
+        from factory.provision import Provisioner
+
+        example = {
+            "given": "A new product.",
+            "when": "Download the CSV.",
+            "then": "The CSV contains 350.",
+            "reference": "Founder supplied 350.",
+            "setup": [],
+            "trigger": "click",
+            "control": "Download CSV",
+            "observe": "download",
+            "target": "amount.csv",
+            "expected": "amount\n350",
+        }
+        files = Provisioner._template()
+        for added in (False, True):
+            if added:
+                files["public/index.html"] = files["public/index.html"].replace(
+                    "</main>", '<a href="amount.csv" download>Download CSV</a></main>'
+                )
+                files["public/amount.csv"] = "amount\n350"
+            seen = exercise({"example": example}, {"revision": f"styled-{added}", "files": files})
+            self.assertEqual(seen["passed"], added, seen)
+            self.assertIn(seen["method"], ("isolated-browser", "gvisor-chromium"))
+
     def test_quantity_is_recalculated_after_click(self):
         example = {
             "given": "A fresh browser displays the receipt editor.",

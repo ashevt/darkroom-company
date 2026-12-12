@@ -6,6 +6,17 @@ from . import given, then, when
 from .provider_steps import setup
 
 
+def csv_project(w):
+    """The offline CSV handoff exercises the HTTP-only download path.
+
+    The actual styled starter needs a sandboxed browser. DynamicBrowser
+    checks the same red/green download against that unmodified baseline.
+    """
+    files = w.provision._template()
+    files["public/index.html"] = '<main><a href="/account/">Open documents</a></main>'
+    return files
+
+
 class ScriptedModel:
     """The test supplies external model output. All handoff state and files come from the factory."""
 
@@ -53,7 +64,7 @@ class ScriptedModel:
 def proposal(w):
     setup(w)
     base = w.product.head(w.repo, "main")
-    w.product.change(w.repo, "main", base, w.provision._template(), "Install V1 template", "seed")
+    w.product.change(w.repo, "main", base, csv_project(w), "Install V1 template", "seed")
     w.model = ScriptedModel()
     w.host.served = "latest"
     w.start("Export the corrected amount for a Tax Platform test.")

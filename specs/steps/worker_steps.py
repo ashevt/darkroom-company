@@ -10,7 +10,7 @@ from factory.local_product_git import LocalProductGit
 from factory.workers import Responses
 
 from . import given, then, when
-from .pilot_steps import ScriptedModel
+from .pilot_steps import ScriptedModel, csv_project
 from .provider_steps import setup
 
 
@@ -22,7 +22,7 @@ def prepare(w, *, additional_template=None, native_issue=None):
         w.repo,
         "main",
         base,
-        {**w.provision._template(), **(additional_template or {})},
+        {**csv_project(w), **(additional_template or {})},
         "Versioned product template",
         "template",
     )

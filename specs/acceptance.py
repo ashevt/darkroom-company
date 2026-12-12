@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from collections import Counter
 from pathlib import Path
 import sys
@@ -42,15 +43,19 @@ def examples():
 
 def input_digest():
     """Identify the contracts, application, role templates and fixture code exercised here."""
-    extensions = {".py", ".feature", ".js", ".mjs", ".sql", ".html", ".css", ".json"}
+    extensions = {".py", ".feature", ".js", ".mjs", ".sql", ".html", ".css", ".json", ".tsx", ".ts"}
     files = set(ROOT.glob("requirements*.txt"))
     files.update((ROOT / "docs" / "contract").glob("*.md"))
     for folder in ("specs", "factory", "templates", "roles"):
-        for path in (ROOT / folder).rglob("*"):
-            if path.is_file() and (
-                path.suffix in extensions or (folder in ("roles", "templates") and path.suffix == ".md")
-            ):
-                files.add(path)
+        for base, dirs, names in os.walk(ROOT / folder):
+            if Path(base) == ROOT / "templates/next":
+                # Generated copies of the account script and Next output are not inputs.
+                dirs[:] = sorted(set(dirs) - {"node_modules", ".next", "out", "public"})
+                names = [name for name in names if name != "next-env.d.ts"]
+            for name in names:
+                path = Path(base) / name
+                if path.suffix in extensions or (folder in ("roles", "templates") and path.suffix == ".md"):
+                    files.add(path)
     digest = hashlib.sha256()
     for path in sorted(files):
         digest.update(str(path.relative_to(ROOT)).encode() + b"\0" + path.read_bytes() + b"\0")

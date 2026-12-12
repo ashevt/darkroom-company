@@ -3,6 +3,7 @@
 Start with one question. Each directory has a short local guide. Follow the relevant branch until you reach the source. For a human introduction, see the [README](README.md).
 
 - Product purpose and obligations → [docs](docs/AGENTS.md).
+- New project files and the UI starter → [templates](templates/AGENTS.md).
 - Assignment as PM, Developer or Reviewer → [role instructions](roles/AGENTS.md), then the current product.
 - Trace the running platform and its adapters → [implementation map](factory/AGENTS.md).
 - Check one promise → [specs](specs/AGENTS.md).

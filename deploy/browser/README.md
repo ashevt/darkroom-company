@@ -12,3 +12,5 @@ With the same `DARKROOM_DATA` and `DARKROOM_BROWSER_IMAGE` as the worker, run `p
 
 
 On a shared host, the worker evaluates the fixed example once for the current boot and pinned image. The portal reads its capability receipt without Docker access. The health response reports a dynamic browser only after the two real observations match. Installing in isolated mode requires that proof before the rollout can succeed.
+
+The rendered download test starts from the styled product template. It first checks that the requested link is missing, then adds a link and verifies the saved filename and exact file contents. For download checks on snapshots, Chromium uses an ephemeral loopback server inside the sandbox because browser downloads can bypass page interception. The server reads public assets from the in-memory snapshot. The container still runs with external networking disabled.

@@ -126,3 +126,10 @@ Feature: Workspace setup and publication
     Given the owner authorized release of A's worker and the provider has not confirmed completion
     When the owner opens retirement status
     Then the worker is shown as awaiting reconciliation with possible ongoing charges and its provider ID
+
+  @covers_DR-2.1 @covers_DR-2.2
+  Scenario: A new product can open its account without a Next.js server
+    Given the factory has its versioned UI starter
+    When a fresh product receives its initial files
+    Then the home page opens the account route and both pages load the shared shadcn styles
+    And only the existing account module controls sign-in and document uploads
