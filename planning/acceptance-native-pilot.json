@@ -1,5 +1,5 @@
 {
-  "code_and_features_sha256": "5ccbcdfdd97c72ce3ca3357a2b543184741d8a84350b6e53911225a00d20d5ea",
+  "code_and_features_sha256": "431b112926221f82bb9f0b82d9f48ca47e967fa3beaa375de2e0891d2d4760b0",
   "inputs_changed_during_run": false,
   "mode": "isolated_local",
   "results": [
@@ -670,7 +670,9 @@
       "case": "Discuss work in a personal chat without launching delivery",
       "clauses": [
         "DR-1.7",
-        "DR-4.3"
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
       ],
       "status": "passed",
       "evidence": "provider_fixture"
@@ -680,7 +682,9 @@
       "case": "Discuss work in a personal chat without launching delivery",
       "clauses": [
         "DR-1.7",
-        "DR-4.3"
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
       ],
       "status": "passed",
       "evidence": "provider_fixture"
@@ -690,7 +694,21 @@
       "case": "Discuss work in a personal chat without launching delivery",
       "clauses": [
         "DR-1.7",
-        "DR-4.3"
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Discuss work in a personal chat without launching delivery",
+      "clauses": [
+        "DR-1.7",
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
       ],
       "status": "passed",
       "evidence": "provider_fixture"
@@ -1005,6 +1023,35 @@
       "clauses": [
         "DR-2.13",
         "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Recover a mobile preview on a repeated result sync",
+      "clauses": [
+        "DR-2.15",
+        "DR-2.16"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "A browser failure preserves cost information",
+      "clauses": [
+        "DR-2.15",
+        "DR-2.16"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Install design guidance without sharing a project identity",
+      "clauses": [
+        "DR-2.17"
       ],
       "status": "passed",
       "evidence": "provider_fixture"

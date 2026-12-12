@@ -7,6 +7,7 @@ Start with the relevant clause in [the contract](../docs/behavior.md). Run the m
 | Who can see a company, a project, an invitation or a transcript? | [Identity](identity.py), [membership](access.py), [project activity and search](activity.py), then [project memory](knowledge.py) |
 | Where do people work? | [Hosted Paperclip](../docs/paperclip.md), [personal sessions](board_auth.py), [proxy](../deploy/host/paperclip.nginx). The [legacy workspace](static/AGENTS.md) runs only in standalone mode. |
 | How do roles read files, use company skills, run Codex and inspect the UI? | [Studio bridge](studio.py) and [disposable workspace](../deploy/studio/README.md) |
+| Where are output images and token receipts produced? | [Result formatting](results.py), [offline browser](preview.py), [native lab receipts](lab_results.py) |
 | How does an agent answer a direct message? | [Chat routing](native_chat.py) and [native publication](native_adapter.py). Verify the saved reply after reloading Paperclip. |
 
 | How does a founder request become work? | [HTTP entry points](app.py), [transitions](engine.py), [supervisor](runtime.py), [role dispatch](dispatch.py) |

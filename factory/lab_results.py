@@ -1,0 +1,169 @@
+"""Read native run receipts and publish one versioned, project-scoped issue document."""
+
+import logging
+import os
+from uuid import UUID, uuid5
+
+from .paperclip import PaperclipClient, PaperclipError
+from .results import image, mock, usage_line
+from .workers import WorkerError
+
+LOG = logging.getLogger(__name__)
+FINISHED = {"succeeded", "failed", "cancelled", "timed_out", "interrupted"}
+KEY = "run-results"
+TITLE = "Result and usage"
+
+
+def bound(issue, company, project):
+    return (
+        issue.get("companyId") == company
+        and issue.get("projectId") == project
+        and issue.get("scope") == "board"
+        and not issue.get("archivedAt")
+    )
+
+
+def publish(client, company, project, iid, agents):
+    api = client._request
+    path = "issues/" + str(UUID(iid))
+    issue = api("GET", path)
+    if not bound(issue, company, project):
+        return False
+    runs = {}
+    for row in api("GET", path + "/runs"):
+        if (
+            row.get("contextIssueId") == iid
+            and row.get("agentId") in agents
+            and row.get("status") in FINISHED
+            and row.get("adapterType") == "codex_local"
+        ):
+            runs[row["runId"]] = row
+    if not runs:
+        return False
+    comments = api("GET", path + "/comments")
+    linked = [
+        c
+        for c in comments
+        if c.get("createdByRunId") in runs
+        and not c.get("deletedAt")
+        and c.get("issueId") == iid
+        and c.get("companyId") == company
+        and c.get("authorAgentId") == runs[c["createdByRunId"]]["agentId"]
+    ]
+    lines = []
+    for row in sorted(runs.values(), key=lambda r: r["createdAt"], reverse=True):
+        rid = str(UUID(row["runId"]))
+        # The issue list normalizes away model, pricing and caching provenance.
+        full = api("GET", "heartbeat-runs/" + rid)
+        if (full.get("companyId"), full.get("issueId"), full.get("agentId")) != (
+            company,
+            iid,
+            row["agentId"],
+        ):
+            raise PaperclipError("Run outside this issue")
+        data = full.get("usageJson")
+        if full.get("costAccountingPending"):
+            return False
+        who = agents[row["agentId"]]
+        lines.append(f"**{who}** · {row['status']} · `{rid[:8]}`\n\n{usage_line(data)}")
+    owner = client.identity()["userId"]
+    docpath = path + "/documents/" + KEY
+    try:
+        doc = api("GET", docpath)
+        if (
+            doc.get("createdByUserId") != owner
+            or doc.get("updatedByUserId") != owner
+            or doc.get("title") != TITLE
+            or doc.get("lockedAt")
+        ):
+            return False
+    except PaperclipError as exc:
+        if exc.status != 404:
+            raise
+        doc = {}
+    for comment in sorted(linked, key=lambda r: r["createdAt"], reverse=True):
+        html = mock(comment["body"])
+        if html:
+            try:
+                link = image(client, issue, html)
+            except (WorkerError, PaperclipError):
+                link = "Preview unavailable · original source retained in the task"
+            lines.insert(
+                0,
+                link
+                + "\n\nLatest saved HTML · run `"
+                + comment["createdByRunId"][:8]
+                + "`",
+            )
+            break
+    body = "\n\n".join(lines)
+    if doc.get("body", "").strip() != body.strip():
+        if not bound(api("GET", path), company, project):
+            return False
+        api(
+            "PUT",
+            docpath,
+            dict(
+                format="markdown",
+                title=TITLE,
+                body=body,
+                baseRevisionId=doc.get("latestRevisionId"),
+            ),
+        )
+    return True
+
+
+def sync(client, company, project, seen):
+    api = client._request
+    info = api("GET", "projects/" + project)
+    if info.get("companyId") != company or info.get("visibility") != "private":
+        raise PaperclipError("Lab project boundary changed")
+    agents = {
+        str(uuid5(UUID(company), "darkroom-native-pilot-" + key)): label
+        for key, label in (("developer", "Developer"), ("designer", "Product Designer"))
+    }
+    recent = api("GET", f"companies/{company}/heartbeat-runs?limit=100&summary=true")
+    pending = {}
+    for row in recent:
+        if (
+            row.get("companyId") == company
+            and row.get("agentId") in agents
+            and row.get("issueId")
+            and row.get("status") in FINISHED
+        ):
+            pending.setdefault(row["issueId"], set()).add(row["id"])
+    for iid, ids in pending.items():
+        if seen.get(iid) == ids:
+            continue
+        try:
+            if publish(client, company, project, iid, agents):
+                seen[iid] = ids
+        except (
+            PaperclipError,
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            WorkerError,
+        ) as exc:
+            LOG.warning("Native result pending (%s)", type(exc).__name__)
+
+
+def follow(halt):
+    seen = {}
+    company, project = (
+        str(UUID(k)) for k in os.environ["DARKROOM_LAB_RESULTS"].split("/")
+    )
+    while not halt.is_set():
+        try:
+            sync(PaperclipClient.from_env(), company, project, seen)
+        except (
+            PaperclipError,
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            WorkerError,
+        ) as exc:
+            LOG.warning("Native results unavailable (%s)", type(exc).__name__)
+        halt.wait(20)

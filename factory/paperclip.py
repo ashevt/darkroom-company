@@ -12,9 +12,8 @@ from pathlib import Path
 from urllib import error, parse, request
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-
 ROLE_NAMES = {"pm": "PM", "developer": "Developer", "reviewer": "Reviewer"}
-PAPERCLIP_ROLES = {"pm": "pm", "developer": "engineer", "reviewer": "qa"}
+PAPERCLIP_ROLES = {"designer": "designer", "pm": "pm", "developer": "engineer", "reviewer": "qa"}
 TIMEOUT = 30
 
 # Darkroom owns delivery, authorization and budget reservation. If an operator
@@ -132,21 +131,32 @@ class PaperclipClient:
 
     def attach_demo(self, company, issue, revision, data):
         """Post only a bounded local WebM to the authorized Paperclip issue."""
-        from uuid import uuid4
         import re
         if not re.fullmatch(r"[0-9a-f]{40,64}", revision) or not data.startswith(bytes.fromhex("1a45dfa3")) or len(data)>1800000:
             raise PaperclipError("Invalid recording or revision.")
+        return self._attachment(company, issue, f"demo-{revision}.webm", "video/webm", data)
+
+    def attach_preview(self, company, issue, name, data):
+        import re
+
+        from .preview import checked
+        if not re.fullmatch(r"preview-[a-f0-9]{64}\.png", name):
+            raise PaperclipError("Invalid preview name")
+        return self._attachment(company, issue, name, "image/png", checked(data))
+
+    def _attachment(self, company, issue, name, mime, data):
+        from uuid import uuid4
         path = f"companies/{UUID(company)}/issues/{UUID(issue)}/attachments"
         boundary = uuid4().hex
-        body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="demo-{revision}.webm"\r\n'
-                'Content-Type: video/webm\r\n\r\n').encode()+data+f'\r\n--{boundary}--\r\n'.encode()
+        body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
+                f'Content-Type: {mime}\r\n\r\n').encode()+data+f'\r\n--{boundary}--\r\n'.encode()
         req = request.Request(self.base_url+"/api/"+path, data=body,headers={
             "Content-Type":"multipart/form-data; boundary="+boundary, "Authorization":"Bearer "+self._token})
         try:
             with self._http.open(req, timeout=TIMEOUT) as response:
                 return json.load(response)
         except (OSError,ValueError):
-            raise PaperclipError("Unable to confirm native recording upload.") from None
+            raise PaperclipError("Unable to confirm native attachment upload.") from None
 
     def identity(self):
         return self._request("GET", "cli-auth/me")
@@ -184,49 +194,57 @@ class PaperclipClient:
                                              "repoRef": "main", "isPrimary": True}
             project = self._request("POST", f"companies/{cid}/projects", project_data)
             pid = _id(project["id"])
-            agents = self._request("GET", f"companies/{cid}/agents")
             roles = {}
-            for role, label in ROLE_NAMES.items():
+            for role in ROLE_NAMES:
                 marker = _marker("role", project_marker + "/" + role)
-                row = next((a for a in agents if (a.get("metadata") or {}).get("darkroomRoleId") == marker), None)
-                if row is None:
-                    # Native onboarding supports a stable setup ID. The subsequent
-                    # hire transition releases the setup hold and returns its approval.
-                    try:
-                        self._request("POST", f"companies/{cid}/agents", {
-                            "setupId": marker, "name": label, "role": PAPERCLIP_ROLES[role],
-                            **role_adapter(),
-                            "metadata": {"darkroomRoleId": marker, "darkroomProjectId": pid},
-                        })
-                    except PaperclipError as exc:
-                        if exc.status != 409:
-                            raise
-                        existing = self._request("GET", f"agents/{marker}")
-                        if existing.get("companyId") != cid or (existing.get("metadata") or {}).get("darkroomRoleId") != marker:
-                            raise
-                aid = _id(marker)
-                hire = self._request("POST", f"companies/{cid}/agent-hires", {
-                    "setupAgentId": aid, "name": label, "role": PAPERCLIP_ROLES[role],
-                    "title": label, **role_adapter(),
-                    "reportsTo": roles.get("pm") if role != "pm" else None,
-                    "instructionsBundle": {"entryFile": "AGENTS.md", "files": {"AGENTS.md": role_guides[role]}},
+                roles[role] = self.hire_role(cid=cid, pid=pid, role=role, marker=marker,
+                                             manager=roles.get("pm"), guide=role_guides[role])
+            return {"company_id": cid, "project_id": pid, "agents": roles}
+
+    def hire_role(self, *, cid, pid, role, marker, manager, guide):
+        label = "Product Designer" if role == "designer" else ROLE_NAMES[role]
+        agents = self._request("GET", f"companies/{cid}/agents")
+        row = next((a for a in agents if (a.get("metadata") or {}).get("darkroomRoleId") == marker), None)
+        if row and (row.get("companyId", cid) != cid or row["id"] != marker or
+                    (row.get("metadata") or {}).get("darkroomProjectId") != pid):
+            raise PaperclipError("Unexpected role binding.")
+        if row is None:
+            # Native onboarding supports a stable setup ID. The subsequent
+            # hire transition releases the setup hold and returns its approval.
+            try:
+                self._request("POST", f"companies/{cid}/agents", {
+                    "setupId": marker, "name": label, "role": PAPERCLIP_ROLES[role],
+                    **role_adapter(),
                     "metadata": {"darkroomRoleId": marker, "darkroomProjectId": pid},
                 })
-                approval = hire.get("approval") or {}
-                if approval.get("status") == "pending":
-                    self._request("POST", f"approvals/{_id(approval['id'])}/approve", {})
-                if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
-                    install_role_guide(self, aid, role, role_guides[role])
-                    self._request("POST", f"projects/{pid}/access-members", {
-                        "subjectType": "agent", "subjectId": aid,
-                    })
-                    self._request("PATCH", f"agents/{aid}/permissions", {
-                        **role_adapter()["permissions"], "canAssignTasks": False,
-                    })
-                else:
-                    self._request("POST", f"agents/{aid}/project-access", {"projectIds": [pid]})
-                roles[role] = aid
-            return {"company_id": cid, "project_id": pid, "agents": roles}
+            except PaperclipError as exc:
+                if exc.status != 409:
+                    raise
+                existing = self._request("GET", f"agents/{marker}")
+                if existing.get("companyId") != cid or (existing.get("metadata") or {}).get("darkroomRoleId") != marker:
+                    raise
+        aid = _id(marker)
+        hire = self._request("POST", f"companies/{cid}/agent-hires", {
+            "setupAgentId": aid, "name": label, "role": PAPERCLIP_ROLES[role],
+            "title": label, **role_adapter(),
+            "reportsTo": manager,
+            "instructionsBundle": {"entryFile": "AGENTS.md", "files": {"AGENTS.md": guide}},
+            "metadata": {"darkroomRoleId": marker, "darkroomProjectId": pid},
+        })
+        approval = hire.get("approval") or {}
+        if approval.get("status") == "pending":
+            self._request("POST", f"approvals/{_id(approval['id'])}/approve", {})
+        if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+            install_role_guide(self, aid, role, guide)
+            self._request("POST", f"projects/{pid}/access-members", {
+                "subjectType": "agent", "subjectId": aid,
+            })
+            self._request("PATCH", f"agents/{aid}/permissions", {
+                **role_adapter()["permissions"], "canAssignTasks": False,
+            })
+        else:
+            self._request("POST", f"agents/{aid}/project-access", {"projectIds": [pid]})
+        return aid
 
     def create_issue(self, company_id, project_id, *, title, description, key,
                      assignee_id=None, reviewer_id=None, relay_reviewer_id=None, parent_id=None, status="todo"):

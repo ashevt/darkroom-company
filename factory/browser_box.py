@@ -47,7 +47,7 @@ def isolated_checks(example, assets, image):
     return validate_observation(run_container(image, payload))
 
 
-def run_container(image, payload):
+def run_container(image, payload, *, preview=False):
     name = "darkroom-check-" + uuid.uuid4().hex
     args = [
         "docker",
@@ -72,6 +72,9 @@ def run_container(image, payload):
         "-i",
         image,
     ]
+    if preview:
+        from .preview import PROGRAM
+        args[-1:] = ["--entrypoint", "python", image, "-c", PROGRAM]
     client_env = {
         k: os.environ[k]
         for k in (
@@ -148,6 +151,12 @@ def broker(stream, image):
     data = stream.read(2_000_001)
     if not data or len(data) > 2_000_000:
         raise ValueError("Invalid journey size")
+    from .preview import MAX_SOURCE, PREFIX, checked
+    if data.startswith(PREFIX):
+        html = data[len(PREFIX):]
+        if not 0 < len(html) <= MAX_SOURCE:
+            raise ValueError("Invalid preview size")
+        return checked(run_container(image, html, preview=True))
     raw = run_container(image, data)
     validate_observation(raw)
     return raw

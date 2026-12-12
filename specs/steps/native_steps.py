@@ -224,7 +224,7 @@ def different(w):
 
 
 @given(
-    r"an owner opened a projectless chat with (PM|Developer|Reviewer) in Paperclip",
+    r"an owner opened a projectless chat with (PM|Developer|Reviewer|Designer) in Paperclip",
     pattern=True,
 )
 def chat_open(w, role):
@@ -233,6 +233,12 @@ def chat_open(w, role):
     from factory import native_delivery
 
     saved(w)
+    if role == "Designer":
+        from copy import deepcopy
+
+        w.native.roles["designer"] = deepcopy(w.native.roles["developer"])
+        w.native.grants["designer"] = [w.x]
+        remember(w.db, w.x, {"agent/designer": "designer"})
     native_delivery.prepare(w.db)
     w.db.execute("UPDATE setup_jobs SET status='ready' WHERE project=?", (w.x,))
     w.db.commit()
@@ -348,7 +354,7 @@ def chat_reply(w):
     assert w.chat_results[0] == w.chat_results[1]
     assert json.loads(w.chat_results[0]) == {
         "issue": w.chat_id,
-        "body": "What should the receipt show?",
+        "body": "What should the receipt show?\n\n**150 tokens** (100 fresh input · 0 cached · 50 output) · Estimated $0.000120",
     }
 
 
@@ -435,7 +441,10 @@ def restore_chat(w):
 def restored_chat_result(w):
     import json
 
-    assert json.loads(w.restored_chat)["body"] == "What should the receipt show?"
+    assert (
+        json.loads(w.restored_chat)["body"]
+        == "What should the receipt show?\n\n**150 tokens** (100 fresh input · 0 cached · 50 output) · Estimated $0.000120"
+    )
     assert "Help plan a receipt." in w.chat_inputs[0]["input"]
     assert "NOT YET" not in w.chat_inputs[0]["input"]
 
@@ -945,3 +954,102 @@ def reject_lab(w):
     assert w.pilot_error in {"Unexpected environment settings", "Check Designer permissions",
                              "Check Designer skill assignment", "Unexpected team in pilot"}
     assert not w.instance.actions and w.instance.rows == w.before
+
+
+@given("a saved offline mock with a subscription receipt")
+def offline_mock(w):
+    from unittest.mock import MagicMock
+    from uuid import uuid4
+
+    w.provider_fixture = True
+    w.issue = {"id": str(uuid4()), "companyId": w.a, "projectId": w.x}
+    w.usage = dict(
+        inputTokens=12806,
+        cachedInputTokens=110848,
+        outputTokens=7345,
+        rawInputIncludesCached=False,
+        model="gpt-6.2-sol",
+        billingType="subscription_included",
+    )
+    w.mock_text = "Take a look\n```html\n<!doctype html><title>Example</title>\n```"
+    w.client = MagicMock()
+    w.client.identity.return_value = {"userId": "owner"}
+    files = []
+    w.client._request.return_value = files
+    w.render = MagicMock(return_value=b"png")
+
+    def attach(cid, iid, name, data):
+        assert cid == w.a and iid == w.issue["id"] and data == b"png"
+        files.append(
+            dict(
+                originalFilename=name,
+                createdByUserId="owner",
+                companyId=cid,
+                issueId=iid,
+                id=str(uuid4()),
+                contentType="image/png",
+            )
+        )
+        return files[-1]
+
+    w.client.attach_preview.side_effect = attach
+
+
+@given("rendering the mock fails")
+def failed_render(w):
+    from factory.workers import WorkerError
+
+    w.render.side_effect = WorkerError("Browser offline")
+
+
+@when("the result is published twice")
+def twice(w):
+    from factory.results import present, usage_line
+
+    w.outputs = [
+        present(w.client, w.issue, w.mock_text, usage_line(w.usage), render=w.render)
+        for _ in range(2)
+    ]
+    assert w.outputs[0] == w.outputs[1]
+
+
+@then("one issue image is shown above the source with a single usage receipt")
+def one_attachment(w):
+    answer = w.outputs[0]
+    assert answer.startswith("![") and answer.index("/api/attachments/") < answer.index(
+        "```html"
+    )
+    assert (
+        answer.count("130,999") == 1
+        and "subscription" in answer
+        and "$0.110147" in answer
+    )
+    assert w.client.attach_preview.call_count == w.render.call_count == 1
+
+
+@then("the receipt identifies the missing preview and keeps the source")
+def preserve_result(w):
+    assert "Preview unavailable" in w.outputs[0] and "130,999" in w.outputs[0]
+    assert w.mock_text in w.outputs[0] and not w.client.attach_preview.called
+
+
+@when("the operator installs a designer twice for the same project")
+def install_twice(w):
+    from unittest.mock import MagicMock
+    from factory.native_sync import install_designer, cached_team, mapping
+
+    w.board = MagicMock()
+    w.board.hire_role.return_value = "designer-for-x"
+    for _ in range(2):
+        w.team = cached_team(mapping(w.db, w.x))
+        install_designer(w.db, w.board, w.x, w.team)
+
+
+@then("the designer is bound once to the project under its PM")
+def one_designer(w):
+    assert w.board.hire_role.call_count == 1
+    args = w.board.hire_role.call_args.kwargs
+    assert args["pid"] == w.x and args["cid"] == w.a and args["manager"] == "pm"
+    assert (
+        args["role"] == "designer" and w.team["agents"]["designer"] == "designer-for-x"
+    )

@@ -102,7 +102,12 @@ ACCEPTANCE = obj(accepted={"type": "boolean"}, observed=TEXT, limitations=TEXT)
 # Standard on-demand USD per million tokens, excluding optional tools.
 # https://developers.openai.com/api/docs/models/gpt-4.1-mini and /gpt-4.1.
 # Standard API pricing verified at https://developers.openai.com/api/docs/pricing/
-TEAM = {"PM": "gpt-6.3-astra", "Developer": "gpt-6.2-sol", "Reviewer": "gpt-6.2-sol"}
+TEAM = {
+    "Designer": "gpt-6.2-sol",
+    "PM": "gpt-6.3-astra",
+    "Developer": "gpt-6.2-sol",
+    "Reviewer": "gpt-6.2-sol",
+}
 PRICES = {
     "gpt-6.3-astra": (Decimal(8), Decimal("0.4"), Decimal(40)),
     "gpt-6.2-sol": (Decimal(2), Decimal("0.1"), Decimal(10)),
@@ -112,11 +117,13 @@ PRICES = {
 DEFAULT_MODEL = "gpt-4.1-mini-2025-04-14"
 ROLE_PATHS = {
     "PM": "roles/pm.md",
+    "Designer": "roles/designer.md",
     "Developer": "roles/developer.md",
     "Reviewer": "roles/reviewer.md",
 }
 OUTPUT_LIMITS = {
     "chat": 600,
+    "design": 6000,
     "scope": 1500,
     "pm_choice": 600,
     "develop": 6000,
@@ -175,6 +182,7 @@ def role_profile(role, model=None):
             "select_implementation",
             "verify_preview",
         ],
+        "Designer": ["read_project", "prototype"],
         "Developer": ["read_project", "propose_product_files", "submit_candidate"],
         "Reviewer": ["read_project", "exercise_example", "submit_verdict"],
     }
@@ -185,6 +193,8 @@ def role_profile(role, model=None):
         allowed[role].extend(
             ["draft_backlog_item"]
             if role == "PM"
+            else ["mobile_preview"]
+            if role == "Designer"
             else ["isolated_codex", "playwright", "view_image"]
         )
     valid = model in PRICES and (
@@ -495,6 +505,11 @@ ROLE_BOUNDARY = (
 def project_brief(snapshot, role, query=""):
     files = snapshot["files"]
     key = ROLE_PATHS[role]
+    if role == "Designer" and not files.get(key):
+        # Projects created before the design role can use the versioned default.
+        from pathlib import Path
+
+        files = {**files, key: (Path(__file__).resolve().parents[1] / key).read_text()}
     missing = [p for p in (key, "AGENTS.md") if not files.get(p)]
     if missing:
         raise WorkerError(

@@ -71,6 +71,8 @@ def remember(db, project, entries):
 
 def cached_team(known):
     roles = ("pm", "developer", "reviewer")
+    if "agent/designer" in known:
+        roles += ("designer",)
     if not all(
         k in known for k in ("company", "project", *("agent/" + role for role in roles))
     ):
@@ -94,7 +96,15 @@ def verify_team(client, team):
             "GET", "projects/" + team["project_id"] + "/access-members"
         )
         allowed = {m["subjectId"] for m in members if m["subjectType"] == "agent"}
-        if len(allowed) != 3 or set(team["agents"].values()) != allowed:
+        if (
+            set(team["agents"])
+            not in (
+                {"pm", "developer", "reviewer"},
+                {"pm", "developer", "reviewer", "designer"},
+            )
+            or len(allowed) != len(team["agents"])
+            or set(team["agents"].values()) != allowed
+        ):
             raise PaperclipError("Unexpected native project membership.")
     for role, agent in team["agents"].items():
         detail = client._request("GET", "agents/" + agent)
@@ -123,7 +133,8 @@ def verify_team(client, team):
                 (detail.get("metadata") or {}).get("darkroomProjectId")
                 != team["project_id"]
                 or detail.get("adapterType") != "process"
-                or {k: v for k, v in config.items() if k != "paperclipSkillSync"} != expected
+                or {k: v for k, v in config.items() if k != "paperclipSkillSync"}
+                != expected
                 or detail.get("reportsTo")
                 != (None if role == "pm" else team["agents"]["pm"])
                 or (detail.get("metadata") or {}).get("darkroomRoleId") != agent
@@ -152,6 +163,33 @@ def verify_team(client, team):
     return team
 
 
+def install_designer(db, client, project, team, *, new_team=False):
+    """Called by the provisioner for a verified team. Stable per-project native identity."""
+    from .paperclip import _marker
+
+    if "designer" in team["agents"]:
+        return
+    cid, pid = team["company_id"], team["project_id"]
+    aid = client.hire_role(
+        cid=cid,
+        pid=pid,
+        role="designer",
+        manager=team["agents"]["pm"],
+        marker=_marker("studio-designer", cid + "/" + pid),
+        guide=(ROOT / "roles/designer.md").read_text(),
+    )
+    team["agents"]["designer"] = aid
+    if new_team:
+        return  # Whole-team skill sync and atomic mapping follow verification.
+    if os.getenv("DARKROOM_STUDIO_SKILLS") == "1":
+        from .studio import provision_skills
+
+        provision_skills(
+            client._request, {"company_id": cid, "agents": {"designer": aid}}
+        )
+    remember(db, project, {"agent/designer": aid})
+
+
 def sync_project(db, company, project, *, client=None):
     row = db.execute(
         """SELECT c.name AS company_name,p.name AS project_name FROM projects p
@@ -164,8 +202,16 @@ def sync_project(db, company, project, *, client=None):
     known = mapping(db, project)
     roles = ("pm", "developer", "reviewer")
     installed = cached_team(known)
+    with_design = (
+        os.getenv("DARKROOM_NATIVE_DELIVERY") == "1"
+        and os.getenv("DARKROOM_STUDIO") == "1"
+    )
     if installed:
-        return verify_team(client, installed)
+        verify_team(client, installed)
+        if with_design and "designer" not in installed["agents"]:
+            install_designer(db, client, project, installed)
+            verify_team(client, installed)
+        return installed
     engine = Engine(db)
     team = client.provision_team(
         row["company_name"],
@@ -177,9 +223,12 @@ def sync_project(db, company, project, *, client=None):
         ),
         role_guides={r: (ROOT / "roles" / (r + ".md")).read_text() for r in roles},
     )
+    if with_design:
+        install_designer(db, client, project, team, new_team=True)
     verify_team(client, team)
     if os.getenv("DARKROOM_STUDIO_SKILLS") == "1":
         from .studio import provision_skills
+
         provision_skills(client._request, team)
         verify_team(client, team)
     remember(
@@ -434,7 +483,7 @@ def sync_run(db, company, project, run_id, *, client=None):
                 + str(run["result"].get("observed", ""))
             )
         if evidence and os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
-            from .native_documents import report, demo_link
+            from .native_documents import demo_link, report
 
             issue = client._request("GET", "issues/" + root_id)
             if (
@@ -443,7 +492,18 @@ def sync_run(db, company, project, run_id, *, client=None):
             ):
                 raise PaperclipError("Issue moved outside its registered project.")
             video = demo_link(db, client, issue, run, company, project)
+            from .results import delivery_image
+
+            screenshot = delivery_image(db, client, issue, run, company, project)
             evidence = report(client, issue, run, video=video) + "\n\n" + evidence
+            if screenshot:
+                evidence = screenshot + "\n\n" + evidence
+        if evidence and os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+            from .results import ledger_line
+
+            usage = ledger_line(db, company, project, run_id)
+            if usage:
+                evidence += "\n\n" + usage
         current = _align_issue(
             client,
             root_id,

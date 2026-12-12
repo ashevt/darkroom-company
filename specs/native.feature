@@ -69,7 +69,7 @@ Feature: Private Paperclip projections
     When a new teammate signs in through Google from the invitation
     Then no personal board session is issued
 
-  @covers_DR-1.7 @covers_DR-4.3
+  @covers_DR-1.7 @covers_DR-4.3 @covers_DR-2.16 @covers_DR-2.17
   Scenario Outline: Discuss work in a personal chat without launching delivery
     Given an owner opened a projectless chat with <role> in Paperclip
     When Paperclip retries the same saved human message
@@ -81,6 +81,7 @@ Feature: Private Paperclip projections
       | PM        |
       | Developer |
       | Reviewer  |
+      | Designer  |
 
   @covers_DR-1.7 @covers_DR-4.2
   Scenario: A chat cannot use another company's role
@@ -233,3 +234,22 @@ Feature: Private Paperclip projections
       | an external designer project  |
       | a designer with coding skills |
       | an unexpected team member     |
+
+  @covers_DR-2.15 @covers_DR-2.16
+  Scenario: Recover a mobile preview on a repeated result sync
+    Given a saved offline mock with a subscription receipt
+    When the result is published twice
+    Then one issue image is shown above the source with a single usage receipt
+
+  @covers_DR-2.15 @covers_DR-2.16
+  Scenario: A browser failure preserves cost information
+    Given a saved offline mock with a subscription receipt
+    And rendering the mock fails
+    When the result is published twice
+    Then the receipt identifies the missing preview and keeps the source
+
+  @covers_DR-2.17
+  Scenario: Install design guidance without sharing a project identity
+    Given a saved native project and three scoped role identities
+    When the operator installs a designer twice for the same project
+    Then the designer is bound once to the project under its PM

@@ -19,6 +19,7 @@ from .workers import (
 )
 
 GUIDES = {
+    "Designer": "Plan one testable interaction and supply an offline HTML mock when requested.",
     "PM": "Help the founder turn an idea into a scoped outcome and one observable example.",
     "Developer": "Explain implementation choices, constraints and possible tests.",
     "Reviewer": "Identify a concrete risk or gap and suggest how to check it.",
@@ -153,7 +154,11 @@ def answer(db, client, run, issue):
     if len(binding) != 1:
         raise PermissionError
     pid, cid, role_key = binding[0]
-    role = ROLE_NAMES[role_key.split("/")[1]]
+    role = (
+        "Designer"
+        if role_key == "agent/designer"
+        else ROLE_NAMES[role_key.split("/")[1]]
+    )
     team = native_sync.cached_team(native_sync.mapping(db, pid))
     if not team or issue.get("projectId") not in (None, team["project_id"]):
         raise PermissionError
@@ -173,6 +178,41 @@ def answer(db, client, run, issue):
     message, turns = history(comments, issue, context)
     if not turns:
         return "OK Already answered."
+    reply = compose(
+        db,
+        client,
+        issue,
+        company,
+        aid,
+        cid,
+        pid,
+        team,
+        role,
+        message,
+        turns,
+        next(c["body"] for c in comments if c["id"] == message),
+    )
+    return json.dumps({"issue": issue["id"], "body": reply}, ensure_ascii=False)
+
+
+def compose(
+    db,
+    client,
+    issue,
+    company,
+    aid,
+    cid,
+    pid,
+    team,
+    role,
+    message,
+    turns,
+    command,
+    *,
+    task=False,
+):
+    from .results import ledger_line, present
+
     # One ledger entry per human message. No synthetic delivery, checkout or deploy.
     key = "chat/" + digest([company, aid, issue["id"], message])
     ledger = Ledger(db)
@@ -202,7 +242,6 @@ def answer(db, client, run, issue):
             access.project_agent_id(pid, role),
             role_profile(role)["model"],
         )
-        command = next(c["body"] for c in comments if c["id"] == message)
         studio = os.getenv("DARKROOM_STUDIO") == "1"
         if studio and role == "PM" and command.startswith("/task "):
             handoff = command[6:].strip()
@@ -225,7 +264,7 @@ def answer(db, client, run, issue):
                     raise PermissionError
                 code = draft["identifier"]
                 reply = f"Saved [{code}](/{code.split('-')[0]}/issues/{code}) in the project backlog. Set Todo and assign PM to start. No delivery has started."
-        elif studio and command.startswith("/research "):
+        elif studio and not task and command.startswith("/research "):
             from .studio import research
             from .workers import WorkerError
 
@@ -246,9 +285,16 @@ def answer(db, client, run, issue):
                 instructions, local = project_brief(snapshot, role, turns[-1]["text"])
                 payload["project"] = local
                 payload["revision"] = snapshot["revision"]
+            if role == "Designer":
+                instructions += (
+                    "\nUse one complete standalone HTML page inside a single fenced html block "
+                    "starting with <!doctype html> for mock requests. No remote assets or external resources. "
+                    "Make the opening screen visually representative at 390x844. The service renders it after "
+                    "your reply. Never claim that you ran a browser yourself."
+                )
             result = Responses(db, ledger).ask(
                 ctx,
-                "chat",
+                "design" if role == "Designer" else "chat",
                 instructions + f"\nYou are the {role} in a private Paperclip chat. "
                 "Reply directly and briefly in the user's language. On a greeting, introduce your role and offer help. "
                 "Use supplied project evidence. Distinguish planned, reviewed and merged work. "
@@ -273,4 +319,56 @@ def answer(db, client, run, issue):
                 "UPDATE dr_chat_turns SET status='completed', reply=? WHERE id=?",
                 (reply, key),
             )
-    return json.dumps({"issue": issue["id"], "body": reply}, ensure_ascii=False)
+    current = client._request("GET", "issues/" + issue["id"])
+    if (
+        current.get("companyId") != company
+        or current.get("projectId") != issue.get("projectId")
+        or current.get("assigneeAgentId") != aid
+        or (task and current["status"] not in ("todo", "in_progress"))
+    ):
+        raise PermissionError
+    return present(client, issue, reply, ledger_line(db, cid, pid, key))
+
+
+def design_task(db, client, issue, team, cid, pid):
+    from .native_documents import document, pinned
+
+    label = issue["title"] + "\n" + (issue.get("description") or "")
+    key = digest([issue["id"], label])
+    answer = compose(
+        db,
+        client,
+        issue,
+        team["company_id"],
+        team["agents"]["designer"],
+        cid,
+        pid,
+        team,
+        "Designer",
+        key,
+        [{"role": "user", "text": label}],
+        label,
+        task=True,
+    )
+    target = document(
+        client, issue["id"], "design-" + key[:16], "Product design and usage", answer
+    )
+    current = client._request("GET", "issues/" + issue["id"])
+    if any(
+        current.get(k) != issue.get(k)
+        for k in ("companyId", "projectId", "title", "description", "assigneeAgentId")
+    ):
+        raise PermissionError
+    if current["status"] in ("todo", "in_progress"):
+        client._request(
+            "PATCH",
+            "issues/" + issue["id"],
+            dict(
+                status="done",
+                comment="[Design and usage]("
+                + pinned(issue, target)
+                + ")\n\n"
+                + answer.split("```html", 1)[0][:2400],
+            ),
+        )
+    return "OK Design saved in Paperclip."

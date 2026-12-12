@@ -16,7 +16,7 @@
 
 **DR-2.8.** The owner sees each role's selected model, supported reasoning settings and allowed tools. Unsupported configurations are visible before the first paid call. Fallback models follow explicit company policy. Hosted PM uses GPT-6.3 Astra and engineering and review use GPT-6.2 Sol, each with medium effort. The worker accounts for reasoning inside output tokens.
 
-**DR-2.9.** In a fresh session each of the three agents receives its role instructions and product root guide. The team can identify the instruction version used by a run. If that version is inaccessible, setup identifies the role and missing file before paid execution.
+**DR-2.9.** In a fresh session each provisioned delivery or design role receives its role instructions and product root guide. The team can identify the instruction version used by a run. If that version is inaccessible, setup identifies the role and missing file before paid execution.
 
 ## Operational requirements proposed in the coverage audit
 
@@ -29,3 +29,9 @@
 **DR-2.13.** An approved lab uses a digest-pinned engineering image on a fresh, tagged exe.dev lease per run. Start without reinstalling tools or carrying a checkout, credentials or browser history. Verify Node, Codex, package tooling and a phone-sized browser render on the image. Compare acquisition and readiness with the previous setup. A failed probe cannot switch the live project. Keep the previous setup available for rollback.
 
 **DR-2.14.** A lab operator can provision Product Designer alongside Developer. Give each a distinct managed guide and assigned skill within the same private project, disposable environment, low-trust policy and cost controls. Stage new roles on hold. Only an operator-approved subscription can enable demand wakes. For mobile UI work the designer hands off an observable example, layout, interaction states, accessibility criteria and testable evidence. Label unverified behavior. No autonomous scheduling, deployments or changes to other teams.
+
+**DR-2.15.** A finished design with a standalone HTML mock shows its rendered mobile screenshot in Paperclip with the source retained separately. Render only in the offline browser sandbox. Reuse the issue attachment on retry. If rendering fails, report that the preview is unavailable and preserve the answer. Never embed active HTML on the board.
+
+**DR-2.16.** Show model usage with each measured answer. Count fresh input, cached input and output exactly once. Distinguish subscription coverage, reported charges, rate-card estimates and missing usage. Group retries under their task while preserving individual receipts. Do not wake agents or spend model quota to publish a receipt.
+
+**DR-2.17.** Every managed Studio project gets a dedicated Product Designer and Developer. Reuse role guidance, never an identity, company subscription or checkout across projects. Verify the project and membership before answering or publishing. Manual design requests may produce a mock without authorizing code changes, release or a new delivery.

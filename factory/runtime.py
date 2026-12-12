@@ -222,6 +222,9 @@ def supervise(once=False):
             prepare(db)
             next_read = 0
             server = listener()
+            if os.getenv("DARKROOM_LAB_RESULTS"):
+                from .lab_results import follow
+                threading.Thread(target=follow, args=(halt,), name="native-results", daemon=True).start()
         while not halt.is_set():
             if server and receive(server, db):
                 continue

@@ -1,5 +1,6 @@
 # Factory development journal
 
+- [December 12, 2026. Showing the result and measuring usage](2026-12-12-visible-results.md)
 - [December 12, 2026. A mobile designer on a disposable machine](2026-12-12-mobile-design.md)
 - [December 11, 2026. Holding the first native Codex team](2026-12-11-exe-pilot.md)
 - [December 11, 2026. Native account, skill and server-build checks](2026-12-11-native-codex.md)

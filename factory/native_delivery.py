@@ -112,6 +112,19 @@ def handle(db, client, run, iid):
     engine = Engine(db)
     if not row:
         if (
+            run["agentId"] == agents.get("designer")
+            and issue.get("createdByUserId") == client.identity()["userId"]
+            and issue["status"] in ("todo", "in_progress")
+            and not issue.get("parentId")
+            and not issue.get("executionPolicy")
+            and issue.get("originKind") != "routine_execution"
+            and client._request("GET", "companies/" + team["company_id"])["status"]
+            == "active"
+        ):
+            from .native_chat import design_task
+
+            return design_task(db, client, issue, team, cid, pid)
+        if (
             run["agentId"] != agents["pm"]
             or issue.get("createdByUserId") != client.identity()["userId"]
             or issue["status"] not in ("todo", "in_progress")

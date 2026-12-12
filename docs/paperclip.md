@@ -1,8 +1,16 @@
 # Start in Paperclip
 
-Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu. In a provisioned project Developer and Reviewer report to PM. The old Factory URL returns to Paperclip.
+Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu. In a provisioned Studio project Developer, Reviewer and Product Designer report to PM. The old Factory URL returns to Paperclip.
 
 **Codex Lab** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#codex-lab) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
+
+## Request a design and read the result
+
+In Studio choose **New task**, select the managed project, assign **Product Designer** and set **Todo**. Request a standalone mobile HTML mock. The owner can also ask in Chat. Open the image in the completion comment or the **Product design and usage** document. The source stays in the document. The default screenshot captures the opening screen. It cannot demonstrate interaction or certify a native build.
+
+Use PM for implementation. The PM, Developer and Reviewer retain their approval and release roles. The design assignment alone never changes a repository. New managed projects get project-specific identities. A project created only in Paperclip still needs factory provisioning. Paid starts remain owner-only.
+
+A Studio response displays measured tokens and the estimated model spend for that turn. Completed delivery reports cover the delivery run. In Codex Lab open **Result and usage** under task documents for the latest available image and individual run receipts, including retries. The lab updates this document in the background. The model's original comment can still show source code. Included subscription usage is labeled with the additional charge and an estimated API equivalent where rates are known. Estimates exclude hosting, the subscription fee and unrelated calls.
 
 ## Try a mobile design in Codex Lab
 
@@ -12,7 +20,7 @@ The operator copies the accepted source and example into the Developer task when
 
 ## Talk to an agent
 
-Open **Chat** and choose PM, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The Studio worker opens the same product role guide used in delivery. It can request paths from the current project snapshot. A delivery branch may differ from the default branch. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.
+Open **Chat** and choose PM, Product Designer, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The Studio worker opens the same product role guide used in delivery. It can request paths from the current project snapshot. A delivery branch may differ from the default branch. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.
 
 An agent reply must appear under the agent's name after reload. A saved message or a running indicator alone is insufficient. If a previous attempt is held for recovery, inspect the run, the worker log and the accounting receipt before retrying. Never clear an unknown charge on the strength of a process exit alone. See the [incident record](../journal/2026-12-11-chat.md).
 

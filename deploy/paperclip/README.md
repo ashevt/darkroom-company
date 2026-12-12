@@ -53,3 +53,9 @@ sudo bash -c 'cd /opt/darkroom/current && set -a && . /etc/darkroom/paperclip/su
 ```
 
 Consult the connection details of the owning user in Paperclip for personal accounts. The supervisor cannot measure an unconnected login. Native calls outside the Darkroom ledger belong in the Paperclip cost views. Compare matching provider periods and receipt identities before reconciliation. The two views can overlap.
+
+## Result publishing
+
+The existing worker can publish native Codex Lab receipts. Set `DARKROOM_LAB_RESULTS=COMPANY_UUID/PROJECT_UUID` in a worker service drop-in using the two IDs verified by the pilot installer. Reload systemd and restart the idle worker. Removing this setting and restarting stops the publisher. It reads the latest 100 company run headers every 20 seconds and checks finished runs for the two lab identities in the designated private project. It writes one native document per task. It never starts an agent. Locked or user-edited documents are left alone. A restart rescans the window and retries missing previews. A task outside this window can be reconciled explicitly using the same project-bound publisher.
+
+Studio uses the existing native delivery supervisor and the project ledger. Provisioning or rechecking a managed Studio project adds its designer. Deploy the role guide and browser service code together with the worker. The browser socket must be available to the worker. Browser isolation, the pinned image and company access checks remain required. The container's preview command uses the Playwright Python image with a Python executable on PATH. A custom slim image without that entry point needs an equivalent Python alias.
