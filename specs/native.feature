@@ -193,6 +193,9 @@ Feature: Private Paperclip projections
       | a second project boundary        |
       | a revoked subscription           |
       | a second project grant           |
+      | demand wakes during setup        |
+      | periodic wakes after approval    |
+      | a lab routine with demand wakes  |
 
   @covers_DR-2.12
   Scenario: Recheck an operator-approved pilot
@@ -200,3 +203,12 @@ Feature: Private Paperclip projections
     And the operator has approved the held Developer with a shared lab subscription
     When the operator rechecks the staged pilot
     Then the installed Developer is reported without writes or qualification
+
+  @covers_DR-2.12
+  Scenario: Check interactive follow-ups separately from scheduled work
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    And the operator has approved the held Developer with a shared lab subscription
+    And the operator enabled demand wakes for the lab
+    When the operator rechecks the staged pilot
+    Then the installed Developer is reported without writes or qualification
+    And the operator sees demand wakes enabled with the periodic heartbeat off

@@ -166,6 +166,15 @@ def stage(request):
         actual, expected = agent[section], PLAN["developer"][section]
         if section == "runtimeConfig":
             actual, expected = actual["heartbeat"], expected["heartbeat"]
+            # Paperclip routes comments and assignments through the same demand switch.
+            # Staging never flips it, even when verifying a previously approved lab.
+            interactive = actual.get("wakeOnDemand") is True
+            require(actual.get("enabled") is False and type(actual.get("wakeOnDemand")) is bool
+                    and type(actual.get("maxConcurrentRuns")) is int, "Check runtimeConfig")
+            if interactive and not held:
+                require(request("GET", base + "routines") == [], "Check interactive lab routines")
+                expected = dict(expected, wakeOnDemand=True)
+            result.update(wakeOnDemand=interactive, timerEnabled=actual["enabled"])
         require(all(actual.get(k) == v for k, v in expected.items()), "Check " + section)
     require(agent["adapterConfig"]["paperclipSkillSync"]["desiredSkills"] ==
             [skills["react-best-practices"]], "Check Developer skill assignment")

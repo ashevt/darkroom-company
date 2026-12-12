@@ -4,6 +4,8 @@
 
 **December 11 verification.** One native lab Developer completed an offline task on a disposable exe.dev VM with the lab's shared subscription. Paperclip preserved the source and tests in a comment. The operator independently verified and closed the task. The production team has not migrated. See [the run evidence](../journal/2026-12-11-exe-pilot.md#one-native-developer-task-after-credential-installation).
 
+**Interactive lab.** The operator enabled native on-demand wakes for the approved lab Developer. The timer remains off. A comment produced a response and an additional disposition repair run. Keep operator supervision until the [follow-up gate](../journal/2026-12-11-exe-pilot.md#follow-up-comments-and-recovery) passes.
+
 The [installation log](../journal/2026-12-11-exe-pilot.md) records what ran on the host and in the local rehearsal. The operator [staging procedure](../deploy/paperclip/README.md#codex-lab) stops before qualification.
 
 ## Credentials and cost
@@ -15,6 +17,8 @@ The [Paperclip capability table](https://github.com/paperclipai/paperclip/blob/8
 ## Execution environment
 
 Use [Paperclip's exe.dev plugin](https://github.com/paperclipai/paperclip/tree/89c6e38ad182962d6deb99f58580b822131316f2/packages/plugins/sandbox-providers/exe-dev) first. Pin `@paperclipai/plugin-exe-dev@2026.1207.0` for this server. Configure it under Instance Settings → Environments. The provider needs lifecycle API authorization and a separately registered SSH identity. The probe creates and removes a real VM. Start with one disposable VM, reuse disabled. Verify cleanup in the provider inventory even on failure. Do not clone the factory host. A future source VM can contain only publicly reproducible tools and caches. Never put production credentials or another tenant's checkout there.
+
+For faster startup, prefer an [exe.dev custom image](https://exe.dev/docs/customization) with a pinned Node version, Codex and public tool dependencies. Keep the sandbox tag, one VM per run and the existing ephemeral SSH access. Compare time from comment to adapter invocation against the current setup. Never bake a login, an SSH key, a private checkout or a user's cache into the image. The current plugin also accepts `sourceVm`, but its copy command requires `cp` and rejects the configured tags and setup script. The lifecycle key grants only `new,ls,rm`. Do not broaden the key or remove the isolation tag for this optimization. A retained lease keeps the VM running and carries state between runs.
 
 Check that the Codex executable is resolvable in the selected target. The factory service includes /usr/local/bin at the end of PATH for its installed CLI. The lab uses the VM's existing CLI and supplies a verified Node runtime if needed. For device login, verify the actual login host and effective command path separately. A VM protects the host from project code. It does not prevent that code from reading credentials accessible to its own user. Keep long-lived Git, provider and deployment credentials outside untrusted build scripts. Require the same metering and isolation guarantees as the existing worker before cutover.
 

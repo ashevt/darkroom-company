@@ -676,7 +676,7 @@ class PilotFixture:
     foreign_key = False
 
     def __init__(self):
-        self.rows = {"companies": [{"name": "Active team"}], "plugins": [], "skills": [],
+        self.rows = {"routines": [], "companies": [{"name": "Active team"}], "plugins": [], "skills": [],
                      "projects": [], "environments": [], "agents": [], "access-members": [], "file": []}
         self.actions = []
 
@@ -803,13 +803,22 @@ def pilot_no_fallback(w):
     assert not w.instance.rows["environments"] and not w.instance.rows["agents"]
 
 
-@given(r"a staged pilot now has (a foreign SSH credential|approval bypass enabled|a different instruction file|a retained sandbox|disabled isolation|a second project boundary|a revoked subscription|a second project grant)", pattern=True)
+@given(r"a staged pilot now has (a foreign SSH credential|approval bypass enabled|a different instruction file|a retained sandbox|disabled isolation|a second project boundary|a revoked subscription|a second project grant|demand wakes during setup|periodic wakes after approval|a lab routine with demand wakes)", pattern=True)
 def drift_pilot(w, change):
     from copy import deepcopy
     from deploy.paperclip.pilot import stage
     stage(w.instance)
     rows = w.instance.rows
-    if change == "a revoked subscription":
+    if change == "demand wakes during setup":
+        pilot_demand(w)
+    elif change in ("periodic wakes after approval", "a lab routine with demand wakes"):
+        approved_pilot(w)
+        pilot_demand(w)
+        if change == "periodic wakes after approval":
+            rows["agents"][0]["runtimeConfig"]["heartbeat"]["enabled"] = True
+        else:
+            rows["routines"].append({"name": "Unexpected schedule"})
+    elif change == "a revoked subscription":
         approved_pilot(w)
         w.instance.connected = False
     elif change == "a second project grant":
@@ -844,7 +853,8 @@ def pilot_drift_rejected(w):
     assert w.pilot_error in {"Missing or foreign environment credentials", "Check adapterConfig",
                              "Check role instructions", "Unexpected environment settings",
                              "Enable isolated workspaces in Paperclip", "Check Developer permissions",
-                             "Check lab subscription", "Check Developer project grants"}
+                             "Check lab subscription", "Check Developer project grants",
+                             "Check runtimeConfig", "Check interactive lab routines"}
     assert not w.instance.actions and w.instance.rows == w.before
 
 @given("the operator has approved the held Developer with a shared lab subscription")
@@ -862,3 +872,17 @@ def approved_pilot(w):
 def installed_pilot(w):
     assert w.report["status"] == "installed" and not w.report["qualified"]
     assert not w.instance.actions
+
+@given("the operator enabled demand wakes for the lab")
+def pilot_demand(w):
+    from copy import deepcopy
+    agent, = w.instance.rows["agents"]
+    agent["runtimeConfig"] = deepcopy(agent["runtimeConfig"])
+    agent["runtimeConfig"]["heartbeat"]["wakeOnDemand"] = True
+
+
+@then("the operator sees demand wakes enabled with the periodic heartbeat off")
+def demand_report(w):
+    assert w.report["wakeOnDemand"] is True and w.report["timerEnabled"] is False
+    assert w.instance.rows["agents"][0]["runtimeConfig"]["heartbeat"] == {
+        "enabled": False, "wakeOnDemand": True, "maxConcurrentRuns": 1}
