@@ -518,3 +518,95 @@ def missing_control(w):
     assert w.result["stage"] == "development" and not w.result["review"]["approved"]
     feedback = w.result["review"]["new_check"]
     assert "docs/user-guide.md" in feedback and "Download CSV" in feedback
+
+
+@given(r"a hosted (PM|Developer|Reviewer) using the approved medium profile", pattern=True)
+def hosted_role(w, role):
+    import os
+    from unittest.mock import patch
+    w.provider_fixture = True
+    w.role = role
+    w.stack.enter_context(patch.dict(os.environ, DARKROOM_REASONING_TEAM="1"))
+    w.start()
+
+
+@when("that role submits a structured response request")
+def send_medium(w):
+    import json
+    from factory.workers import CallContext, Responses, role_profile, obj, TEXT
+    w.requests = []
+
+    def send(body, *_):
+        request = json.loads(body)
+        w.requests.append(request)
+        return dict(model=request['model'], id="receipt", status="completed",
+                    usage=dict(input_tokens=1000, input_tokens_details={"cached_tokens": 100},
+                               output_tokens=100, output_tokens_details={"reasoning_tokens": 50}),
+                    output=[{"type":"message", "content":[{"type":"output_text","text":'{"answer":"ok"}'}]}])
+
+    agent = Responses(w.db, w.ledger, sender=send, api_key="fixture")
+    ctx = CallContext(*w.key, "event", w.role, "agent", role_profile(w.role)["model"])
+    for _ in range(2):
+        agent.ask(ctx, "chat", "Answer", {}, obj(answer=TEXT))
+
+
+@then(r"the provider receives (gpt-6\.3-astra|gpt-6\.2-sol) with medium effort and usage is priced once", pattern=True)
+def check_price(w, model):
+    assert len(w.requests) == 1 and w.requests[0]["model"] == model
+    assert w.requests[0]["reasoning"]["effort"] == "medium"
+    assert [row[0] for row in w.db.execute("SELECT estimate FROM dr_calls")] == [11240 if w.role == "PM" else 2810]
+
+
+@given("the bound project has a revision with a private role guide")
+def chat_project(w):
+    from unittest.mock import patch
+    w.stack.enter_context(patch("factory.provision.Provisioner.snapshot", return_value={
+        "revision": "b" * 40,
+        "files": {"roles/pm.md": "PM: confirm the testable boundary.", "AGENTS.md": "Demo repository guide."}
+    }))
+    w.stack.enter_context(patch.dict("os.environ", DARKROOM_PROJECT_CHAT="1"))
+
+
+@then("chat uses the pinned PM instructions and project guide once")
+def chat_context(w):
+    assert len(w.chat_inputs) == 1
+    request = w.chat_inputs[0]
+    assert "confirm the testable boundary" in request["instructions"]
+    assert "Demo repository guide." in request["input"] and "b" * 40 in request["instructions"]
+
+
+@given("a PM has a product snapshot and one assigned skill")
+def prepare_guide(w):
+    w.files = {"docs/detail.md": "Invoice fields", ".env": "private"}
+    w.skills = {"create-prd": "Draft acceptance examples"}
+
+
+@when("PM reads a deep guide and requests a file outside the project")
+def deep_guide(w):
+    from factory.studio import read_paths
+    w.read = read_paths(w.files, w.skills, ["docs/detail.md", "skills/create-prd/SKILL.md", "../../.env", ".env"])
+
+
+@then("only the guide and assigned skill are returned and the outside path is unavailable")
+def scoped_guide(w):
+    assert w.read == {"docs/detail.md": "Invoice fields", "skills/create-prd/SKILL.md": "Draft acceptance examples"}
+
+
+@given("the owner explicitly saves a product backlog item")
+def draft_item(w):
+    from unittest.mock import patch
+    w.stack.enter_context(patch.dict("os.environ", DARKROOM_STUDIO="1"))
+    comments = w.chat_client._request("GET", "issues/"+w.chat_id+"/comments")
+    next(m for m in comments if m["id"] == w.chat_message)["body"] = "/task Show note\nReveal a sample."
+    w.chat_client.create_issue.return_value = {"identifier":"DAR-50","companyId":w.a,"projectId":w.x}
+
+
+@then("there is one unassigned backlog item with only the supplied handoff and no paid dispatch")
+def one_draft(w):
+    assert not w.chat_inputs and w.chat_results[0] == w.chat_results[1]
+    assert "DAR-50" in w.chat_results[0]
+    w.chat_client.create_issue.assert_called_once()
+    call = w.chat_client.create_issue.call_args
+    assert call.args == (w.a, w.x)
+    assert call.kwargs["status"] == "backlog" and not call.kwargs.get("assignee_id")
+    assert call.kwargs["description"] == "Reveal a sample."

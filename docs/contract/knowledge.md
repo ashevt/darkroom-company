@@ -1,6 +1,6 @@
 # DR-6. File-based knowledge and context quality
 
-**DR-6.1.** An agent in a fresh session starts at its product repository root. A short Markdown guide at each subject level points to the local contract, checks, code or source. A focused question can be answered by following one relevant branch.
+**DR-6.1.** An agent in a fresh session starts at its product repository root. A short Markdown guide at each subject level points to the local contract, checks, code or source. A focused question can be answered by following one relevant branch. A role can follow additional paths in its project snapshot. Assigned skills come from its own Paperclip company. No skill grants new authority.
 
 **DR-6.2.** For material the team may retain, capture provenance, receipt date, access scope and verification status. A reference resolves to the original or an authorized copy. Reingesting the same source and version reuses the existing record.
 

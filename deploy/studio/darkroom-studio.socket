@@ -1,0 +1,11 @@
+[Unit]
+Description=On-demand Darkroom Codex sandbox
+[Socket]
+ListenStream=/run/darkroom-studio.sock
+SocketUser=darkroom-worker
+SocketMode=0600
+Accept=yes
+MaxConnections=2
+RemoveOnStop=true
+[Install]
+WantedBy=sockets.target

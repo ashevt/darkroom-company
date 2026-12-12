@@ -1,7 +1,6 @@
 """Run one explicitly requested child assignment under its parent's budget and lease."""
 
 import json
-import os
 
 from .access import project_agent_id
 from .dispatch import Checkpoints
@@ -11,7 +10,6 @@ from .ledger import BudgetError, WorkflowError, atomic, units
 from .product_providers import ProvisionError
 from .provision import Provisioner
 from .workers import (
-    DEFAULT_MODEL,
     TEXT,
     TEXTS,
     VERDICT,
@@ -22,6 +20,7 @@ from .workers import (
     compact,
     obj,
     project_brief,
+    role_profile,
     safe_assets,
 )
 
@@ -471,7 +470,7 @@ def tick(
         event,
         role,
         custom["id"] if custom else project_agent_id(project, role),
-        custom["model"] if custom else os.environ.get("DARKROOM_MODEL_" + role.upper(), DEFAULT_MODEL),
+        custom["model"] if custom else role_profile(role)["model"],
     )
     check = Checkpoints(db, *cp, event, claim["token"])
     try:

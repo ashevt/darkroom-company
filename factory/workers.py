@@ -36,7 +36,12 @@ def digest(value):
 
 
 def obj(**fields):
-    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+    return {
+        "type": "object",
+        "properties": fields,
+        "required": list(fields),
+        "additionalProperties": False,
+    }
 
 
 def choice(*items):
@@ -73,8 +78,17 @@ EXAMPLE = obj(
         "description": "Literal observed value to compare. For a download this is the exact raw file content including line endings. Do not put a sentence, label, filename or explanation here.",
     },
 )
-SCOPE = obj(user=TEXT, outcome=TEXT, conditions=TEXT, exclusions=TEXT, example=EXAMPLE, open_choice=TEXT)
-REFERRAL = obj(question=TEXT, options=TEXTS, authority=choice("implementation"), contract_ref=TEXT)
+SCOPE = obj(
+    user=TEXT,
+    outcome=TEXT,
+    conditions=TEXT,
+    exclusions=TEXT,
+    example=EXAMPLE,
+    open_choice=TEXT,
+)
+REFERRAL = obj(
+    question=TEXT, options=TEXTS, authority=choice("implementation"), contract_ref=TEXT
+)
 CHANGES = obj(
     summary=TEXT,
     limitations=TEXT,
@@ -87,12 +101,20 @@ ACCEPTANCE = obj(accepted={"type": "boolean"}, observed=TEXT, limitations=TEXT)
 
 # Standard on-demand USD per million tokens, excluding optional tools.
 # https://developers.openai.com/api/docs/models/gpt-4.1-mini and /gpt-4.1.
+# Standard API pricing verified at https://developers.openai.com/api/docs/pricing/
+TEAM = {"PM": "gpt-6.3-astra", "Developer": "gpt-6.2-sol", "Reviewer": "gpt-6.2-sol"}
 PRICES = {
+    "gpt-6.3-astra": (Decimal(8), Decimal("0.4"), Decimal(40)),
+    "gpt-6.2-sol": (Decimal(2), Decimal("0.1"), Decimal(10)),
     "gpt-4.1-mini-2025-04-14": (Decimal("0.40"), Decimal("0.10"), Decimal("1.60")),
     "gpt-4.1-2025-04-14": (Decimal("2.00"), Decimal("0.50"), Decimal("8.00")),
 }
 DEFAULT_MODEL = "gpt-4.1-mini-2025-04-14"
-ROLE_PATHS = {"PM": "roles/pm.md", "Developer": "roles/developer.md", "Reviewer": "roles/reviewer.md"}
+ROLE_PATHS = {
+    "PM": "roles/pm.md",
+    "Developer": "roles/developer.md",
+    "Reviewer": "roles/reviewer.md",
+}
 OUTPUT_LIMITS = {
     "chat": 600,
     "scope": 1500,
@@ -117,25 +139,61 @@ class CallContext:
 
 
 def cost(model, input_tokens, cached_tokens, output_tokens):
-    if min(input_tokens, cached_tokens, output_tokens) < 0 or cached_tokens > input_tokens:
-        raise WorkerError("OpenAI returned inconsistent usage; reconcile the reservation.", "uncertain")
+    if (
+        min(input_tokens, cached_tokens, output_tokens) < 0
+        or cached_tokens > input_tokens
+    ):
+        raise WorkerError(
+            "OpenAI returned inconsistent usage; reconcile the reservation.",
+            "uncertain",
+        )
     a, b, c = PRICES[model]
-    return (a * (input_tokens - cached_tokens) + b * cached_tokens + c * output_tokens) / 1_000_000
+    return (
+        a * (input_tokens - cached_tokens) + b * cached_tokens + c * output_tokens
+    ) / 1_000_000
 
 
 def role_profile(role, model=None):
-    model = model or os.environ.get("DARKROOM_MODEL_" + role.upper(), DEFAULT_MODEL)
-    effort = os.environ.get("DARKROOM_REASONING_" + role.upper(), "default").strip().lower()
+    default = (
+        TEAM.get(role, DEFAULT_MODEL)
+        if os.getenv("DARKROOM_REASONING_TEAM") == "1"
+        else DEFAULT_MODEL
+    )
+    model = model or os.environ.get("DARKROOM_MODEL_" + role.upper(), default)
+    reasoning = model in TEAM.values()
+    effort = (
+        os.environ.get(
+            "DARKROOM_REASONING_" + role.upper(), "medium" if reasoning else "default"
+        )
+        .strip()
+        .lower()
+    )
     allowed = {
-        "PM": ["read_project", "scope_decision", "select_implementation", "verify_preview"],
+        "PM": [
+            "read_project",
+            "scope_decision",
+            "select_implementation",
+            "verify_preview",
+        ],
         "Developer": ["read_project", "propose_product_files", "submit_candidate"],
         "Reviewer": ["read_project", "exercise_example", "submit_verdict"],
     }
-    valid = model in PRICES and effort in {"", "default", "none"}
+    if os.getenv("DARKROOM_STUDIO") == "1" and role in allowed:
+        allowed[role].extend(
+            ["read_project_path", "public_research_command", "assigned_skills"]
+        )
+        allowed[role].extend(
+            ["draft_backlog_item"]
+            if role == "PM"
+            else ["isolated_codex", "playwright", "view_image"]
+        )
+    valid = model in PRICES and (
+        effort == "medium" if reasoning else effort in {"", "default", "none"}
+    )
     return {
         "model": model,
         "requested_reasoning": effort or "default",
-        "supported_reasoning": ["default", "none"],
+        "supported_reasoning": ["medium"] if reasoning else ["default", "none"],
         "tools": allowed.get(role, []),
         "status": "ready" if valid else "attention",
         "detail": "Model and reasoning setting supported."
@@ -192,7 +250,9 @@ class Responses:
         self.sender = sender or self._send
         self.use_transport = sender is None
         self.provider_project = os.environ.get("OPENAI_PROJECT_ID") or None
-        self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY")
+        self.api_key = (
+            api_key if api_key is not None else os.environ.get("OPENAI_API_KEY")
+        )
         db.execute("""CREATE TABLE IF NOT EXISTS wr_response (
             company TEXT NOT NULL, project TEXT NOT NULL, run_id TEXT NOT NULL,
             request_key TEXT NOT NULL, response TEXT NOT NULL,
@@ -210,10 +270,15 @@ class Responses:
             },
         )
         try:
-            with urllib.request.build_opener(NoRedirect).open(req, timeout=100) as response:
+            with urllib.request.build_opener(NoRedirect).open(
+                req, timeout=100
+            ) as response:
                 raw = response.read(700_001)
                 if len(raw) > 700_000:
-                    raise WorkerError("OpenAI response exceeded the bounded receipt size.", "uncertain")
+                    raise WorkerError(
+                        "OpenAI response exceeded the bounded receipt size.",
+                        "uncertain",
+                    )
                 return json.loads(raw)
         except urllib.error.HTTPError as exc:
             if exc.code in {400, 401, 403, 404, 422, 429}:
@@ -227,9 +292,12 @@ class Responses:
                     if exc.code in {401, 403}
                     else "invalid"
                 )
-                raise WorkerError(f"OpenAI rejected the request (HTTP {exc.code}).", kind, delay) from None
+                raise WorkerError(
+                    f"OpenAI rejected the request (HTTP {exc.code}).", kind, delay
+                ) from None
             raise WorkerError(
-                f"OpenAI returned HTTP {exc.code}; reconcile before another call.", "uncertain"
+                f"OpenAI returned HTTP {exc.code}; reconcile before another call.",
+                "uncertain",
             ) from None
         except (OSError, ValueError):
             raise WorkerError(
@@ -237,32 +305,98 @@ class Responses:
                 "uncertain",
             ) from None
 
-    def ask(self, ctx, task, instructions, data, schema):
-        key, provider_project = model_grant(ctx, self.api_key, self.provider_project)
+    def ask(self, ctx, task, instructions, data, schema, *, snapshot=None):
+        key, _ = model_grant(ctx, self.api_key, self.provider_project)
         if not key:
-            raise WorkerError("The assigned worker has no OpenAI project key.", "permission")
+            raise WorkerError(
+                "The assigned worker has no OpenAI project key.", "permission"
+            )
         if ctx.model not in PRICES:
             raise BudgetError(
-                "Choose a bounded model or request a specific ceiling from the billing owner.", "unbounded"
+                "Choose a bounded model or request a specific ceiling from the billing owner.",
+                "unbounded",
             )
         profile = role_profile(ctx.role, ctx.model)
         if profile["status"] != "ready":
             raise WorkerError(profile["detail"])
+        limit = OUTPUT_LIMITS[task]
+        if ctx.model in TEAM.values():
+            limit = max(limit, 2500)
         body = compact(
             {
                 "model": ctx.model,
+                **(
+                    {"reasoning": {"effort": "medium"}}
+                    if ctx.model in TEAM.values()
+                    else {}
+                ),
                 "instructions": instructions,
                 "input": compact(data),
-                "max_output_tokens": OUTPUT_LIMITS[task],
+                "max_output_tokens": limit,
                 "store": False,
                 "service_tier": "default",
-                "text": {"format": {"type": "json_schema", "name": task, "strict": True, "schema": schema}},
+                "text": {
+                    "format": {
+                        "type": "json_schema",
+                        "name": task,
+                        "strict": True,
+                        "schema": schema,
+                    }
+                },
             }
         ).encode()
         if len(body) > 90_000:
-            raise WorkerError("The scoped brief exceeded the worker's input bound; narrow the example.")
+            raise WorkerError(
+                "The scoped brief exceeded the worker's input bound; narrow the example."
+            )
+        if snapshot is not None and os.getenv("DARKROOM_STUDIO") == "1":
+            from .studio import explore
+
+            record = explore(self, ctx, task, json.loads(body), snapshot)
+        else:
+            record = self.meter(ctx, task, json.loads(body))
+        parts = [
+            c.get("text", "")
+            for item in record.get("output", [])
+            if item.get("type") == "message"
+            for c in item.get("content", [])
+            if c.get("type") == "output_text"
+        ]
+        try:
+            answer = json.loads("".join(parts))
+            if (
+                task == "develop"
+                and isinstance(answer, dict)
+                and "referral" not in answer
+            ):
+                answer["referral"] = (
+                    None  # Receipts written with the original Developer schema.
+                )
+            if not isinstance(answer, dict) or set(answer) != set(schema["properties"]):
+                raise ValueError
+        except (ValueError, TypeError):
+            raise WorkerError(
+                "The role returned an unusable structured handoff; its usage was recorded."
+            ) from None
+        return answer
+
+    def meter(self, ctx, task, payload, *, measure=False):
+        key, provider_project = model_grant(ctx, self.api_key, self.provider_project)
+        if not key:
+            raise WorkerError(
+                "The assigned worker has no OpenAI project key.", "permission"
+            )
+        limit = payload["max_output_tokens"]
+        body = compact(payload).encode()
         op = digest(
-            [ctx.company, ctx.project, ctx.run_id, ctx.event_id, task, hashlib.sha256(body).hexdigest()]
+            [
+                ctx.company,
+                ctx.project,
+                ctx.run_id,
+                ctx.event_id,
+                task,
+                hashlib.sha256(body).hexdigest(),
+            ]
         )
         args = (ctx.company, ctx.project, ctx.run_id)
         saved = self.db.execute(
@@ -274,7 +408,16 @@ class Responses:
             record = json.loads(saved[0])
         else:
             # UTF-8 byte count bounds byte-level BPE tokens. Include framing and the JSON schema.
-            upper = cost(ctx.model, len(body) + 2048, 0, OUTPUT_LIMITS[task])
+            tokens = len(body) + 2048
+            if measure:
+                from .studio import input_count
+
+                tokens = input_count(payload, key, provider_project)
+            # One low-context public search. Reserve headroom for retrieved content.
+            search = task == "public-research"
+            upper = cost(ctx.model, tokens + (32768 if search else 0), 0, limit)
+            if search:
+                upper += Decimal("0.01")
             reserved = self.ledger.reserve(
                 *args,
                 ctx.agent,
@@ -286,7 +429,8 @@ class Responses:
             )
             if not reserved:
                 raise WorkerError(
-                    "This OpenAI call already has a reservation without a local receipt.", "uncertain"
+                    "This OpenAI call already has a reservation without a local receipt.",
+                    "uncertain",
                 )
             try:
                 record = (
@@ -300,43 +444,45 @@ class Responses:
                 raise
             # Save the receipt before settlement so a restart can safely replay accounting.
             with atomic(self.db):
-                self.db.execute("INSERT INTO wr_response VALUES (?,?,?,?,?)", (*args, op, compact(record)))
+                self.db.execute(
+                    "INSERT INTO wr_response VALUES (?,?,?,?,?)",
+                    (*args, op, compact(record)),
+                )
         usage = record.get("usage") or {}
         try:
             actual_model = record["model"]
             if actual_model != ctx.model or not record.get("id"):
                 raise KeyError("model/receipt")
             uncached_and_cached = int(usage["input_tokens"])
-            cached = int((usage.get("input_tokens_details") or {}).get("cached_tokens", 0))
+            cached = int(
+                (usage.get("input_tokens_details") or {}).get("cached_tokens", 0)
+            )
             output = int(usage["output_tokens"])
             amount = cost(actual_model, uncached_and_cached, cached, output)
+            if task == "public-research":
+                amount += Decimal("0.01") * sum(
+                    item["type"] == "web_search_call" for item in record["output"]
+                )
         except (KeyError, TypeError, ValueError):
             raise WorkerError(
-                "OpenAI receipt needs reconciliation before this run can continue.", "uncertain"
+                "OpenAI receipt needs reconciliation before this run can continue.",
+                "uncertain",
             ) from None
         self.ledger.settle(
-            *args, op, record["id"], actual_model, uncached_and_cached, cached, output, str(amount)
+            *args,
+            op,
+            record["id"],
+            actual_model,
+            uncached_and_cached,
+            cached,
+            output,
+            str(amount),
         )
         if record.get("status") != "completed":
-            raise WorkerError("OpenAI returned an incomplete result. The receipt and usage were preserved.")
-        parts = [
-            c.get("text", "")
-            for item in record.get("output", [])
-            if item.get("type") == "message"
-            for c in item.get("content", [])
-            if c.get("type") == "output_text"
-        ]
-        try:
-            answer = json.loads("".join(parts))
-            if task == "develop" and isinstance(answer, dict) and "referral" not in answer:
-                answer["referral"] = None  # Receipts written with the original Developer schema.
-            if not isinstance(answer, dict) or set(answer) != set(schema["properties"]):
-                raise ValueError
-        except (ValueError, TypeError):
             raise WorkerError(
-                "The role returned an unusable structured handoff; its usage was recorded."
-            ) from None
-        return answer
+                "OpenAI returned an incomplete result. The receipt and usage were preserved."
+            )
+        return record
 
 
 ROLE_BOUNDARY = (
@@ -351,7 +497,9 @@ def project_brief(snapshot, role, query=""):
     key = ROLE_PATHS[role]
     missing = [p for p in (key, "AGENTS.md") if not files.get(p)]
     if missing:
-        raise WorkerError("Project instructions unavailable at " + ", ".join(missing) + ".")
+        raise WorkerError(
+            "Project instructions unavailable at " + ", ".join(missing) + "."
+        )
     instructions = (
         ROLE_BOUNDARY
         + "\n\nStart with AGENTS.md and "
@@ -365,7 +513,12 @@ def project_brief(snapshot, role, query=""):
 
 
 ALLOWED_ASSETS = {".html", ".css", ".js", ".txt", ".csv", ".json", ".svg"}
-PROTECTED_FILES = {"public/auth.js", "public/auth.html", "public/config.js", "public/runtime-config.js"}
+PROTECTED_FILES = {
+    "public/auth.js",
+    "public/auth.html",
+    "public/config.js",
+    "public/runtime-config.js",
+}
 RESERVED_ASSET_ROOTS = {
     "account",
     ".well-known",
@@ -398,10 +551,14 @@ def validate_changes(items):
     changes = {}
     for item in items:
         p = item.get("path", "") if isinstance(item, dict) else ""
-        if not isinstance(p, str) or not re.fullmatch(r"[A-Za-z0-9_][a-zA-Z0-9_./-]{0,159}", p):
+        if not isinstance(p, str) or not re.fullmatch(
+            r"[A-Za-z0-9_][a-zA-Z0-9_./-]{0,159}", p
+        ):
             raise WorkerError("Developer proposed an invalid file path.")
         path = PurePosixPath(p)
-        if path.as_posix() != p or any(part in ("..", ".") or part.startswith(".") for part in path.parts):
+        if path.as_posix() != p or any(
+            part in ("..", ".") or part.startswith(".") for part in path.parts
+        ):
             raise WorkerError("Developer proposed a path outside the product.")
         if p != "docs/user-guide.md" and not editable_asset(p):
             raise WorkerError("Unsupported writable product path: " + p)
@@ -484,27 +641,48 @@ class Workers:
                 "validation_feedback": correction or {},
             },
             SCOPE,
+            **({"snapshot": snapshot} if isinstance(self.model, Responses) else {}),
         )
 
     def develop(self, ctx, snapshot, request, scope, baseline, review):
         instructions, local = project_brief(snapshot, "Developer", request)
-        out = self.model.ask(
-            ctx,
-            "develop",
-            instructions + "\n" + DEV_TASK,
-            {
-                "original_request": request,
-                "accepted_scope": scope,
-                "source": safe_assets(snapshot),
-                "user_instructions": {"docs/user-guide.md": snapshot["files"]["docs/user-guide.md"][:8000]}
-                if snapshot["files"].get("docs/user-guide.md")
-                else {},
-                "project": local,
-                "baseline": baseline,
-                "review": review or {},
-            },
-            CHANGES,
-        )
+        if isinstance(self.model, Responses) and os.getenv("DARKROOM_STUDIO") == "1":
+            from .studio import implement
+
+            out = implement(
+                self.model,
+                ctx,
+                snapshot,
+                instructions + "\n" + DEV_TASK,
+                {
+                    "original_request": request,
+                    "accepted_scope": scope,
+                    "baseline": baseline,
+                    "review": review or {},
+                },
+            )
+        else:
+            out = self.model.ask(
+                ctx,
+                "develop",
+                instructions + "\n" + DEV_TASK,
+                {
+                    "original_request": request,
+                    "accepted_scope": scope,
+                    "source": safe_assets(snapshot),
+                    "user_instructions": {
+                        "docs/user-guide.md": snapshot["files"]["docs/user-guide.md"][
+                            :8000
+                        ]
+                    }
+                    if snapshot["files"].get("docs/user-guide.md")
+                    else {},
+                    "project": local,
+                    "baseline": baseline,
+                    "review": review or {},
+                },
+                CHANGES,
+            )
         if referral := out.get("referral"):
             if (
                 out.get("files")
@@ -525,12 +703,46 @@ class Workers:
             "pm_choice",
             instructions
             + "\nSelect one of the supplied implementation alternatives already permitted by the approved product scope. Use the exact option and a short reason. Keep the agreed outcome and spending limit.",
-            {"scope": scope, "referral": referral, "previous_choices": previous, "project": local},
+            {
+                "scope": scope,
+                "referral": referral,
+                "previous_choices": previous,
+                "project": local,
+            },
             PM_CHOICE,
+            **({"snapshot": snapshot} if isinstance(self.model, Responses) else {}),
         )
 
     def review(self, ctx, snapshot, scope, baseline, verification):
-        instructions, local = project_brief(snapshot, "Reviewer", str(scope.get("outcome", "")))
+        instructions, local = project_brief(
+            snapshot, "Reviewer", str(scope.get("outcome", ""))
+        )
+        if isinstance(self.model, Responses) and os.getenv("DARKROOM_STUDIO") == "1":
+            from .studio import session
+
+            result = session(
+                self.model,
+                ctx,
+                snapshot,
+                instructions
+                + "\n"
+                + REVIEW_TASK
+                + """
+Use one shell call to read relevant files and run check-ui. No .git here. Do not modify or delegate.
+Use check-ui, Python Playwright, and view_image for interface changes. Inspect /tmp/390.png
+and /tmp/1280.png. Include both observations and the guide check in evidence. No temporary links.
+For non-UI changes check the relevant behavior only. Use the minimum necessary tool calls.
+"""
+                + compact(
+                    {"scope": scope, "baseline": baseline, "observed": verification}
+                ),
+                VERDICT,
+            )
+            if type(result.get("approved")) is not bool or not isinstance(
+                result.get("evidence"), str
+            ):
+                raise WorkerError("Invalid Codex review.")
+            return {**result, "workspace": "studio"}
         return self.model.ask(
             ctx,
             "review",
@@ -539,7 +751,9 @@ class Workers:
                 "scope": scope,
                 "revision": snapshot["revision"],
                 "source": safe_assets(snapshot),
-                "user_instructions": {"docs/user-guide.md": snapshot["files"]["docs/user-guide.md"][:8000]}
+                "user_instructions": {
+                    "docs/user-guide.md": snapshot["files"]["docs/user-guide.md"][:8000]
+                }
                 if snapshot["files"].get("docs/user-guide.md")
                 else {},
                 "project": local,
@@ -547,10 +761,13 @@ class Workers:
                 "observed": verification,
             },
             VERDICT,
+            **({"snapshot": snapshot} if isinstance(self.model, Responses) else {}),
         )
 
     def accept(self, ctx, snapshot, scope, deployment, verification):
-        instructions, local = project_brief(snapshot, "PM", str(scope.get("outcome", "")))
+        instructions, local = project_brief(
+            snapshot, "PM", str(scope.get("outcome", ""))
+        )
         return self.model.ask(
             ctx,
             "accept",
@@ -563,4 +780,5 @@ class Workers:
                 "observed": verification,
             },
             ACCEPTANCE,
+            **({"snapshot": snapshot} if isinstance(self.model, Responses) else {}),
         )

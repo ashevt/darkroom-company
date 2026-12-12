@@ -130,6 +130,24 @@ class PaperclipClient:
         except (OSError, ValueError) as exc:
             raise PaperclipError(f"Paperclip {method} {path.split('?')[0]} returned no usable response") from exc
 
+    def attach_demo(self, company, issue, revision, data):
+        """Post only a bounded local WebM to the authorized Paperclip issue."""
+        from uuid import uuid4
+        import re
+        if not re.fullmatch(r"[0-9a-f]{40,64}", revision) or not data.startswith(bytes.fromhex("1a45dfa3")) or len(data)>1800000:
+            raise PaperclipError("Invalid recording or revision.")
+        path = f"companies/{UUID(company)}/issues/{UUID(issue)}/attachments"
+        boundary = uuid4().hex
+        body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="demo-{revision}.webm"\r\n'
+                'Content-Type: video/webm\r\n\r\n').encode()+data+f'\r\n--{boundary}--\r\n'.encode()
+        req = request.Request(self.base_url+"/api/"+path, data=body,headers={
+            "Content-Type":"multipart/form-data; boundary="+boundary, "Authorization":"Bearer "+self._token})
+        try:
+            with self._http.open(req, timeout=TIMEOUT) as response:
+                return json.load(response)
+        except (OSError,ValueError):
+            raise PaperclipError("Unable to confirm native recording upload.") from None
+
     def identity(self):
         return self._request("GET", "cli-auth/me")
 

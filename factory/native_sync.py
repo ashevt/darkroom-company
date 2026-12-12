@@ -123,7 +123,7 @@ def verify_team(client, team):
                 (detail.get("metadata") or {}).get("darkroomProjectId")
                 != team["project_id"]
                 or detail.get("adapterType") != "process"
-                or config != expected
+                or {k: v for k, v in config.items() if k != "paperclipSkillSync"} != expected
                 or detail.get("reportsTo")
                 != (None if role == "pm" else team["agents"]["pm"])
                 or (detail.get("metadata") or {}).get("darkroomRoleId") != agent
@@ -178,6 +178,10 @@ def sync_project(db, company, project, *, client=None):
         role_guides={r: (ROOT / "roles" / (r + ".md")).read_text() for r in roles},
     )
     verify_team(client, team)
+    if os.getenv("DARKROOM_STUDIO_SKILLS") == "1":
+        from .studio import provision_skills
+        provision_skills(client._request, team)
+        verify_team(client, team)
     remember(
         db,
         project,
@@ -430,7 +434,7 @@ def sync_run(db, company, project, run_id, *, client=None):
                 + str(run["result"].get("observed", ""))
             )
         if evidence and os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
-            from .native_documents import report
+            from .native_documents import report, demo_link
 
             issue = client._request("GET", "issues/" + root_id)
             if (
@@ -438,7 +442,8 @@ def sync_run(db, company, project, run_id, *, client=None):
                 or issue["projectId"] != team["project_id"]
             ):
                 raise PaperclipError("Issue moved outside its registered project.")
-            evidence = report(client, issue, run) + "\n\n" + evidence
+            video = demo_link(db, client, issue, run, company, project)
+            evidence = report(client, issue, run, video=video) + "\n\n" + evidence
         current = _align_issue(
             client,
             root_id,

@@ -4,9 +4,16 @@ Open the private host and sign in with Google. Owners and invited members use Pa
 
 ## Talk to an agent
 
-Open **Chat** and choose PM, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The role has no repository tools in chat. Use New task for implementation. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.
+Open **Chat** and choose PM, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The Studio worker opens the same product role guide used in delivery. It can request paths from the current project snapshot. A delivery branch may differ from the default branch. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.
 
 An agent reply must appear under the agent's name after reload. A saved message or a running indicator alone is insufficient. If a previous attempt is held for recovery, inspect the run, the worker log and the accounting receipt before retrying. Never clear an unknown charge on the strength of a process exit alone. See the [incident record](../journal/2026-12-11-chat.md).
+
+### Explicit chat commands in Studio
+
+- Send `/research Playwright recording documentation` for a public search with citations. Only the topic goes to search. Keep private material out of this command. The normal chat may use its response on following turns.
+- Send `/task Show note` to PM with the intended brief on the following lines of the **same message**. It creates one unassigned project backlog item. Only include information that project members may see. Open the returned link, choose Todo and assign PM when ready. This command neither copies the whole private conversation nor approves the scope.
+
+The [Studio guide](../deploy/studio/README.md) explains tools, billing and isolation.
 
 ## Run one delivery
 

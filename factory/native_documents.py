@@ -87,7 +87,7 @@ def external(label, url):
     return f"[{label}]({url})"
 
 
-def report(client, issue, run):
+def report(client, issue, run, *, video=None):
     """Create once, including a link back to the scope and reviewed revision."""
     iid = issue["id"]
     candidate = run.get("candidate") or {}
@@ -105,6 +105,9 @@ def report(client, issue, run):
         external("Open prototype", result.get("preview_url")),
         external("Developer · GitHub", candidate.get("pr_url")),
     ]
+    if video:
+        lines.append("[Watch demo](" + video + ") · Recorded on the reviewed build")
+    links = list(lines)
     for card in run["decisions"]:
         if card["kind"] == "scope" and card.get("answer") == "approve":
             target = scope_target(client, iid, card)
@@ -123,7 +126,58 @@ def report(client, issue, run):
     )
     body = "\n\n".join(str(line) for line in lines if line)
     target = document(client, iid, "delivery-" + run["id"], "Delivery and review", body)
-    return " · ".join(
-        [l for l in lines[:2] if l]
+    headline = (
+        "Your prototype is ready. " if review.get("workspace") == "studio" else ""
+    )
+    return headline + " · ".join(
+        [l for l in links if l]
         + ["[Review and requirements](" + pinned(issue, target) + ")"]
     )
+
+
+def demo_link(db, client, issue, run, company, project):
+    """A recording supplements the independent check. It is never the verdict."""
+    from uuid import UUID
+    from .studio import record_demo
+    from .provision import Provisioner, ProvisionError
+    import logging
+
+    if run["review"].get("workspace") != "studio":
+        return None
+    revision = run["result"]["revision"]
+    if not revision == run["candidate"]["revision"] == run["review"]["revision"]:
+        return None
+    try:
+        iid = issue["id"]
+        files = client._request("GET", f"issues/{iid}/attachments")
+        item = next(
+            (
+                f
+                for f in files
+                if f.get("originalFilename") == "demo-" + revision + ".webm"
+                and f.get("createdByUserId") == client.identity()["userId"]
+            ),
+            None,
+        )
+        if not item:
+            snapshot = Provisioner(db).snapshot(company, project, revision)
+            if snapshot["revision"] != revision:
+                return None
+            data = record_demo(snapshot, run["result"]["accepted_scope"]["example"])
+            if not data:
+                return None
+            item = client.attach_demo(issue["companyId"], iid, revision, data)
+        if item["issueId"] == iid and item["contentType"] == "video/webm":
+            return "/api/attachments/" + str(UUID(item["id"])) + "/content"
+    except (
+        PaperclipError,
+        ProvisionError,
+        KeyError,
+        ValueError,
+        TypeError,
+        OSError,
+    ) as exc:
+        logging.getLogger(__name__).warning(
+            "Optional recording unavailable: %s", type(exc).__name__
+        )
+    return None

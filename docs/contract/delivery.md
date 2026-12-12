@@ -4,7 +4,7 @@
 
 **DR-3.2.** A candidate passes independent technical review before product acceptance. A return to the implementer includes a reproducible defect or a specific new check for missing evidence.
 
-**DR-3.3.** The PM exercises the agreed user journey on a pinned deployment and leaves one result in the parent task. It contains the link, revision, observed behavior, limitations, spend and any required founder action. A screenshot or short video can supplement the evidence.
+**DR-3.3.** The PM exercises the agreed user journey on a pinned deployment and leaves one result in the parent task. It contains the link, revision, observed behavior, limitations, spend and any required founder action. A screenshot or short video can supplement the evidence. For interface work, include desktop and mobile observations. Link only evidence actually produced. A functional check cannot stand in for visual review.
 
 **DR-3.4.** One choice that belongs to a human produces one open Decisions card in the originating task. It names the recipient, options, recommendation and consequences. The answer is recorded and resumes the relevant work once. A native scope approval identifies the exact requirements revision. Reopening its receipt shows that revision. A missing or changed approval target cannot authorize a new delivery.
 

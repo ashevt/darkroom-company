@@ -1,0 +1,20 @@
+[Unit]
+Description=Disposable Darkroom Codex session
+Requires=docker.service
+After=docker.service
+[Service]
+DynamicUser=true
+SupplementaryGroups=docker
+EnvironmentFile=/etc/darkroom/studio.env
+ExecStart=/usr/bin/docker run --rm --pull=never --runtime=runsc --read-only --network=none --cap-drop=ALL --security-opt=no-new-privileges --user=1000:1000 --memory=1500m --cpus=1.5 --pids-limit=256 --tmpfs=/tmp:rw,exec,nosuid,nodev,size=650m,mode=1777 --shm-size=192m -i ${DARKROOM_STUDIO_IMAGE}
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=265
+RestrictAddressFamilies=AF_UNIX
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+InaccessiblePaths=/var/lib/darkroom /etc/darkroom

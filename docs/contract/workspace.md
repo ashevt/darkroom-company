@@ -8,13 +8,13 @@
 
 **DR-2.4.** When an external permission is missing, the owner sees the service, required action and connection link. After one-time authorization, subsequent tasks reuse the permitted binding. Secret values are entered in the designated secret store.
 
-**DR-2.5.** An agent receives its environment's tools and secret references. Secret values stay out of tasks, commits, logs, evidence and portable role templates.
+**DR-2.5.** An agent receives its environment's tools and secret references. Secret values stay out of tasks, commits, logs, evidence and portable role templates. An engineering workspace receives an isolated copy of authorized files. Commands and browser checks run without provider credentials. A service grant is issued outside model context.
 
 **DR-2.6.** A failed resource, a working preview and an unreachable deployment have distinguishable statuses. The tester's link opens the deployment under test. The record includes provider, project ID, revision and reachability check.
 
 **DR-2.7.** Preview acceptance and production release have separate permissions. Production receives only a revision explicitly authorized for the project. Paperclip preview acceptance leaves the product default branch unchanged. The pull request remains available for an explicit merge.
 
-**DR-2.8.** The owner sees each role's selected model, supported reasoning settings and allowed tools. Unsupported configurations are visible before the first paid call. Fallback models follow explicit company policy.
+**DR-2.8.** The owner sees each role's selected model, supported reasoning settings and allowed tools. Unsupported configurations are visible before the first paid call. Fallback models follow explicit company policy. Hosted PM uses GPT-6.3 Astra and engineering and review use GPT-6.2 Sol, each with medium effort. The worker accounts for reasoning inside output tokens.
 
 **DR-2.9.** In a fresh session each of the three agents receives its role instructions and product root guide. The team can identify the instruction version used by a run. If that version is inaccessible, setup identifies the role and missing file before paid execution.
 

@@ -1,17 +1,20 @@
 """Paperclip direct messages are advisory. They never enter the delivery queue."""
 
 import json
+import os
 import uuid
+
 from . import access, native_sync
-from .ledger import Ledger, atomic, PILOT_CAP
+from .ledger import PILOT_CAP, Ledger, atomic
 from .paperclip import ROLE_NAMES
 from .workers import (
-    CallContext,
-    Responses,
     ROLE_BOUNDARY,
     TEXT,
+    CallContext,
+    Responses,
     digest,
     obj,
+    project_brief,
     role_profile,
 )
 
@@ -177,7 +180,12 @@ def answer(db, client, run, issue):
         db.execute(
             """INSERT OR IGNORE INTO dr_chat_turns(id,company,project,run_limit,status)
                       VALUES(?,?,?,?,'working')""",
-            (key, cid, pid, PILOT_CAP),
+            (
+                key,
+                cid,
+                pid,
+                500000 if os.getenv("DARKROOM_STUDIO") == "1" else PILOT_CAP,
+            ),
         )
         saved = db.execute(
             "SELECT reply FROM dr_chat_turns WHERE id=? AND company=? AND project=?",
@@ -194,19 +202,70 @@ def answer(db, client, run, issue):
             access.project_agent_id(pid, role),
             role_profile(role)["model"],
         )
-        result = Responses(db, ledger).ask(
-            ctx,
-            "chat",
-            f"You are the {role} in a private Paperclip chat. {GUIDES[role]} "
-            "Reply directly and briefly in the user's language. On a greeting, introduce your role and offer help. "
-            "You can discuss and draft here. You cannot read project files, start tasks, approve work or deploy here. "
-            "To start delivery the owner can use New task in a configured project and assign PM. "
-            "Never claim an action was performed. Do not mention agents with @ or ask for secrets. "
-            + ROLE_BOUNDARY,
-            {"messages": turns},
-            obj(reply=TEXT),
-        )
-        reply = result["reply"].strip()
+        command = next(c["body"] for c in comments if c["id"] == message)
+        studio = os.getenv("DARKROOM_STUDIO") == "1"
+        if studio and role == "PM" and command.startswith("/task "):
+            handoff = command[6:].strip()
+            title, _, details = handoff.partition("\n")
+            if not title or len(title) > 180 or len(handoff) > 12000:
+                reply = "Use /task followed by a short title (180 characters) and details on the next line (12,000 characters total)."
+            else:
+                draft = client.create_issue(
+                    company,
+                    team["project_id"],
+                    title=title,
+                    description=details.strip() or title,
+                    key=key,
+                    status="backlog",
+                )
+                if (
+                    draft["companyId"] != company
+                    or draft["projectId"] != team["project_id"]
+                ):
+                    raise PermissionError
+                code = draft["identifier"]
+                reply = f"Saved [{code}](/{code.split('-')[0]}/issues/{code}) in the project backlog. Set Todo and assign PM to start. No delivery has started."
+        elif studio and command.startswith("/research "):
+            from .studio import research
+            from .workers import WorkerError
+
+            try:
+                reply = research(Responses(db, ledger), ctx, command[10:].strip())
+            except WorkerError as error:
+                if error.kind == "uncertain":
+                    raise
+                reply = str(error)
+        else:
+            snapshot = None
+            payload = {"messages": turns}
+            instructions = ROLE_BOUNDARY + " " + GUIDES[role]
+            if os.getenv("DARKROOM_PROJECT_CHAT") == "1":
+                from .provision import Provisioner
+
+                snapshot = Provisioner(db).snapshot(cid, pid)
+                instructions, local = project_brief(snapshot, role, turns[-1]["text"])
+                payload["project"] = local
+                payload["revision"] = snapshot["revision"]
+            result = Responses(db, ledger).ask(
+                ctx,
+                "chat",
+                instructions + f"\nYou are the {role} in a private Paperclip chat. "
+                "Reply directly and briefly in the user's language. On a greeting, introduce your role and offer help. "
+                "Use supplied project evidence. Distinguish planned, reviewed and merged work. "
+                "Ask one material product question at a time. Reuse answers. When ready draft a handoff with "
+                "the goal, constraints, open decisions and Given / When / Then. Never start, approve or deploy in chat. "
+                "The owner can use New task and assign PM. With Studio, /task TITLE then a newline and the owner’s handoff saves a backlog item in PM chat. /research PUBLIC TOPIC runs a separate public search. "
+                "Never claim an action was performed. Do not mention agents with @ or ask for secrets. "
+                "Name missing grants and direct the owner to the provider's secret settings.",
+                payload,
+                obj(reply=TEXT),
+                **(
+                    {"snapshot": snapshot}
+                    if os.getenv("DARKROOM_STUDIO") == "1"
+                    else {}
+                ),
+            )
+            reply = result["reply"].strip()
         if not reply:
             raise ValueError("Missing chat reply")
         with atomic(db):

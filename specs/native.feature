@@ -111,3 +111,36 @@ Feature: Private Paperclip projections
     Given a passing native download with no instructions for its new button
     When Reviewer checks the candidate
     Then Developer receives the missing control label and guide path before acceptance
+
+  @covers_DR-2.8 @covers_DR-5.2
+  Scenario Outline: Meter the hosted reasoning profiles
+    Given a hosted <role> using the approved medium profile
+    When that role submits a structured response request
+    Then the provider receives <model> with medium effort and usage is priced once
+
+    Examples:
+      | role      | model         |
+      | PM        | gpt-6.3-astra |
+      | Developer | gpt-6.2-sol   |
+      | Reviewer  | gpt-6.2-sol   |
+
+  @covers_DR-1.7 @covers_DR-2.9
+  Scenario: Project chat shares delivery instructions
+    Given an owner opened a projectless chat with PM in Paperclip
+    And the bound project has a revision with a private role guide
+    When Paperclip retries the same saved human message
+    Then chat uses the pinned PM instructions and project guide once
+    And no delivery or approval starts and one model call is charged
+
+  @covers_DR-6.1 @covers_DR-2.5
+  Scenario: Follow a project path beyond the initial guide
+    Given a PM has a product snapshot and one assigned skill
+    When PM reads a deep guide and requests a file outside the project
+    Then only the guide and assigned skill are returned and the outside path is unavailable
+
+  @covers_DR-1.7
+  Scenario: Founder deliberately publishes a scoped handoff from PM chat
+    Given an owner opened a projectless chat with PM in Paperclip
+    And the owner explicitly saves a product backlog item
+    When Paperclip retries the same saved human message
+    Then there is one unassigned backlog item with only the supplied handoff and no paid dispatch

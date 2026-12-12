@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 
 from .access import project_agent_id
 from .agreements import prior_agreements
@@ -17,7 +16,6 @@ from .ledger import BudgetError, WorkflowError, atomic
 from .product_providers import ProvisionError
 from .provision import Provisioner
 from .workers import (
-    DEFAULT_MODEL,
     ROLE_PATHS,
     CallContext,
     Responses,
@@ -25,6 +23,7 @@ from .workers import (
     Workers,
     compact,
     digest,
+    role_profile,
 )
 
 
@@ -369,7 +368,7 @@ def tick(
         claim["event_id"],
         role,
         project_agent_id(project, role),
-        os.environ.get("DARKROOM_MODEL_" + role.upper(), DEFAULT_MODEL),
+        role_profile(role)["model"],
     )
     check = Checkpoints(db, *cp, ctx.event_id, claim["token"])
     try:
