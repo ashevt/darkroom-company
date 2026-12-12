@@ -22,3 +22,32 @@ python deploy/paperclip/mirror_smoke.py --state /path/to/private-test-state
 For a tenant isolation check, seed two disposable teams using different `--smoke-key` values with `smoke.py`. On that same instance run `access_smoke.py --state <directory> --team-a-key <first> --team-b-key <second>`. It issues a short-lived test key for each synthetic PM, checks both read boundaries, revokes both keys and verifies revocation. The scripts never use a product customer's identity.
 
 Each Darkroom role has a project-scoped native trust boundary. A review mirror lists the native reviewer and the supervisor as a relay. After the independent Darkroom verdict and PM acceptance, the supervisor records the result under its own service identity. A partial delivery closes as cancelled with the reason preserved. A human choice is addressed in Darkroom and its native issue shows the blocking action. Native references are stored by local project and stable run or task ID.
+
+## Codex Lab
+
+Use the [pilot plan](../../planning/native-codex.md) and [configuration](pilot.json) on the pinned release. The [staging command](pilot.py) is a manual installer for the instance operator. It uses Paperclip for secrets, lifecycle holds, environments, skill assignments and company records. It has no scheduler or task executor. Run one installer at a time on the dedicated host.
+
+```sh
+sudo bash -c 'cd /opt/darkroom/current && set -a && . /etc/darkroom/paperclip/supervisor.env && .venv/bin/python -m deploy.paperclip.pilot --stage'
+```
+
+1. The first pass installs the official provider if absent, creates Codex Lab and a private project and imports the two Vercel skills. It stops with `awaiting_credentials` until both entries exist. A plugin reporting healthy only confirms registration. Check the installed package release separately from the manifest version.
+2. Switch to **Codex Lab → Company settings → Secrets**. Create company secrets named exactly `EXE_SANDBOX_API_KEY` and `EXE_SANDBOX_SSH_KEY`. Use a [short-lived token](https://exe.dev/docs/https-api) restricted to the sandbox tag and dedicated SSH access registered for those machines. The token grants only VM lifecycle commands. SSH is a separate trust boundary. A token tag cannot restrict an account-wide SSH key. Use an isolated sandbox account if necessary. Keep both credentials out of shell history, project settings and chats.
+3. Run the same command again. Paperclip stores references and a disposable environment. The installer verifies secret ownership, project access, the Developer guide, a single concurrent run, a 300-second deadline and disabled wakes. A held Developer receives React Best Practices. Web Design Guidelines stays in the catalog for later review. No job is submitted. Do not release the hold until the [remaining checks](../../planning/native-codex.md#first-assignment-and-exit-conditions) pass. The 50-cent monthly lab budget is a second guard. It cannot enforce a per-task reservation or cap subscription or hosting consumption.
+4. A probe in Instance Settings → Environments creates a real VM. Verify inventory before and after, including failure cleanup. Test independent company isolation and outbound access before granting a checkout. Require a new decision for cost beyond the authorized ceiling. Keep production assignments unchanged for rollback.
+
+An exe.dev operator can issue the lifecycle token privately with the following command. Its output is sensitive.
+
+```sh
+ssh exe.dev ssh-key generate-api-key --label=darkroom-sandbox --tag=darkroom-sandbox --cmds=new,ls,rm --exp=30d
+```
+
+## Usage inspection
+
+Run this as the operator with the Paperclip company UUID. The report opens the Darkroom ledger read-only. It returns all settled OpenAI API receipts for mapped projects grouped by actual model, and the requesting account's available OpenAI quota windows from Paperclip. Missing access is visible. No rate is derived from a subscription percentage. Two accounts can have overlapping windows. Never sum them or attribute a change to a single run.
+
+```sh
+sudo bash -c 'cd /opt/darkroom/current && set -a && . /etc/darkroom/paperclip/supervisor.env && DARKROOM_DATA=/var/lib/darkroom .venv/bin/python -m deploy.paperclip.pilot --usage "$1"' _ COMPANY_UUID
+```
+
+Consult the connection details of the owning user in Paperclip for personal accounts. The supervisor cannot measure an unconnected login. Native calls outside the Darkroom ledger belong in the Paperclip cost views. Compare matching provider periods and receipt identities before reconciliation. The two views can overlap.

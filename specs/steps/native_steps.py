@@ -610,3 +610,192 @@ def one_draft(w):
     assert call.args == (w.a, w.x)
     assert call.kwargs["status"] == "backlog" and not call.kwargs.get("assignee_id")
     assert call.kwargs["description"] == "Reveal a sample."
+
+
+@given("two companies with settled API usage and an unavailable Codex connection")
+def usage_history(w):
+    from uuid import uuid4
+    w.provider_fixture = True
+    w.window = {"provider": "openai", "ok": False, "windows": []}
+    w.company_id = str(uuid4())
+    for company, project, remote, state, n in [
+        (w.a, w.x, w.company_id, "settled", 100),
+        (w.a, w.x, w.company_id, "reserved", 200),
+        (w.b, w.z, str(uuid4()), "settled", 900),
+    ]:
+        remember(w.db, project, {"company": remote})
+        w.db.execute("""INSERT INTO dr_calls
+            (company,project,run_id,request_key,agent,provider,requested_model,actual_model,
+             state,maximum,input_tokens,cached_tokens,output_tokens,estimate,created_at)
+            VALUES(?,?,?,'one','Developer','openai','requested','actual',?,500,?,10,5,300,123)""",
+            (company, project, str(uuid4()), state, n))
+
+
+@given("the connected account reports a fractional Codex usage percentage")
+def fractional(w):
+    w.window.update(ok=True, windows=[dict(label="Weekly", usedPercent=0.5,
+                                          resetsAt="2026-12-15T00:00:00Z")])
+
+
+@when("the operator reads the first company's usage")
+def operator_usage(w):
+    from deploy.paperclip.pilot import usage
+
+    def request(method, path):
+        assert (method, path) == ("GET", f"companies/{w.company_id}/costs/quota-windows")
+        return [w.window]
+
+    w.report = usage(request, w.db, w.company_id)
+
+
+@then("only its settled receipts contribute to model tokens and estimated USD")
+def settled_usage(w):
+    assert w.report["darkroomSettledApiAllTime"] == [
+        dict(model="actual", receipts=1, freshInput=90, cachedInput=10, output=5, estimatedUSD="0.000300")]
+
+
+@then("subscription quota is unavailable and no work starts")
+def unknown_usage(w):
+    assert w.report["openaiAccountWindows"] == [dict(status="unavailable", windows=[])]
+    assert not w.db.execute("SELECT 1 FROM dr_runs").fetchone()
+
+
+@then("the window retains its reset time and fractional percentage without changing estimated USD")
+def fractional_report(w):
+    settled_usage(w)
+    assert w.report["openaiAccountWindows"] == [
+        dict(status="reported", windows=[dict(label="Weekly", usedPercent=0.5,
+                                             remainingPercent=99.5, resetsAt="2026-12-15T00:00:00Z")])]
+
+
+class PilotFixture:
+    credentials = True
+    foreign_key = False
+
+    def __init__(self):
+        self.rows = {"companies": [{"name": "Active team"}], "plugins": [], "skills": [],
+                     "projects": [], "environments": [], "agents": [], "access-members": [], "file": []}
+        self.actions = []
+
+    def __call__(self, method, path, body=None):
+        from uuid import uuid4
+        from deploy.paperclip.pilot import SKILLS, REVISION, VERCEL
+        resource = path.split("/")[-1]
+        if method == "GET":
+            if resource == "instructions-bundle":
+                return dict(mode="managed", entryFile="AGENTS.md", files=self.rows["file"])
+            if resource.startswith("file?"):
+                return dict(isEntryFile=True, content=self.rows["file"][0]["content"])
+            if resource == "capabilities":
+                return {"sandboxProviders": {"exe-dev": {}}}
+            if resource == "secrets":
+                if not self.credentials:
+                    return []
+                return [dict(id=str(uuid4()), name=name, status="active", companyId=self.cid)
+                        for name in ("EXE_SANDBOX_API_KEY", "EXE_SANDBOX_SSH_KEY")]
+            if resource == "secret-refs":
+                return {"refs": [dict(configPath=key, status="active", companyId="foreign" if self.foreign_key and key == "sshPrivateKey" else self.cid)
+                                 for key in ("apiKey", "sshPrivateKey")]}
+            if path.startswith("agents/"):
+                return self.rows["agents"][0]
+            return self.rows[resource]
+        assert method == ("PUT" if resource == "file" else "POST")
+        self.actions.append(resource)
+        row = dict(body, id=str(uuid4()))
+        if resource == "install":
+            resource = "plugins"
+            row.update(pluginKey="paperclip.exe-dev-sandbox-provider", status="ready")
+        elif resource == "companies":
+            self.cid = row["id"]
+        elif resource == "import":
+            resource = "skills"
+            slug, support = SKILLS[body["source"].split()[-1]]
+            row.update(slug=slug, key=slug, companyId=self.cid, currentVersionId=str(uuid4()),
+                       sourceRef=REVISION, sourceLocator=VERCEL,
+                       fileInventory=[{"path": "SKILL.md"}, {"path": support}])
+        elif resource == "agents":
+            row["adapterConfig"] = dict(body["adapterConfig"], paperclipSkillSync={"desiredSkills": body["desiredSkills"]})
+            row.update(id=body["setupId"], companyId=self.cid, lifecycleHolds=["setup"])
+        self.rows[resource].append(row)
+        return row
+
+
+@given("a Paperclip instance with a working exe.dev plugin and an existing team")
+def pilot_instance(w):
+    w.provider_fixture = True
+    w.instance = PilotFixture()
+
+
+@when("the operator stages the Codex pilot twice")
+def pilot_stage(w):
+    from deploy.paperclip.pilot import stage
+    w.first = stage(w.instance)
+    w.second = stage(w.instance)
+
+
+@then("one private pilot and disposable environment exist with the Developer on setup hold")
+def pilot_held(w):
+    assert w.first == w.second and not w.second["qualified"]
+    project, = w.instance.rows["projects"]
+    env, = w.instance.rows["environments"]
+    agent, = w.instance.rows["agents"]
+    assert project["visibility"] == "private"
+    assert env["config"]["provider"] == "exe-dev" and env["config"]["reuseLease"] is False
+    assert agent["defaultEnvironmentId"] == env["id"] and agent["lifecycleHolds"] == ["setup"]
+    assert agent["adapterType"] == "codex_local" and agent["adapterConfig"]["timeoutSec"] == 300
+    assert agent["adapterConfig"]["dangerouslyBypassApprovalsAndSandbox"] is False
+    assert agent["desiredSkills"][0] == "vercel-react-best-practices"
+    assert agent["runtimeConfig"]["heartbeat"] == dict(enabled=False, wakeOnDemand=False, maxConcurrentRuns=1)
+
+
+@then("the existing team is unchanged and no probe or wake was sent")
+def pilot_unchanged(w):
+    assert w.instance.rows["companies"][0] == {"name": "Active team"}
+    assert sorted(w.instance.actions) == sorted(["install", "companies", "projects", "import",
+                                                  "import", "environments", "agents", "file", "access-members"])
+
+
+@given("the pilot has no sandbox credentials")
+def pilot_credentials_missing(w):
+    w.instance.credentials = False
+
+
+@then("the operator sees the missing credential and there is no new environment or agent")
+def pilot_no_fallback(w):
+    assert w.first == w.second and w.second["status"] == "awaiting_credentials"
+    assert w.second["missing"] == "EXE_SANDBOX_API_KEY" and not w.second["qualified"]
+    assert not w.instance.rows["environments"] and not w.instance.rows["agents"]
+
+
+@given(r"a staged pilot now has (a foreign SSH credential|approval bypass enabled|a different instruction file|a retained sandbox)", pattern=True)
+def drift_pilot(w, change):
+    from copy import deepcopy
+    from deploy.paperclip.pilot import stage
+    stage(w.instance)
+    rows = w.instance.rows
+    if change == "a foreign SSH credential":
+        w.instance.foreign_key = True
+    elif change == "approval bypass enabled":
+        rows["agents"][0]["adapterConfig"]["dangerouslyBypassApprovalsAndSandbox"] = True
+    elif change == "a different instruction file":
+        rows["file"][0]["content"] = "Unreviewed replacement"
+    else:
+        rows["environments"][0]["config"]["reuseLease"] = True
+    w.before = deepcopy(rows)
+    w.instance.actions.clear()
+
+
+@when("the operator rechecks the staged pilot")
+def pilot_recheck(w):
+    from deploy.paperclip.pilot import stage
+    try:
+        stage(w.instance)
+    except RuntimeError as error:
+        w.pilot_error = str(error)
+
+
+@then("qualification is refused without dispatch or changing the saved configuration")
+def pilot_drift_rejected(w):
+    assert w.pilot_error in {"Missing or foreign environment credentials", "Check adapterConfig",
+                             "Check role instructions", "Unexpected environment settings"}
+    assert not w.instance.actions and w.instance.rows == w.before

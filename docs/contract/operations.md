@@ -19,3 +19,5 @@
 **DR-5.8.** When a run settles, the ledger converts confirmed usage to actual charges and releases unused reservations once. An uncertain provider outcome stays reserved until reconciled. Stopping a run preserves the cost of work already dispatched.
 
 **DR-5.9.** After loss of the factory's persistent state, an authorized operator can restore the last tested backup into an isolated environment. The restored project retains membership, decision history, spending records and revision references as of its recovery point. Report that point and reconcile external effects before enabling paid work. The owner chooses backup frequency, retention and recovery targets before using real data.
+
+**DR-5.10.** An operator can inspect a company's settled API usage separately from the current account's Codex quota windows. Show fresh input, cached input, output, model and estimated USD from the original receipts. Report missing quota data as unavailable. A quota percentage describes an account window and cannot be charged to a task. Inspection must never dispatch work or change the payer.

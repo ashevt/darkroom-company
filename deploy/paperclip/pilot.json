@@ -1,0 +1,53 @@
+{
+  "plugin": {
+    "packageName": "@paperclipai/plugin-exe-dev",
+    "version": "2026.1207.0",
+    "isLocalPath": false
+  },
+  "company": {
+    "name": "Codex Lab",
+    "description": "Darkroom native pilot v1. Operator only. No production grants.",
+    "budgetMonthlyCents": 50
+  },
+  "environment": {
+    "name": "Darkroom disposable",
+    "description": "Codex Lab only. Configure lifecycle and SSH credentials before qualification.",
+    "driver": "sandbox",
+    "status": "active",
+    "config": {
+      "provider": "exe-dev",
+      "cpu": 1,
+      "memory": "2GB",
+      "tags": ["darkroom-sandbox"],
+      "namePrefix": "dr-lab",
+      "sshUser": "exedev",
+      "strictHostKeyChecking": "accept-new",
+      "reuseLease": false,
+      "setupScript": "set -eu\ncurl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/node-setup.sh\nsudo bash /tmp/node-setup.sh\nsudo apt-get install -y nodejs\nsudo npm install --global @openai/codex@0.175.0\nnode --version\ncodex --version"
+    }
+  },
+  "project": {
+    "name": "Native delivery rehearsal",
+    "visibility": "private",
+    "description": "Synthetic examples only. No customer repository, deployment or billing connection."
+  },
+  "developer": {
+    "name": "Developer",
+    "role": "engineer",
+    "adapterType": "codex_local",
+    "adapterConfig": {
+      "model": "gpt-6.2-sol",
+      "modelReasoningEffort": "medium",
+      "dangerouslyBypassApprovalsAndSandbox": false,
+      "timeoutSec": 300
+    },
+    "permissions": {
+      "trustPreset": "low_trust_review",
+      "canCreateAgents": false,
+      "canCreateSkills": false
+    },
+    "runtimeConfig": {
+      "heartbeat": {"enabled": false, "wakeOnDemand": false, "maxConcurrentRuns": 1}
+    }
+  }
+}

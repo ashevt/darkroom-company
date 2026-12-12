@@ -7,7 +7,7 @@ Type=simple
 User=darkroom-paperclip
 Group=darkroom-paperclip
 WorkingDirectory=/opt/darkroom-paperclip/release
-Environment=PATH=/opt/darkroom-paperclip/node/bin:/usr/bin:/bin
+Environment=PATH=/opt/darkroom-paperclip/node/bin:/usr/bin:/bin:/usr/local/bin
 Environment=NODE_ENV=production
 Environment=HOME=/var/lib/darkroom-paperclip
 Environment=PAPERCLIP_HOME=/var/lib/darkroom-paperclip

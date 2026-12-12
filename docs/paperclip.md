@@ -2,6 +2,8 @@
 
 Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu. In a provisioned project Developer and Reviewer report to PM. The old Factory URL returns to Paperclip.
 
+**Codex Lab** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#codex-lab) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
+
 ## Talk to an agent
 
 Open **Chat** and choose PM, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The Studio worker opens the same product role guide used in delivery. It can request paths from the current project snapshot. A delivery branch may differ from the default branch. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.

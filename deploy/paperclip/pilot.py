@@ -1,0 +1,174 @@
+"""Stage a held Paperclip pilot or inspect usage. Never dispatch or qualify a VM."""
+import argparse
+import json
+import sqlite3
+from pathlib import Path
+from uuid import UUID, uuid5
+
+from factory.ledger import dollars
+from factory.paperclip import PaperclipClient
+
+PLAN = json.loads(Path(__file__).with_name("pilot.json").read_text())
+
+
+def usage(request, db, company):
+    """Existing provider receipts and account windows have different scopes."""
+    base = "companies/" + str(UUID(company)) + "/"
+    rows = request("GET", base + "costs/quota-windows")
+    accounts = []
+    for row in rows:
+        if row.get("provider") != "openai":
+            continue
+        windows = []
+        for window in row.get("windows", []) if row.get("ok") else []:
+            used = window.get("usedPercent")
+            if type(used) in (float, int) and 0 <= used <= 100:
+                windows.append(dict(label=window.get("label"), usedPercent=used,
+                                    remainingPercent=round(100 - used, 6),
+                                    resetsAt=window.get("resetsAt")))
+        accounts.append(dict(status="reported" if windows else "unavailable", windows=windows))
+    api = []
+    for model, count, fresh, cached, output, estimate in db.execute("""
+        SELECT c.actual_model,count(*),sum(c.input_tokens-c.cached_tokens),
+               sum(c.cached_tokens),sum(c.output_tokens),sum(c.estimate)
+        FROM dr_calls c JOIN mirrors m ON m.project=c.project AND m.local_key='company'
+        WHERE m.remote_id=? AND c.state='settled' AND c.provider='openai'
+        GROUP BY c.actual_model ORDER BY c.actual_model""", (company,)):
+        api.append(dict(model=model, receipts=count, freshInput=fresh, cachedInput=cached,
+                        output=output, estimatedUSD=dollars(estimate)))
+    return {"darkroomSettledApiAllTime": api,
+            "openaiAccountWindows": accounts or [dict(status="unavailable", windows=[])]}
+
+
+VERCEL = "https://github.com/vercel-labs/agent-skills"
+REVISION = "18e8440f8e9eebe072fe1617bf19af957e942a97"
+SKILLS = {
+    "react-best-practices": ("vercel-react-best-practices", "rules/async-parallel.md"),
+    "web-design-guidelines": ("web-design-guidelines", "references/command.md"),
+}
+
+
+def stage(request):
+    """Operator-only, single writer. Leave an interrupted setup on hold."""
+    def require(condition, reason):
+        if not condition:
+            raise RuntimeError(reason)
+
+    def ensure(path, body):
+        rows = [r for r in request("GET", path) if r["name"] == body["name"]]
+        require(len(rows) <= 1, "Ambiguous pilot name")
+        row = rows[0] if rows else request("POST", path, body)
+        require(all(row.get(k) == v for k, v in body.items()), "Unexpected " + path.split("/")[-1])
+        return row["id"]
+
+    plugins = request("GET", "plugins")
+    if not any(p["packageName"] == PLAN["plugin"]["packageName"] for p in plugins):
+        request("POST", "plugins/install", PLAN["plugin"])
+        plugins = request("GET", "plugins")
+    require(any(p["pluginKey"] == "paperclip.exe-dev-sandbox-provider"
+                and p["packageName"] == PLAN["plugin"]["packageName"]
+                and p["status"] == "ready" for p in plugins), "Check the exe.dev plugin")
+    company = ensure("companies", PLAN["company"])
+    base = "companies/" + str(UUID(company)) + "/"
+    caps = request("GET", base + "environments/capabilities")
+    require("exe-dev" in caps["sandboxProviders"], "Missing exe.dev provider")
+    project = ensure(base + "projects", PLAN["project"])
+    result = dict(company=company, project=project, qualified=False)
+    skills = {}
+    for folder, (slug, support) in SKILLS.items():
+        path = base + "skills"
+        rows = [s for s in request("GET", path) if s["slug"] == slug]
+        if not rows:
+            source = f"npx skills add {VERCEL}/tree/{REVISION} --skill {folder}"
+            request("POST", path + "/import", {"source": source})
+            rows = [s for s in request("GET", path) if s["slug"] == slug]
+        require(len(rows) == 1, "Missing or ambiguous skill")
+        skill = rows[0]
+        require(skill["companyId"] == company and skill["sourceLocator"] == VERCEL
+                and skill["sourceRef"] == REVISION and skill["currentVersionId"]
+                and {"SKILL.md", support} <= {f["path"] for f in skill["fileInventory"]},
+                "Skill package mismatch")
+        skills[folder] = skill["key"]
+
+    template = PLAN["environment"]
+    environments = [e for e in request("GET", base + "environments") if e["name"] == template["name"]]
+    require(len(environments) <= 1, "Ambiguous environment")
+    if not environments:
+        secrets = request("GET", base + "secrets")
+        bindings = {}
+        for field, name in [("apiKey", "EXE_SANDBOX_API_KEY"), ("sshPrivateKey", "EXE_SANDBOX_SSH_KEY")]:
+            matches = [s for s in secrets if s.get("companyId") == company
+                       and s["name"] == name and s["status"] == "active"]
+            if not matches:
+                return dict(result, status="awaiting_credentials", missing=name)
+            require(len(matches) == 1, "Ambiguous secret")
+            bindings[field] = str(UUID(matches[0]["id"]))
+        environments = [request("POST", base + "environments",
+                                {**template, "config": {**template["config"], **bindings}})]
+    env = environments[0]
+    environment = str(UUID(env["id"]))
+    # The official validator materializes omitted defaults on save.
+    defaults = {"apiUrl": "https://exe.dev/exec", "sshPort": 22, "timeoutMs": 300000,
+                "sourceVm": None, "image": None, "command": None, "disk": None, "comment": None,
+                "env": {}, "integrations": [], "prompt": None, "sshIdentityFile": None}
+    allowed = set(template["config"]) | {"apiKey", "sshPrivateKey"} | set(defaults)
+    require(env["driver"] == "sandbox" and env["status"] == "active" and not env.get("envVars")
+            and all(env["config"].get(k) == v for k, v in template["config"].items())
+            and set(env["config"]) <= allowed
+            and all(env["config"].get(k, v) == v for k, v in defaults.items()),
+            "Unexpected environment settings")
+    refs = request("GET", "environments/" + environment + "/secret-refs")["refs"]
+    require(len(refs) == 2 and {r["configPath"] for r in refs} == {"apiKey", "sshPrivateKey"}
+            and all(r["companyId"] == company and r["status"] == "active" for r in refs),
+            "Missing or foreign environment credentials")
+    ident = str(uuid5(UUID(company), "darkroom-native-pilot-developer"))
+    agents = request("GET", base + "agents")
+    require(all(a["id"] == ident for a in agents), "Unexpected team in pilot")
+    guide = (Path(__file__).resolve().parents[2] / "roles/developer.md").read_text()
+    if not agents:
+        request("POST", base + "agents", {**PLAN["developer"], "setupId": ident,
+                "desiredSkills": [skills["react-best-practices"]],
+                "defaultEnvironmentId": environment, "metadata": {"darkroomPilot": project}})
+    agent = request("GET", "agents/" + ident)
+    require(agent["companyId"] == company and agent["adapterType"] == "codex_local"
+            and agent.get("defaultEnvironmentId") == environment
+            and "setup" in agent["lifecycleHolds"], "Check pilot binding and setup hold")
+    for section in ("adapterConfig", "runtimeConfig"):
+        actual, expected = agent[section], PLAN["developer"][section]
+        if section == "runtimeConfig":
+            actual, expected = actual["heartbeat"], expected["heartbeat"]
+        require(all(actual.get(k) == v for k, v in expected.items()), "Check " + section)
+    require(agent["adapterConfig"]["paperclipSkillSync"]["desiredSkills"] ==
+            [skills["react-best-practices"]], "Check Developer skill assignment")
+    # A setup-only creation can silently discard the inline guide.
+    path = f"agents/{ident}/instructions-bundle"
+    bundle = request("GET", path)
+    require(bundle.get("mode") != "external" and bundle["entryFile"] == "AGENTS.md",
+            "Unexpected instructions location")
+    if not bundle["files"]:
+        request("PUT", path + "/file", {"path": "AGENTS.md", "content": guide, "baseRevisionId": None})
+    entry = request("GET", path + "/file?path=AGENTS.md")
+    require(entry["isEntryFile"] and entry["content"].strip() == guide.strip(), "Check role instructions")
+    path = f"projects/{project}/access-members"
+    grant = {"subjectType": "agent", "subjectId": ident}
+    if not any(m["subjectType"] == "agent" and m["subjectId"] == ident for m in request("GET", path)):
+        request("POST", path, grant)
+    require([m["subjectId"] for m in request("GET", path) if m["subjectType"] == "agent"] == [ident],
+            "Check private project access")
+    return dict(result, developer=ident, environment=environment, status="setup")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_mutually_exclusive_group(required=True)
+    commands.add_argument("--stage", action="store_true")
+    commands.add_argument("--usage", metavar="PAPERCLIP_COMPANY_UUID")
+    args = parser.parse_args()
+    client = PaperclipClient.from_env()
+    if args.stage:
+        result = stage(client._request)
+    else:
+        from factory.db import root
+        with sqlite3.connect((root() / "factory.sqlite3").as_uri() + "?mode=ro", uri=True) as conn:
+            result = usage(client._request, conn, args.usage)
+    print(json.dumps(result, indent=2))

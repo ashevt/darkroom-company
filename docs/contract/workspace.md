@@ -23,3 +23,5 @@
 **DR-2.10.** An authorized release owner can restore a previously accepted application deployment in the same project and see the resulting live revision and release history. When the older version is incompatible with the current data schema, surface the incompatibility before promotion. Database recovery is a separate operation.
 
 **DR-2.11.** On project retirement the authorized owner can see and stop future runs, inspect project-owned provider resources, and choose which to retain or release. Retirement preserves the audit trail and shows outstanding billable resources and provider confirmations. Destructive release requires an explicit choice for that resource and project.
+
+**DR-2.12.** An operator can stage an isolated Paperclip Codex pilot with a private project, a setup hold and a disposable exe.dev environment. Staging cannot run a model, probe a VM, enable wakes, edit existing team assignments or fall back to local execution. An incomplete installation must remain on hold.

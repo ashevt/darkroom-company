@@ -144,3 +144,45 @@ Feature: Private Paperclip projections
     And the owner explicitly saves a product backlog item
     When Paperclip retries the same saved human message
     Then there is one unassigned backlog item with only the supplied handoff and no paid dispatch
+
+  @covers_DR-5.10 @covers_DR-5.2
+  Scenario: Inspect API receipts without a Codex login
+    Given two companies with settled API usage and an unavailable Codex connection
+    When the operator reads the first company's usage
+    Then only its settled receipts contribute to model tokens and estimated USD
+    And subscription quota is unavailable and no work starts
+
+  @covers_DR-5.10
+  Scenario: Read a quota window independently of API receipts
+    Given two companies with settled API usage and an unavailable Codex connection
+    And the connected account reports a fractional Codex usage percentage
+    When the operator reads the first company's usage
+    Then the window retains its reset time and fractional percentage without changing estimated USD
+
+  @covers_DR-2.12 @covers_DR-2.5
+  Scenario: Stage the native pilot twice
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    When the operator stages the Codex pilot twice
+    Then one private pilot and disposable environment exist with the Developer on setup hold
+    And the existing team is unchanged and no probe or wake was sent
+
+  @covers_DR-2.12 @covers_DR-2.5
+  Scenario: Stop staging before local execution can be selected
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    And the pilot has no sandbox credentials
+    When the operator stages the Codex pilot twice
+    Then the operator sees the missing credential and there is no new environment or agent
+
+  @covers_DR-2.12
+  Scenario Outline: Refuse drift on a held Developer
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    And a staged pilot now has <change>
+    When the operator rechecks the staged pilot
+    Then qualification is refused without dispatch or changing the saved configuration
+
+    Examples:
+      | change                           |
+      | a foreign SSH credential         |
+      | approval bypass enabled          |
+      | a different instruction file     |
+      | a retained sandbox               |

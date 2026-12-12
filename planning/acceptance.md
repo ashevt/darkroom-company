@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The English contract has 55 clauses and 121 compiled examples. On December 11 the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 6d1e6c5. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Sixty-three used controlled responses for an external model, identity, billing, deployment or Paperclip service. [Per-case evidence before the native membership change](acceptance-0639415.json) uses canonical IDs. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
+The English contract has 57 clauses and 137 compiled examples. The [native pilot run](acceptance-native-pilot.json) passed all 137. See the [installation log](../journal/2026-12-11-exe-pilot.md) for the separate server checks.
+
+Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 6d1e6c5. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Sixty-three used controlled responses for an external model, identity, billing, deployment or Paperclip service. [Per-case evidence before the native membership change](acceptance-0639415.json) uses canonical IDs. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
 
 | Feature | Local factory | With provider fixtures | Unbound |
 | --- | ---: | ---: | ---: |
@@ -9,11 +11,11 @@ The English contract has 55 clauses and 121 compiled examples. On December 11 th
 | Discovery | 5 | 3 | 0 |
 | Growth | 5 | 1 | 0 |
 | Knowledge | 11 | 4 | 0 |
-| Native Paperclip | 0 | 20 | 0 |
+| Native Paperclip | 1 | 33 | 0 |
 | Operations | 13 | 4 | 0 |
 | Pilot | 0 | 3 | 0 |
-| Workspace | 0 | 22 | 0 |
-| **Total** | **58** | **63** | **0** |
+| Workspace | 0 | 24 | 0 |
+| **Total** | **59** | **78** | **0** |
 
 Run the structural audit and the [behavior runner](../specs/acceptance.py) separately. Every behavior case starts with a fresh factory and temporary product storage. The sessions exercise the actual authorization and CSRF checks. Git operations use a real, isolated local product. The runner blocks outbound Python network connections. Amounts in Then steps are independent expected values from the contract. For example, changing the expected cached-input charge from 2.20 to 3.20 makes the scenario fail on the same metered call. The [runner regressions](../tests/test_gherkin_behavior.py) exercise both this failure and selection of an unbound case.
 
