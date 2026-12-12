@@ -1,6 +1,6 @@
 # Acceptance evidence
 
-The English contract has 62 clauses and 155 compiled examples. The [native pilot run](acceptance-native-pilot.json) passed all 155. See the [installation log](../journal/2026-12-11-exe-pilot.md) and the [mobile design rehearsal](../journal/2026-12-12-mobile-design.md) for the separate server checks.
+The English contract has 64 clauses and 162 compiled examples. The [native pilot run](acceptance-native-pilot.json) passed all 162. See the [installation log](../journal/2026-12-11-exe-pilot.md) and the [mobile design rehearsal](../journal/2026-12-12-mobile-design.md) for the separate server checks.
 
 Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 6d1e6c5. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Sixty-three used controlled responses for an external model, identity, billing, deployment or Paperclip service. [Per-case evidence before the native membership change](acceptance-0639415.json) uses canonical IDs. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
 
@@ -11,11 +11,11 @@ Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 
 | Discovery | 5 | 3 | 0 |
 | Growth | 5 | 1 | 0 |
 | Knowledge | 11 | 4 | 0 |
-| Native Paperclip | 1 | 51 | 0 |
+| Native Paperclip | 6 | 53 | 0 |
 | Operations | 13 | 4 | 0 |
 | Pilot | 0 | 3 | 0 |
 | Workspace | 0 | 24 | 0 |
-| **Total** | **59** | **96** | **0** |
+| **Total** | **64** | **98** | **0** |
 
 Run the structural audit and the [behavior runner](../specs/acceptance.py) separately. Every behavior case starts with a fresh factory and temporary product storage. The sessions exercise the actual authorization and CSRF checks. Git operations use a real, isolated local product. The runner blocks outbound Python network connections. Amounts in Then steps are independent expected values from the contract. For example, changing the expected cached-input charge from 2.20 to 3.20 makes the scenario fail on the same metered call. The [runner regressions](../tests/test_gherkin_behavior.py) exercise both this failure and selection of an unbound case.
 

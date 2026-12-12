@@ -1,5 +1,5 @@
 {
-  "code_and_features_sha256": "431b112926221f82bb9f0b82d9f48ca47e967fa3beaa375de2e0891d2d4760b0",
+  "code_and_features_sha256": "baf9f61149c375ece163ed3fadbc4107335ecb24aa750d84123397e88be283d8",
   "inputs_changed_during_run": false,
   "mode": "isolated_local",
   "results": [
@@ -1052,6 +1052,70 @@
       "case": "Install design guidance without sharing a project identity",
       "clauses": [
         "DR-2.17"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Fork a portable team",
+      "clauses": [
+        "DR-2.18"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Stage the whole mobile team",
+      "clauses": [
+        "DR-2.19",
+        "DR-2.18"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "A reviewed skill reference changes in Paperclip",
+      "clauses": [
+        "DR-2.18"
       ],
       "status": "passed",
       "evidence": "provider_fixture"

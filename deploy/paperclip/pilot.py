@@ -2,10 +2,15 @@
 import argparse
 import json
 import sqlite3
+from hashlib import sha256
 from pathlib import Path
 from uuid import UUID, uuid5
 
 from factory.ledger import dollars
+from factory.workers import TEAM
+from factory.skill_pack import REVISION, VERCEL, SKILLS
+from deploy.paperclip.company import SKILLS as COMMON
+from factory.studio import PINS, provision_skills
 from factory.paperclip import PaperclipClient
 
 PLAN = json.loads(Path(__file__).with_name("pilot.json").read_text())
@@ -14,6 +19,8 @@ PLAN = json.loads(Path(__file__).with_name("pilot.json").read_text())
 def lab_guide(role_id="developer"):
     role = Path(__file__).resolve().parents[2] / "roles" / (role_id + ".md")
     supplement = "design-lab.md" if role_id == "designer" else "lab.md"
+    if role_id in ("pm", "reviewer"):
+        supplement = "review-lab.md"
     return role.read_text().rstrip() + "\n\n" + Path(__file__).with_name(supplement).read_text()
 
 
@@ -44,14 +51,6 @@ def usage(request, db, company):
                         output=output, estimatedUSD=dollars(estimate)))
     return {"darkroomSettledApiAllTime": api,
             "openaiAccountWindows": accounts or [dict(status="unavailable", windows=[])]}
-
-
-VERCEL = "https://github.com/vercel-labs/agent-skills"
-REVISION = "18e8440f8e9eebe072fe1617bf19af957e942a97"
-SKILLS = {
-    "react-best-practices": ("vercel-react-best-practices", "rules/async-parallel.md"),
-    "web-design-guidelines": ("web-design-guidelines", "references/command.md"),
-}
 
 
 def stage(request, *, stock=False):
@@ -132,7 +131,9 @@ def stage(request, *, stock=False):
     require(len(refs) == 2 and {r["configPath"] for r in refs} == {"apiKey", "sshPrivateKey"}
             and all(r["companyId"] == company and r["status"] == "active" for r in refs),
             "Missing or foreign environment credentials")
-    assignments = {"developer": skills["react-best-practices"], "designer": skills["web-design-guidelines"]}
+    assignments = {role: [f"company/{company}/{slug}" for slug in slugs] for role, slugs in COMMON.items()}
+    assignments["developer"].insert(0, skills["react-best-practices"])
+    assignments["designer"].insert(0, skills["web-design-guidelines"])
     ids = {role: str(uuid5(UUID(company), "darkroom-native-pilot-" + role)) for role in assignments}
     existing = {a["id"] for a in request("GET", base + "agents")}
     require(existing <= set(ids.values()), "Unexpected team in pilot")
@@ -142,6 +143,13 @@ def stage(request, *, stock=False):
         return {m["subjectId"] for m in request("GET", path) if m["subjectType"] == "agent"}
 
     require(members() <= existing, "Check private project access")
+    provision_skills(request, {"company_id":company, "agents":{}})
+    local = {s["key"]:s for s in request("GET",base + "skills")}
+    for slug, pin in PINS.items():
+        key = f"company/{company}/{slug}"
+        item = request("GET", base + "skills/" + local[key]["id"])
+        require(item["companyId"] == company and item["key"] == key
+                and sha256(item["markdown"].encode()).hexdigest() == pin, "Check " + slug)
     states = {}
     for role, skill in assignments.items():
         states[role] = stage_role(request, require, base, company, project, environment,
@@ -152,15 +160,22 @@ def stage(request, *, stock=False):
                 status="setup" if any(r["held"] for r in states.values()) else "installed")
 
 
-def stage_role(request, require, base, company, project, environment, role, ident, skill, creating):
+def role_template(role):
     template = {**PLAN["developer"], **PLAN[role]}
-    label = role.title()
+    name = "PM" if role == "pm" else role.title()
+    template["adapterConfig"] = dict(template["adapterConfig"], model=TEAM[name])
+    return template
+
+
+def stage_role(request, require, base, company, project, environment, role, ident, skill, creating):
+    template = role_template(role)
+    label = "PM" if role == "pm" else role.title()
     guide = lab_guide(role)
     boundary = dict(mode="low_trust_review", companyId=company, projectIds=[project])
     permissions = dict(template["permissions"], authorizationPolicy={"trustBoundary": boundary})
     if creating:
         request("POST", base + "agents", {**template, "setupId": ident, "permissions": permissions,
-                "desiredSkills": [skill], "defaultEnvironmentId": environment,
+                "desiredSkills": skill, "defaultEnvironmentId": environment,
                 "metadata": {"darkroomPilot": project}})
     agent = request("GET", "agents/" + ident)
     require(agent["companyId"] == company and agent["role"] == template["role"]
@@ -201,8 +216,7 @@ def stage_role(request, require, base, company, project, environment, role, iden
                 expected = dict(expected, wakeOnDemand=True)
 
         require(all(actual.get(k) == v for k, v in expected.items()), "Check " + section)
-    require(agent["adapterConfig"]["paperclipSkillSync"]["desiredSkills"] ==
-            [skill], f"Check {label} skill assignment")
+    require(sorted(agent["adapterConfig"]["paperclipSkillSync"]["desiredSkills"]) == sorted(skill), f"Check {label} skill assignment")
     # A setup-only creation can silently discard the inline guide.
     path = f"agents/{ident}/instructions-bundle"
     bundle = request("GET", path)

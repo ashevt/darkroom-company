@@ -1,12 +1,14 @@
 # Native Codex pilot
 
+[Install, fork or check the four-role Paperclip company package](../docs/releases.md).
+
 **Approved pilot.** Keep one Paperclip queue. Use its Codex adapter, per-user or company AI connections, assigned skill directories and an isolated execution environment. Use Vercel for durable product previews. Keep current production assignments until the pilot meets the checks below.
 
 **December 11 verification.** One native lab Developer completed an offline task on a disposable exe.dev VM with the lab's shared subscription. Paperclip preserved the source and tests in a comment. The operator independently verified and closed the task. The production team has not migrated. See [the run evidence](../journal/2026-12-11-exe-pilot.md#one-native-developer-task-after-credential-installation).
 
 **December 12 verification.** Product Designer and Developer use the same [pinned tool image](../deploy/paperclip/image/README.md) on separate disposable VMs. See the [mobile rehearsal](../journal/2026-12-12-mobile-design.md). The operator assigns design work explicitly on UI changes.
 
-**Interactive lab.** The operator enabled native on-demand wakes for the approved lab Developer and Product Designer. The timer remains off. A comment produced a response and an additional disposition repair run. Keep operator supervision until the [follow-up gate](../journal/2026-12-11-exe-pilot.md#follow-up-comments-and-recovery) passes.
+**Interactive lab.** The operator enabled native on-demand wakes for all four approved lab roles. The timer remains off. A comment produced a response and an additional disposition repair run. Keep operator supervision until the [follow-up gate](../journal/2026-12-11-exe-pilot.md#follow-up-comments-and-recovery) passes.
 
 The [installation log](../journal/2026-12-11-exe-pilot.md) records what ran on the host and in the local rehearsal. The operator [staging procedure](../deploy/paperclip/README.md#codex-lab) stops before qualification.
 

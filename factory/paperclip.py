@@ -42,6 +42,14 @@ def role_adapter():
     }
 
 
+def studio_guide(role, guide):
+    return (
+        f"> Darkroom role template. During delivery the worker reads roles/{role}.md "
+        "from the selected product revision. Edit that file in the product repository "
+        "to change behavior.\n\n" + guide
+    )
+
+
 def install_role_guide(client, agent, role, guide):
     """Process adapter hires can silently omit the managed instruction bundle."""
     path = f"agents/{agent}/instructions-bundle"
@@ -49,11 +57,7 @@ def install_role_guide(client, agent, role, guide):
     if bundle.get("mode") == "external" or bundle.get("entryFile") != "AGENTS.md":
         raise PaperclipError("Unexpected role instruction location.")
     if not bundle["files"]:
-        content = (
-            f"> Darkroom role template. During delivery the worker reads roles/{role}.md "
-            "from the selected product revision. Edit that file in the product repository "
-            "to change behavior.\n\n" + guide
-        )
+        content = studio_guide(role, guide)
         client._request("PUT", path + "/file", {
             "path": "AGENTS.md", "content": content, "baseRevisionId": None
         })

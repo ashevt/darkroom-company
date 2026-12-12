@@ -218,7 +218,7 @@ Feature: Private Paperclip projections
   Scenario: Add mobile design to the isolated engineering lab
     Given a Paperclip instance with a working exe.dev plugin and an existing team
     When the operator stages the Codex pilot twice
-    Then the lab binds both roles to the pinned engineering image
+    Then the lab binds all four roles to the pinned engineering image
     And the mobile designer has an independent guide and design skill under the same restrictions
 
   @covers_DR-2.13 @covers_DR-2.14
@@ -278,3 +278,9 @@ Feature: Private Paperclip projections
       | rejected           | closed |
       | different revision | closed |
       | missing check      | closed |
+
+  @covers_DR-2.18
+  Scenario: A reviewed skill reference changes in Paperclip
+    Given an assigned offline design guide with a replaced reference
+    When the Studio worker loads the reference
+    Then the modified file is withheld before the model runs

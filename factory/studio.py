@@ -18,18 +18,23 @@ PINS = {
 }
 
 
-def assigned(db, ctx):
+def role_skills(role):
+    return list(PINS) if role == "pm" else ["darkroom-interface-review"]
+
+
+def assigned(db, ctx, references=None):
     if os.getenv("DARKROOM_STUDIO_SKILLS") != "1":
         return {}
     from .paperclip import PaperclipError
 
     try:
-        return _assigned(db, ctx)
+        return _assigned(db, ctx, references)
     except (PaperclipError, KeyError, TypeError) as exc:
         raise WorkerError("Cannot resolve the assigned company skills.") from exc
 
 
-def _assigned(db, ctx):
+def _assigned(db, ctx, references=None):
+    from . import skill_pack
     from .native_sync import mapping
     from .paperclip import PaperclipClient
 
@@ -41,6 +46,13 @@ def _assigned(db, ctx):
     skills = {}
     for entry in api("GET", base):
         slug = entry["slug"]
+        extra = skill_pack.EXTRA.get(ctx.role.lower())
+        if extra and entry["key"] in wanted and slug == skill_pack.SKILLS[extra][0]:
+            guide, name, body = skill_pack.load(api, cid, entry)
+            skills[slug] = guide
+            if references is not None:
+                references["skills/" + slug + "/" + name] = body
+            continue
         key = "company/" + cid + "/" + slug
         if key not in wanted or slug not in PINS or entry["key"] != key:
             continue
@@ -158,10 +170,14 @@ def session(model, ctx, snapshot, prompt, schema, *, edit=False):
         and not PurePosixPath(k).is_absolute()
         and not any(p.startswith(".") for p in PurePosixPath(k).parts)
     }
+    references = {}
+    guides = assigned(model.db, ctx, references)
+    for path, text in references.items():
+        files[".agents/" + path] = text
     job = {
         "files": files,
         "model": ctx.model,
-        "skills": assigned(model.db, ctx),
+        "skills": guides,
         "schema": schema,
         "prompt": prompt,
         "edit": edit,
@@ -243,8 +259,9 @@ def read_paths(files, skills, names):
 
 
 def explore(model, ctx, task, payload, snapshot):
-    skills = assigned(model.db, ctx)
-    files = snapshot["files"]
+    references = {}
+    skills = assigned(model.db, ctx, references)
+    files = {**snapshot["files"], **references}
     paths = sorted(name for name in files if read_paths(files, {}, [name]))
     payload["instructions"] += (
         "\nYou may follow project guides via read_project. Load relevant skills on demand. "
@@ -388,9 +405,7 @@ def provision_skills(api, team):
                 "Skill was installed outside the expected company path."
             )
     for role, aid in team["agents"].items():
-        wanted = (
-            list(keys.values()) if role == "pm" else [keys["darkroom-interface-review"]]
-        )
+        wanted = [keys[s] for s in role_skills(role)]
         api(
             "POST",
             "agents/" + aid + "/skills/sync",

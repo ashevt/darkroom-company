@@ -38,6 +38,8 @@
     },
     "description": "Synthetic examples only. No customer repository, deployment or billing connection."
   },
+  "pm": {"name": "PM", "role": "pm"},
+  "reviewer": {"name": "Reviewer", "role": "qa"},
   "designer": {
     "name": "Product Designer",
     "role": "designer"
@@ -49,7 +51,6 @@
     "runner": "legacy",
     "adapterConfig": {
       "engine": "cli",
-      "model": "gpt-6.2-sol",
       "modelReasoningEffort": "medium",
       "dangerouslyBypassApprovalsAndSandbox": false,
       "timeoutSec": 300

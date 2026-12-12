@@ -1,5 +1,7 @@
 # Darkroom Factory
 
+[Install, fork or check the four-role Paperclip company package](docs/releases.md).
+
 [Open the native Paperclip pilot guide](docs/paperclip.md) for the organization chart, task flow and access boundaries.
 
 Darkroom Factory gives a founder a workspace for building software with a small team of agents. A founder describes an outcome, a Product Manager agrees on an example, a Developer ships a preview, and an independent Reviewer checks the revision. The founder can follow one initiative from the original request to the result, including what it cost.

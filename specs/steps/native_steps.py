@@ -701,6 +701,8 @@ class PilotFixture:
             if resource == "ai-connections":
                 return {"connections": [dict(provider="openai", method="subscription", ownership="shared",
                                              status="connected" if self.connected else "revoked", companyId=self.cid, id="lab", grantId="grant")]}
+            if "/skills/" in path:
+                return next(s for s in self.rows["skills"] if s["id"]==resource)
             if resource == "project-access":
                 grants = [self.rows["projects"][0]["id"] for m in self.rows["access-members"] if m["subjectId"] == who]
                 return {"projectIds": grants + (["extra"] if self.extra else [])}
@@ -732,6 +734,8 @@ class PilotFixture:
             row.update(pluginKey="paperclip.exe-dev-sandbox-provider", status="ready")
         elif resource == "companies":
             self.cid = row["id"]
+        elif resource == "skills":
+            row.update(key="company/"+self.cid+"/"+row["slug"],companyId=self.cid)
         elif resource == "import":
             resource = "skills"
             slug, support = SKILLS[body["source"].split()[-1]]
@@ -802,7 +806,7 @@ def pilot_scope(w):
 def pilot_unchanged(w):
     assert w.instance.rows["companies"][0] == {"name": "Active team"}
     assert sorted(w.instance.actions) == sorted(["install", "companies", "projects", "import",
-                                                  "import", "environments"] + ["agents", "file", "access-members"] * 2)
+                                                  "import", "environments"] + ["skills"] * 3 + ["agents", "file", "access-members"] * 4)
 
 
 @given("the pilot has no sandbox credentials")
@@ -881,7 +885,8 @@ def approved_pilot(w):
     agent.update(lifecycleState="ready", lifecycleHolds=[])
     agent["runtimeConfig"] = dict(agent["runtimeConfig"], aiConnection=dict(
         provider="openai", method="subscription", mode="shared", connectionId="lab", grantId="grant"))
-    designer["runtimeConfig"] = dict(agent["runtimeConfig"])
+    for role in w.instance.rows["agents"][1:]:
+        role.update(lifecycleState="ready",lifecycleHolds=[],runtimeConfig=dict(agent["runtimeConfig"]))
     w.instance.actions.clear()
 
 
@@ -904,7 +909,7 @@ def demand_report(w):
     assert w.instance.rows["agents"][0]["runtimeConfig"]["heartbeat"] == {
         "enabled": False, "wakeOnDemand": True, "maxConcurrentRuns": 1}
 
-@then("the lab binds both roles to the pinned engineering image")
+@then("the lab binds all four roles to the pinned engineering image")
 def verify_engineering_image(w):
     import re
     env, = w.instance.rows["environments"]
@@ -912,16 +917,16 @@ def verify_engineering_image(w):
     assert re.fullmatch(r"darkroom-images\.exe\.xyz/engineering@sha256:[a-f0-9]{64}", config["image"])
     assert config["tags"] == ["darkroom-sandbox"] and config["reuseLease"] is False
     assert config["setupScript"] == "true"
-    assert len(w.instance.rows["agents"]) == 2
+    assert len(w.instance.rows["agents"]) == 4
     for agent in w.instance.rows["agents"]:
         assert agent["defaultEnvironmentId"] == env["id"]
 
 
 @then("the mobile designer has an independent guide and design skill under the same restrictions")
 def verify_designer(w):
-    developer, designer = w.instance.rows["agents"]
+    developer, designer = w.instance.rows["agents"][:2]
     assert developer["id"] != designer["id"] == w.second["designer"]
-    assert designer["role"] == "designer" and designer["desiredSkills"] == ["web-design-guidelines"]
+    assert designer["role"] == "designer" and designer["desiredSkills"][0] == "web-design-guidelines"
     assert designer["permissions"] == developer["permissions"]
     assert designer["lifecycleHolds"] == ["setup"]
     assert designer["runtimeConfig"]["heartbeat"] == developer["runtimeConfig"]["heartbeat"]
@@ -1053,3 +1058,94 @@ def one_designer(w):
     assert (
         args["role"] == "designer" and w.team["agents"]["designer"] == "designer-for-x"
     )
+
+
+@given("a reviewed four-role company package")
+def release_source(w):
+    from deploy.paperclip.company import ROOT, files, drift
+    w.package = files()
+    assert not drift(ROOT/"company", w.package)
+    assert len([key for key in w.package if key.startswith("agents/")]) == 4
+    assert all("aiConnection" not in s and "grantId" not in s for s in w.package.values())
+
+
+@when("a maintainer edits just the PM guide in a fork")
+def edit_release(w):
+    from deploy.paperclip.company import ROOT, files
+    import tempfile, shutil
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for folder in ("roles", "deploy/studio/skills"):
+            shutil.copytree(ROOT/folder, root/folder)
+        (root/"roles/pm.md").write_text("A forked guide")
+        w.fork = files(root)
+
+
+@then("the original release detects the changed PM and preserves the other guides")
+def check_release(w):
+    from deploy.paperclip.company import ROOT, drift
+    assert drift(ROOT/"company", w.fork) == ["agents/pm/AGENTS.md"]
+
+
+@then("the four distinct lab roles have pinned guidance and no automatic wake")
+def team_staged(w):
+    assert w.first==w.second
+    assert set(w.second["roles"])=={"pm","designer","developer","reviewer"}
+    agents=w.instance.rows["agents"]
+    assert len({a["id"] for a in agents})==4
+    assert len(w.instance.rows["access-members"])==4
+    for a in agents:
+        model="gpt-6.3-astra" if a["role"]=="pm" else "gpt-6.2-sol"
+        assert a["adapterConfig"]["model"]==model
+        assert a["adapterConfig"]["modelReasoningEffort"]=="medium"
+        assert not a["runtimeConfig"]["heartbeat"]["wakeOnDemand"]
+        assert a["lifecycleHolds"]==["setup"]
+        assert any(skill.endswith("/darkroom-interface-review") for skill in a["desiredSkills"])
+        if a["role"]=="pm":
+            assert {k.split("/")[-1] for k in a["desiredSkills"]}=={"create-prd","interview-script","darkroom-interface-review"}
+
+
+@given(r"a tested preview and a (matching|different revision|rejected|missing check) review",pattern=True)
+def reviewed_preview(w, kind):
+    w.revision="a"*64
+    w.review=("REJECT " if kind=="rejected" else "APPROVE ")+("b"*64 if kind=="different revision" else w.revision)
+    w.checked=kind!="missing check"
+
+
+@when("the operator checks the review for PM handoff")
+def acceptance_allowed(w):
+    from deploy.paperclip.rehearsal import gate
+    w.allowed=gate(w.review,w.revision,w.checked)
+
+
+@then(r"the acceptance gate is (open|closed)",pattern=True)
+def verdict_expected(w, state):
+    assert w.allowed==(state=="open")
+
+
+@given("an assigned offline design guide with a replaced reference")
+def edited_skill(w):
+    from factory.skill_pack import REVISION, VERCEL
+    w.provider_fixture = True
+    w.entry = dict(slug="web-design-guidelines", companyId=w.a, sourceLocator=VERCEL,
+                   sourceRef=REVISION,id="guide",currentVersionId="v1", key="github/guide")
+
+
+@when("the Studio worker loads the reference")
+def get_reference(w):
+    from factory.skill_pack import reference
+    from factory.workers import WorkerError
+    def api(method,path):
+        assert method=="GET" and path.endswith("/guide/files?path=references%2Fcommand.md")
+        return dict(versionId="v1",skillId="guide",path="references/command.md",
+                    executable=False,content="unreviewed",encoding="utf8")
+    try:
+        reference(api, w.a, w.entry)
+    except WorkerError as exc:
+        w.error = str(exc)
+
+
+@then("the modified file is withheld before the model runs")
+def reference_rejected(w):
+    assert "reference" in w.error

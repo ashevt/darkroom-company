@@ -120,7 +120,7 @@ def sync(client, company, project, seen):
         raise PaperclipError("Lab project boundary changed")
     agents = {
         str(uuid5(UUID(company), "darkroom-native-pilot-" + key)): label
-        for key, label in (("developer", "Developer"), ("designer", "Product Designer"))
+        for key, label in (("developer", "Developer"), ("designer", "Product Designer"), ("pm","PM"), ("reviewer","Reviewer"))
     }
     recent = api("GET", f"companies/{company}/heartbeat-runs?limit=100&summary=true")
     pending = {}

@@ -1,5 +1,7 @@
 # Start in Paperclip
 
+[Install, fork or check the four-role Paperclip company package](releases.md).
+
 Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu. In a provisioned Studio project Developer, Reviewer and Product Designer report to PM. The old Factory URL returns to Paperclip.
 
 **Codex Lab** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#codex-lab) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.

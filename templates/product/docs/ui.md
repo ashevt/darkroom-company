@@ -2,7 +2,7 @@
 
 Start with the agreed user action. Keep the main action visible at phone and desktop widths. Include a recovery path for errors and a useful empty state where applicable.
 
-Use the existing shadcn/ui tokens and layout in `public/index.html` and `public/starter.css`. The starter stylesheet is compiled. Put product-specific styles in a separate stylesheet. Tailwind classes absent from the compiled CSS need explicit styles. Keep the managed account route intact. Adapt placeholder copy and imagery to the product.
+Follow the existing layout in `public/index.html`. When the project includes `public/starter.css`, reuse its shadcn/ui tokens. That stylesheet is compiled. Put product-specific styles in a separate stylesheet. Tailwind classes absent from the compiled CSS need explicit styles. Keep the managed account route intact. Adapt placeholder copy and imagery to the product.
 
 For references, first check [shadcn blocks](https://ui.shadcn.com/blocks) and [examples](https://ui.shadcn.com/examples). Compare interaction patterns in [The Component Gallery](https://component.gallery/components/). Record the relevant pattern and a source link if it changes a decision. Respect asset licenses.
 
