@@ -164,6 +164,9 @@ Feature: Private Paperclip projections
     Given a Paperclip instance with a working exe.dev plugin and an existing team
     When the operator stages the Codex pilot twice
     Then one private pilot and disposable environment exist with the Developer on setup hold
+    And the native adapter selects the CLI without reinstalling the VM toolchain
+    And the lab guide requires offline evidence in the final answer
+    And the Developer is confined to the private project with isolated workspaces enabled
     And the existing team is unchanged and no probe or wake was sent
 
   @covers_DR-2.12 @covers_DR-2.5
@@ -174,7 +177,7 @@ Feature: Private Paperclip projections
     Then the operator sees the missing credential and there is no new environment or agent
 
   @covers_DR-2.12
-  Scenario Outline: Refuse drift on a held Developer
+  Scenario Outline: Refuse drift on the pilot Developer
     Given a Paperclip instance with a working exe.dev plugin and an existing team
     And a staged pilot now has <change>
     When the operator rechecks the staged pilot
@@ -186,3 +189,14 @@ Feature: Private Paperclip projections
       | approval bypass enabled          |
       | a different instruction file     |
       | a retained sandbox               |
+      | disabled isolation               |
+      | a second project boundary        |
+      | a revoked subscription           |
+      | a second project grant           |
+
+  @covers_DR-2.12
+  Scenario: Recheck an operator-approved pilot
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    And the operator has approved the held Developer with a shared lab subscription
+    When the operator rechecks the staged pilot
+    Then the installed Developer is reported without writes or qualification

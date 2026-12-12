@@ -22,20 +22,27 @@
       "namePrefix": "dr-lab",
       "sshUser": "exedev",
       "strictHostKeyChecking": "accept-new",
-      "reuseLease": false,
-      "setupScript": "set -eu\ncurl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/node-setup.sh\nsudo bash /tmp/node-setup.sh\nsudo apt-get install -y nodejs\nsudo npm install --global @openai/codex@0.175.0\nnode --version\ncodex --version"
+      "reuseLease": false
     }
   },
   "project": {
     "name": "Native delivery rehearsal",
     "visibility": "private",
+    "executionWorkspacePolicy": {
+      "enabled": true,
+      "defaultMode": "isolated_workspace",
+      "allowIssueOverride": false,
+      "workspaceStrategy": {"type": "cloud_sandbox"}
+    },
     "description": "Synthetic examples only. No customer repository, deployment or billing connection."
   },
   "developer": {
     "name": "Developer",
     "role": "engineer",
     "adapterType": "codex_local",
+    "runner": "legacy",
     "adapterConfig": {
+      "engine": "cli",
       "model": "gpt-6.2-sol",
       "modelReasoningEffort": "medium",
       "dangerouslyBypassApprovalsAndSandbox": false,
@@ -43,6 +50,7 @@
     },
     "permissions": {
       "trustPreset": "low_trust_review",
+      "canAssignTasks": false,
       "canCreateAgents": false,
       "canCreateSkills": false
     },

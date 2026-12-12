@@ -1,5 +1,5 @@
 {
-  "code_and_features_sha256": "fc8cf84be2b236df73eb783f4675dd42fa7ae6277f9a38d3125a5b2cdd349989",
+  "code_and_features_sha256": "adafc172b25f0a7370e8f9abf8a4cb411c1b130c0f5d7596a2a0a6786bc9ed6d",
   "inputs_changed_during_run": false,
   "mode": "isolated_local",
   "results": [
@@ -844,7 +844,7 @@
     },
     {
       "feature": "native.feature",
-      "case": "Refuse drift on a held Developer",
+      "case": "Refuse drift on the pilot Developer",
       "clauses": [
         "DR-2.12"
       ],
@@ -853,7 +853,7 @@
     },
     {
       "feature": "native.feature",
-      "case": "Refuse drift on a held Developer",
+      "case": "Refuse drift on the pilot Developer",
       "clauses": [
         "DR-2.12"
       ],
@@ -862,7 +862,7 @@
     },
     {
       "feature": "native.feature",
-      "case": "Refuse drift on a held Developer",
+      "case": "Refuse drift on the pilot Developer",
       "clauses": [
         "DR-2.12"
       ],
@@ -871,7 +871,52 @@
     },
     {
       "feature": "native.feature",
-      "case": "Refuse drift on a held Developer",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Recheck an operator-approved pilot",
       "clauses": [
         "DR-2.12"
       ],

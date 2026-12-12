@@ -669,6 +669,9 @@ def fractional_report(w):
 
 
 class PilotFixture:
+    isolated = True
+    connected = True
+    extra = False
     credentials = True
     foreign_key = False
 
@@ -682,6 +685,14 @@ class PilotFixture:
         from deploy.paperclip.pilot import SKILLS, REVISION, VERCEL
         resource = path.split("/")[-1]
         if method == "GET":
+            if path == "instance/settings/experimental":
+                return {"enableIsolatedWorkspaces": self.isolated}
+            if resource == "ai-connections":
+                return {"connections": [dict(provider="openai", method="subscription", ownership="shared",
+                                             status="connected" if self.connected else "revoked", companyId=self.cid, id="lab", grantId="grant")]}
+            if resource == "project-access":
+                grants = [self.rows["projects"][0]["id"]] if self.rows["access-members"] else []
+                return {"projectIds": grants + (["extra"] if self.extra else [])}
             if resource == "instructions-bundle":
                 return dict(mode="managed", entryFile="AGENTS.md", files=self.rows["file"])
             if resource.startswith("file?"):
@@ -748,6 +759,31 @@ def pilot_held(w):
     assert agent["runtimeConfig"]["heartbeat"] == dict(enabled=False, wakeOnDemand=False, maxConcurrentRuns=1)
 
 
+@then("the native adapter selects the CLI without reinstalling the VM toolchain")
+def pilot_cli(w):
+    agent, = w.instance.rows["agents"]
+    environment, = w.instance.rows["environments"]
+    assert agent["runner"] == "legacy" and agent["adapterConfig"]["engine"] == "cli"
+    setup = environment["config"]["setupScript"]
+    assert "sha256sum -c" in setup and "codex --version" in setup and "npm install" not in setup
+
+
+@then("the lab guide requires offline evidence in the final answer")
+def pilot_offline(w):
+    guide = w.instance.rows["file"][0]["content"]
+    assert "offline" in guide and "final answer" in guide and "source and tests" in guide
+
+
+@then("the Developer is confined to the private project with isolated workspaces enabled")
+def pilot_scope(w):
+    agent, = w.instance.rows["agents"]
+    project, = w.instance.rows["projects"]
+    assert agent["permissions"]["authorizationPolicy"]["trustBoundary"] == dict(
+        mode="low_trust_review", companyId=w.first["company"], projectIds=[project["id"]])
+    assert project["executionWorkspacePolicy"]["defaultMode"] == "isolated_workspace"
+    assert w.instance.isolated
+
+
 @then("the existing team is unchanged and no probe or wake was sent")
 def pilot_unchanged(w):
     assert w.instance.rows["companies"][0] == {"name": "Active team"}
@@ -767,13 +803,22 @@ def pilot_no_fallback(w):
     assert not w.instance.rows["environments"] and not w.instance.rows["agents"]
 
 
-@given(r"a staged pilot now has (a foreign SSH credential|approval bypass enabled|a different instruction file|a retained sandbox)", pattern=True)
+@given(r"a staged pilot now has (a foreign SSH credential|approval bypass enabled|a different instruction file|a retained sandbox|disabled isolation|a second project boundary|a revoked subscription|a second project grant)", pattern=True)
 def drift_pilot(w, change):
     from copy import deepcopy
     from deploy.paperclip.pilot import stage
     stage(w.instance)
     rows = w.instance.rows
-    if change == "a foreign SSH credential":
+    if change == "a revoked subscription":
+        approved_pilot(w)
+        w.instance.connected = False
+    elif change == "a second project grant":
+        w.instance.extra = True
+    elif change == "disabled isolation":
+        w.instance.isolated = False
+    elif change == "a second project boundary":
+        rows["agents"][0]["permissions"]["authorizationPolicy"]["trustBoundary"]["projectIds"].append("extra")
+    elif change == "a foreign SSH credential":
         w.instance.foreign_key = True
     elif change == "approval bypass enabled":
         rows["agents"][0]["adapterConfig"]["dangerouslyBypassApprovalsAndSandbox"] = True
@@ -789,7 +834,7 @@ def drift_pilot(w, change):
 def pilot_recheck(w):
     from deploy.paperclip.pilot import stage
     try:
-        stage(w.instance)
+        w.report = stage(w.instance)
     except RuntimeError as error:
         w.pilot_error = str(error)
 
@@ -797,5 +842,23 @@ def pilot_recheck(w):
 @then("qualification is refused without dispatch or changing the saved configuration")
 def pilot_drift_rejected(w):
     assert w.pilot_error in {"Missing or foreign environment credentials", "Check adapterConfig",
-                             "Check role instructions", "Unexpected environment settings"}
+                             "Check role instructions", "Unexpected environment settings",
+                             "Enable isolated workspaces in Paperclip", "Check Developer permissions",
+                             "Check lab subscription", "Check Developer project grants"}
     assert not w.instance.actions and w.instance.rows == w.before
+
+@given("the operator has approved the held Developer with a shared lab subscription")
+def approved_pilot(w):
+    from deploy.paperclip.pilot import stage
+    stage(w.instance)
+    agent, = w.instance.rows["agents"]
+    agent.update(lifecycleState="ready", lifecycleHolds=[])
+    agent["runtimeConfig"] = dict(agent["runtimeConfig"], aiConnection=dict(
+        provider="openai", method="subscription", mode="shared", connectionId="lab", grantId="grant"))
+    w.instance.actions.clear()
+
+
+@then("the installed Developer is reported without writes or qualification")
+def installed_pilot(w):
+    assert w.report["status"] == "installed" and not w.report["qualified"]
+    assert not w.instance.actions

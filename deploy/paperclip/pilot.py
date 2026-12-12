@@ -9,6 +9,12 @@ from factory.ledger import dollars
 from factory.paperclip import PaperclipClient
 
 PLAN = json.loads(Path(__file__).with_name("pilot.json").read_text())
+PLAN["environment"]["config"]["setupScript"] = Path(__file__).with_name("sandbox-setup.sh").read_text().strip()
+
+
+def lab_guide():
+    role = Path(__file__).resolve().parents[2] / "roles/developer.md"
+    return role.read_text().rstrip() + "\n\n" + Path(__file__).with_name("lab.md").read_text()
 
 
 def usage(request, db, company):
@@ -61,6 +67,8 @@ def stage(request):
         require(all(row.get(k) == v for k, v in body.items()), "Unexpected " + path.split("/")[-1])
         return row["id"]
 
+    require(request("GET", "instance/settings/experimental").get("enableIsolatedWorkspaces") is True,
+            "Enable isolated workspaces in Paperclip")
     plugins = request("GET", "plugins")
     if not any(p["packageName"] == PLAN["plugin"]["packageName"] for p in plugins):
         request("POST", "plugins/install", PLAN["plugin"])
@@ -124,15 +132,36 @@ def stage(request):
     ident = str(uuid5(UUID(company), "darkroom-native-pilot-developer"))
     agents = request("GET", base + "agents")
     require(all(a["id"] == ident for a in agents), "Unexpected team in pilot")
-    guide = (Path(__file__).resolve().parents[2] / "roles/developer.md").read_text()
+    guide = lab_guide()
+    boundary = dict(mode="low_trust_review", companyId=company, projectIds=[project])
+    permissions = dict(PLAN["developer"]["permissions"], authorizationPolicy={"trustBoundary": boundary})
     if not agents:
-        request("POST", base + "agents", {**PLAN["developer"], "setupId": ident,
+        request("POST", base + "agents", {**PLAN["developer"], "setupId": ident, "permissions": permissions,
                 "desiredSkills": [skills["react-best-practices"]],
                 "defaultEnvironmentId": environment, "metadata": {"darkroomPilot": project}})
     agent = request("GET", "agents/" + ident)
     require(agent["companyId"] == company and agent["adapterType"] == "codex_local"
             and agent.get("defaultEnvironmentId") == environment
-            and "setup" in agent["lifecycleHolds"], "Check pilot binding and setup hold")
+            and agent.get("metadata", {}).get("darkroomPilot") == project, "Check pilot binding")
+    held = "setup" in agent["lifecycleHolds"]
+    if held and not agents and agent.get("permissions") != permissions:
+        # This server may discard permissions during setup creation.
+        request("PATCH", f"agents/{ident}/permissions", permissions)
+        agent = request("GET", "agents/" + ident)
+    require(agent.get("permissions") == permissions, "Check Developer permissions")
+    require(not agent["runtimeConfig"].get("env") and not agent["adapterConfig"].get("env")
+            and not agent["adapterConfig"].get("extraArgs") and not agent["adapterConfig"].get("command"),
+            "Unexpected Developer command or credentials")
+    if not held:
+        require(agent.get("lifecycleState") == "ready" and not agent["lifecycleHolds"], "Check Developer state")
+        binding = agent["runtimeConfig"].get("aiConnection")
+        connections = request("GET", base + "ai-connections")["connections"]
+        require(any(c["companyId"] == company and c["provider"] == "openai"
+                    and c["status"] == "connected" and c["method"] == "subscription"
+                    and c["ownership"] == "shared" and c.get("id") and c.get("grantId")
+                    and binding == dict(provider="openai", method="subscription", mode="shared",
+                                        connectionId=c["id"], grantId=c["grantId"])
+                    for c in connections), "Check lab subscription")
     for section in ("adapterConfig", "runtimeConfig"):
         actual, expected = agent[section], PLAN["developer"][section]
         if section == "runtimeConfig":
@@ -145,17 +174,20 @@ def stage(request):
     bundle = request("GET", path)
     require(bundle.get("mode") != "external" and bundle["entryFile"] == "AGENTS.md",
             "Unexpected instructions location")
+    require(held or bundle["files"], "Check role instructions")
     if not bundle["files"]:
         request("PUT", path + "/file", {"path": "AGENTS.md", "content": guide, "baseRevisionId": None})
     entry = request("GET", path + "/file?path=AGENTS.md")
     require(entry["isEntryFile"] and entry["content"].strip() == guide.strip(), "Check role instructions")
     path = f"projects/{project}/access-members"
     grant = {"subjectType": "agent", "subjectId": ident}
-    if not any(m["subjectType"] == "agent" and m["subjectId"] == ident for m in request("GET", path)):
+    if held and not any(m["subjectType"] == "agent" and m["subjectId"] == ident for m in request("GET", path)):
         request("POST", path, grant)
     require([m["subjectId"] for m in request("GET", path) if m["subjectType"] == "agent"] == [ident],
             "Check private project access")
-    return dict(result, developer=ident, environment=environment, status="setup")
+    require(request("GET", f"agents/{ident}/project-access")["projectIds"] == [project],
+            "Check Developer project grants")
+    return dict(result, developer=ident, environment=environment, status="setup" if held else "installed")
 
 
 if __name__ == "__main__":
