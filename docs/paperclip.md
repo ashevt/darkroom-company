@@ -14,6 +14,8 @@ Open the private host and sign in with Google. Owners and invited members use Pa
 
 Darkroom's [staging procedure](../deploy/paperclip/README.md#darkroom) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
 
+For a completed example, open the **Pocket Tip breakdown** scope task in Darkroom Engineering. Its closing comment contains the staging link, screenshot, checks and five assignment receipts. Each task's **Result and usage** document also covers recovery runs. The [handoff record](../journal/2026-12-12-breakdown.md) explains where the operator intervened. A fresh import has no example tasks.
+
 For the 1.1 rollout, see [Tasks and execution](native_operations.md#tasks-and-execution). Check the installed version before assuming these settings.
 
 ## Why the owner sees an internal email

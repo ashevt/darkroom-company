@@ -46,7 +46,7 @@ def run(state, keys):
             agent = PaperclipClient(board.base_url, k["token"])
             sessions.append((agent, issue, k))
         assert sessions[0][2]["token"] != sessions[1][2]["token"]
-        for index, (agent, own, key) in enumerate(sessions):
+        for index, (agent, own, _) in enumerate(sessions):
             other = sessions[1 - index][1]
             me = agent._request("GET", "agents/me")
             assert me["id"] == own["assigneeAgentId"]

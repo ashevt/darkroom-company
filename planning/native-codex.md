@@ -10,7 +10,7 @@
 
 **Interactive lab.** The operator enabled native on-demand wakes for all four approved lab roles. The timer remains off. A comment produced a response and an additional disposition repair run. Keep operator supervision until the [follow-up gate](../journal/2026-12-11-exe-pilot.md#follow-up-comments-and-recovery) passes.
 
-The [installation log](../journal/2026-12-11-exe-pilot.md) records what ran on the host and in the local rehearsal. The operator [staging procedure](../deploy/paperclip/README.md#codex-lab) stops before qualification.
+The [installation log](../journal/2026-12-11-exe-pilot.md) records what ran on the host and in the local rehearsal. The operator [staging procedure](../deploy/paperclip/README.md#darkroom) stops before qualification.
 
 ## Credentials and cost
 

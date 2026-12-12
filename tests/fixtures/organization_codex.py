@@ -65,6 +65,32 @@ if task:
     assert env["PAPERCLIP_API_URL"] == (root / "url").read_text()
     path = "issues/" + task
     issue = call("GET", path)
+    # Offline agents return their work without mutating a Paperclip task.
+    fixture_answers = root / "trial-answers.json"
+    if fixture_answers.exists():
+        answer = json.loads(fixture_answers.read_text()).get(issue["title"])
+        if answer:
+            print(
+                json.dumps(
+                    {
+                        "type": "item.completed",
+                        "item": {"type": "agent_message", "text": answer},
+                    }
+                )
+            )
+            print(
+                json.dumps(
+                    {
+                        "type": "turn.completed",
+                        "usage": {
+                            "input_tokens": 5,
+                            "cached_input_tokens": 0,
+                            "output_tokens": 2,
+                        },
+                    }
+                )
+            )
+            sys.exit()
     log("role", env.get("PAPERCLIP_WAKE_REASON"), issue["status"])
     if (
         issue["title"].startswith("Delegate ")

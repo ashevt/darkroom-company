@@ -1,6 +1,7 @@
 """Verify step binding and the independence of the acceptance oracle."""
 
 import importlib.util
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -73,3 +74,21 @@ class GherkinBehaviorTests(unittest.TestCase):
                     self.assertNotEqual(before, self.runner.input_digest())
                     path.unlink()
                     self.assertNotEqual(before, self.runner.input_digest())
+
+    def test_strict_run_rejects_changed_inputs_even_if_behavior_passed(self):
+        from unittest.mock import patch
+
+        case = ("example.feature", {"name": "example"})
+        with (
+            patch.object(sys, "stdout", io.StringIO()),
+            patch.object(sys, "stderr", io.StringIO()) as errors,
+            patch.object(sys, "argv", ["acceptance", "--strict"]),
+            patch.object(self.runner, "examples", return_value=[case]),
+            patch.object(self.runner, "evaluate", return_value={
+                "feature": case[0], "case": "example", "status": "passed",
+                "evidence": "local_behavior",
+            }),
+            patch.object(self.runner, "input_digest", side_effect=["original", "changed"]),
+        ):
+            self.assertNotEqual(self.runner.main(), 0)
+            self.assertIn("Inputs changed", errors.getvalue())

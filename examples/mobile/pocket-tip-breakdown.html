@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Tip</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --cream: #FFF7E8;
+      --ink: #20251F;
+      --forest: #145844;
+      --line: #8D8577;
+      --error: #842C23;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: var(--ink);
+      background: #EFE7D8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      min-block-size: 100vh;
+      min-block-size: 100svh;
+      margin: 0;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+    }
+
+    main {
+      inline-size: 100%;
+      max-inline-size: 398px;
+      padding: 24px;
+      border: 1px solid #D9CCB8;
+      border-radius: 24px;
+      background: var(--cream);
+      box-shadow: 0 12px 32px #20251F15;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.035em; }
+    label, legend, #tip-amount-label, #total-label { font-weight: 650; }
+
+    .amount {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-block-start: 8px;
+      padding-inline: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #FFFCF5;
+    }
+
+    #subtotal {
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: 48px;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #error { margin: 0; color: var(--error); }
+    #error:not(:empty) { margin-block-start: 8px; }
+
+    fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+    legend { margin-block-end: 8px; padding: 0; }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .chip { position: relative; cursor: pointer; }
+
+    .chip input {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: 0;
+      clip-path: inset(50%);
+    }
+
+    .chip span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-block-size: 48px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .chip b { display: none; }
+    .chip input:checked + span { background: var(--forest); color: white; border-color: var(--forest); }
+    .chip input:checked + span b { display: inline; }
+
+    .amount:focus-within, .chip input:focus-visible + span {
+      outline: 2px solid var(--forest);
+      outline-offset: 2px;
+    }
+
+    .summary {
+      display: grid;
+      gap: 8px;
+      padding-block-start: 16px;
+      border-block-start: 1px dashed var(--line);
+    }
+
+    .summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 16px;
+    }
+
+    #tip-amount, #total {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #total {
+      font-size: 2rem;
+      font-weight: 750;
+      line-height: 1.15;
+    }
+  </style>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <h1 id="title">Pocket Tip</h1>
+
+    <div>
+      <label for="subtotal">Bill amount (USD)</label>
+      <div class="amount">
+        <span aria-hidden="true">$</span>
+        <input id="subtotal" type="text" inputmode="decimal" value="12.50"
+               aria-describedby="error" aria-invalid="false" autocomplete="off">
+      </div>
+      <p id="error" role="status" aria-atomic="true"></p>
+    </div>
+
+    <fieldset>
+      <legend>Tip</legend>
+      <div class="choices">
+        <label class="chip">
+          <input id="tip0" type="radio" name="tip" value="0">
+          <span><b aria-hidden="true">✓</b>0%</span>
+        </label>
+        <label class="chip">
+          <input id="tip15" type="radio" name="tip" value="15" checked>
+          <span><b aria-hidden="true">✓</b>15%</span>
+        </label>
+        <label class="chip">
+          <input id="tip18" type="radio" name="tip" value="18">
+          <span><b aria-hidden="true">✓</b>18%</span>
+        </label>
+        <label class="chip">
+          <input id="tip20" type="radio" name="tip" value="20">
+          <span><b aria-hidden="true">✓</b>20%</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="summary">
+      <div class="summary-row">
+        <span id="tip-amount-label">Tip amount</span>
+        <output id="tip-amount" for="subtotal tip0 tip15 tip18 tip20" aria-labelledby="tip-amount-label"
+                aria-live="polite" aria-atomic="true">$1.88</output>
+      </div>
+      <div class="summary-row">
+        <span id="total-label">Total with tip</span>
+        <output id="total" for="subtotal tip0 tip15 tip18 tip20" aria-labelledby="total-label"
+                aria-live="polite" aria-atomic="true">$14.38</output>
+      </div>
+    </div>
+  </main>
+  <script>
+    const subtotal = document.getElementById('subtotal');
+    const tipAmount = document.getElementById('tip-amount');
+    const total = document.getElementById('total');
+    const error = document.getElementById('error');
+    const tips = [...document.querySelectorAll('input[name="tip"]')];
+    const wholeDollars = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+    function readCents(value) {
+      const amount = value.trim();
+      if (!/^(?:[0-9]+(?:\.[0-9]{0,2})?|\.[0-9]{1,2})$/.test(amount)) return 0n;
+      const [dollars, fraction = ''] = amount.split('.');
+      return BigInt(dollars || '0') * 100n + BigInt(fraction.padEnd(2, '0'));
+    }
+
+    function formatCents(cents) {
+      const dollars = wholeDollars.format(cents / 100n);
+      const remainder = String(cents % 100n).padStart(2, '0');
+      return '$' + dollars + '.' + remainder;
+    }
+
+    function render() {
+      const cents = readCents(subtotal.value);
+      const invalid = cents === 0n;
+      subtotal.setAttribute('aria-invalid', String(invalid));
+      error.textContent = invalid ? 'Enter an amount above $0 with up to two decimal places.' : '';
+
+      if (invalid) {
+        tipAmount.textContent = '';
+        total.textContent = '';
+        return;
+      }
+
+      const percent = BigInt(tips.find(tip => tip.checked).value);
+      const tipCents = (cents * percent + 50n) / 100n;
+      tipAmount.textContent = formatCents(tipCents);
+      total.textContent = formatCents(cents + tipCents);
+    }
+
+    subtotal.addEventListener('input', render);
+    tips.forEach(tip => tip.addEventListener('change', render));
+    render();
+  </script>
+</body>
+</html>

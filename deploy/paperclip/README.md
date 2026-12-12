@@ -77,11 +77,11 @@ Legacy process installations use the existing native delivery supervisor and the
 
 ## A bounded native delivery check
 
-Use [the operator trial](trial.py) only for the approved TIP-2 synthetic example in an idle private lab. The environment must provide the same supervisor, browser and Vercel configuration as the worker. Use the host operator account with access to the pinned gVisor browser. No agent receives these service credentials.
+Use [the operator trial](trial.py) for the approved Pocket Tip exercises in an idle Darkroom Engineering project. The CLI defaults to the TIP-2 selector patch. The environment must provide the same supervisor, browser and Vercel configuration as the worker. Use the host operator account with access to the pinned gVisor browser. No agent receives these service credentials.
 
 ```sh
-python -m deploy.paperclip.audit --lab
-python -m deploy.paperclip.trial --lab "$LAB_COMPANY_UUID" --project "$LAB_PROJECT_UUID"
+python -m deploy.paperclip.audit --primary
+python -m deploy.paperclip.trial --primary "$COMPANY_UUID" --project "$PROJECT_UUID"
 ```
 
 Check the IDs first. This command can spend subscription quota and publish the allowed sample on a public staging URL. It expects a dedicated, already configured Vercel project with a matching scope marker, no Git trigger and no access changes. On a fresh project Vercel can promote the first upload even with a staging request. On an empty, scoped Darkroom project, the deployment client sends only an empty 404 page first. It waits for the provider to confirm the target. A promoted marker establishes a harmless production baseline. An uncertain result stops the release before product upload. For an existing, identical preview it verifies the bytes again. For a new preview it checks that the production binding stays unchanged. The check does not provision new hosting.
@@ -90,11 +90,28 @@ Paperclip owns each issue, Codex run, assigned skill, VM lease and saved answer.
 
 A rejected or duplicate run stops the command. Inspect the task tree before retrying. A normal exit restores the original interactive settings. After a host interruption inspect open runs and restore disabled demand switches on idle roles. Keep timers off. The five results must match the saved descriptions, agent IDs, issue IDs and revision. Missing evidence requires investigation. Never delete history to repeat a paid step.
 
+### Pause and resume the breakdown example
+
+TIP-3 starts with the reviewed TIP-2 page. The Developer returns a complete page. The normal first stop is a request to review the SHA-256 after the independent browser check and Reviewer approval. The orchestration command keeps the root in backlog, closes successful stages and restores interactive demand on exit. If a reviewer rejects the page, the review stays in backlog and publication remains unavailable. Look for the reason on that task.
+
+```sh
+python -m deploy.paperclip.trial --primary "$COMPANY_UUID" --project "$PROJECT_UUID" --example breakdown
+```
+
+Review the exact HTML from the Developer assignment, the checks and the verdict. Confirm that the content is synthetic and safe for public staging. Set `REVIEWED_SHA256` to the digest of those approved bytes. Never feed the command's output into its approval flag automatically. A different revision requires fresh review.
+
+```sh
+python -m deploy.paperclip.trial --primary "$COMPANY_UUID" --project "$PROJECT_UUID" --example breakdown --approve-preview-sha "$REVIEWED_SHA256"
+python -m deploy.paperclip.trial --primary "$COMPANY_UUID" --project "$PROJECT_UUID" --example breakdown --verify-only
+```
+
+A completed root always uses the read-only path. The check requires a saved preview receipt by the operator account. It reconstructs the page, reruns isolated browser checks and compares the two verdicts. It makes no hosting calls. Linked child events and known completed system recoveries cannot provide an assignment result. Each stage needs exactly one successful assignment. Use the individual **Result and usage** documents to count recoveries separately. [What happened on the first run](../../journal/2026-12-12-breakdown.md).
+
 ## Product migration check
 
 Run the [installation audit](../../docs/releases.md) in the trusted operator environment. Keep the original role IDs and save their active configuration revision IDs for recovery. Confirm there is no pending work. Schedule a maintenance window for staging.
 
-1. In the private project, register a credential-free checkout under `/var/lib/darkroom-paperclip/projects/<Paperclip project UUID>` as the primary workspace. Remove remotes containing credentials. Set shared workspace concurrency to serialize, disable per-issue overrides and restrict membership to the team. Keep Lab separate.
+1. In the private project, register a credential-free checkout under `/var/lib/darkroom-paperclip/projects/<Paperclip project UUID>` as the primary workspace. Remove remotes containing credentials. Set shared workspace concurrency to serialize, disable per-issue overrides and restrict membership to the team. Keep Darkroom Engineering separate.
 2. Use Paperclip's OpenAI connection flow in the target company. Grant only its four agents. ChatGPT sign-in is independent in each company. A saved API key may be ineligible for Codex. A successful provider request is required to prove access.
 3. In Paperclip set an active company budget in billed cents per UTC calendar month. Studio uses $50, warning at 80%, hard stop, blocked unpriced calls and a $0.50 reservation per run. A reservation is an estimate. A task can have several runs and a run can exceed the estimate. Included subscription usage can display $0. Watch tokens and the provider's quota separately.
 4. Run `python -m deploy.paperclip.cutover --project "$LOCAL_PROJECT_UUID" --connection "$CONNECTION_UUID"`. This reads the checkout's role and skill pins, agent settings and grants. Exit 2 reports configuration gaps. Check the latest PM status separately. An empty list of settings gaps alone cannot certify delivery.

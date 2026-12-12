@@ -1323,3 +1323,86 @@ def primary_team_policy(w):
         assert permissions["authorizationPolicy"]["trustBoundary"] == {
             "mode": "low_trust_review", "companyId": primary["id"], "projectIds": [project["id"]]
         }
+
+
+@given(r"a static implementation with (matching|absent|different|rejected|unchecked) staging authorization", pattern=True)
+def static_approval(w, authorization):
+    from hashlib import sha256
+
+    w.implementation = b"<!doctype html><title>Example</title>"
+    digest = sha256(w.implementation).hexdigest()
+    w.authorized = {"different": "c" * 64, "absent": None}.get(authorization, digest)
+    w.evidence = {"passed": authorization != "unchecked", "sha256": digest}
+    w.verdict = ("REJECT " if authorization == "rejected" else "APPROVE ") + digest
+    w.provider_fixture = True
+
+
+@when("the operator requests publication of the checked implementation")
+def try_static_release(w):
+    from unittest.mock import patch
+
+    from deploy.paperclip import trial
+
+    with patch.object(trial, "preview") as publish:
+        try:
+            trial.release({}, w.implementation, w.evidence, w.verdict, w.authorized)
+        except RuntimeError as exc:
+            assert "staging" in str(exc)
+        w.upload_count = publish.call_count
+
+
+@then(r"the staging client is called (\d+) times", pattern=True)
+def static_uploads(w, times):
+    assert w.upload_count == int(times)
+
+
+@given(r"a synthetic change with a (positive|negative) independent review and no staging consent", pattern=True)
+def pending_consent(w, verdict):
+    from hashlib import sha256
+
+    from .trial_fixture import Board
+
+    w.provider_fixture = True
+    w.board = Board()
+    html = "<!doctype html><html><title>Private</title></html>"
+    w.board.patch = "```html\n" + html + "\n```"
+    w.board.digest = sha256(html.encode()).hexdigest()
+    w.board.verdict = "APPROVE" if verdict == "positive" else "REJECT"
+
+
+@when("the operator runs the change until the first stop")
+def run_until_paused(w):
+    from unittest.mock import patch
+
+    from deploy.paperclip import rehearsal, trial
+
+    evidence = dict(passed=True, sha256=w.board.digest, summary="fixture")
+    with (
+        patch.object(trial, "audit", return_value=w.board.team),
+        patch.object(rehearsal, "audit", return_value=w.board.team),
+        patch.object(trial, "check_team", return_value=[]),
+        patch.object(trial, "check", return_value=evidence),
+        patch.object(trial, "preview") as staging,
+        patch.object(trial, "print"),
+    ):
+        try:
+            trial.run(w.board, "lab", "project", name="breakdown")
+        except RuntimeError as exc:
+            w.stop = str(exc)
+        else:
+            raise AssertionError("The operator did not stop")
+        w.upload_count = staging.call_count
+
+
+@then("the root waits in backlog and the design and implementation are done")
+def pause_without_repair(w):
+    assert [i["status"] for i in w.board.issues[:3]] == ["backlog", "done", "done"]
+
+
+@then(r"the review is (done|backlog) with four assignments, restored demand and no staging upload", pattern=True)
+def pause_review(w, status):
+    assert w.board.issues[3]["status"] == status
+    assert ("before staging" if status == "done" else "Review stopped") in w.stop
+    assert len(w.board.runs) == 4 and w.upload_count == 0
+    for aid in w.board.team["roles"].values():
+        assert w.board.rows["agents/" + aid]["runtimeConfig"]["heartbeat"]["wakeOnDemand"]

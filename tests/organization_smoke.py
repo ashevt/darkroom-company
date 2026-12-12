@@ -27,6 +27,83 @@ def wait(fetch):
     raise AssertionError("No automatic continuation within 64 seconds")
 
 
+def check_staging_pause(root, client, team):
+    """Exercise the real wake switches, issue statuses, recovery and saved answers."""
+    from deploy.paperclip import rehearsal, trial
+
+    cid, pid = team["company_id"], team["project_id"]
+    agents = team["agents"]
+    info = dict(company=cid, project=pid, roles=list(agents), **agents)
+    spec = trial.example("breakdown")
+    html = "<!doctype html><html>Fixture</html>"
+    digest = trial.sha(html.encode())
+    answers = [
+        "TIP-3 Given a bill When valid Then show tip",
+        "Design",
+        "```html\n" + html + "\n```",
+        "APPROVE " + digest,
+        "ACCEPT " + digest,
+    ]
+    (root / "trial-answers.json").write_text(
+        json.dumps(
+            {
+                f"{spec.title} · {i} · {label}": answer
+                for i, ((_, label, _), answer) in enumerate(
+                    zip(spec.stages, answers, strict=True), 1
+                )
+            }
+        )
+    )
+    api = client._request
+
+    def fixture(method, path, *args, **kwargs):
+        row = api(method, path, *args, **kwargs)
+        if (
+            method == "GET"
+            and path.startswith("heartbeat-runs/")
+            and row["status"] == "succeeded"
+        ):
+            row["usageJson"] = {"billingType": "subscription_included"}
+        return row
+
+    def states():
+        return sorted(
+            (item["title"], item["status"])
+            for item in api("GET", f"companies/{cid}/issues")
+            if item["title"].startswith(spec.title)
+        )
+
+    with (
+        patch.object(client, "_request", fixture),
+        patch.object(trial, "audit", return_value=info),
+        patch.object(rehearsal, "audit", return_value=info),
+        patch.object(trial, "check_team", return_value=[]),
+        patch.object(trial, "image", return_value="image"),
+        patch.object(
+            trial,
+            "check",
+            return_value=dict(passed=True, sha256=digest, summary="fixture"),
+        ),
+        patch.object(
+            trial, "preview", return_value="https://fixture.vercel.app"
+        ) as publish,
+    ):
+        try:
+            trial.run(client, cid, pid, name="breakdown")
+        except RuntimeError as exc:
+            assert str(exc).endswith("before staging " + digest), exc
+        else:
+            raise AssertionError("Unapproved preview")
+        publish.assert_not_called()
+        assert [s for _, s in states()] == ["backlog", "done", "done", "done"], states()
+        result = trial.run(client, cid, pid, name="breakdown", authorized_sha=digest)
+        assert trial.run(client, cid, pid, name="breakdown") == result
+        publish.assert_called_once()
+    assert [s for _, s in states()] == ["done"] * 5
+    assert len(api("GET", f"companies/{cid}/heartbeat-runs")) == 5
+    print("Staging pause and replay passed on five native assignments", flush=True)
+
+
 def exercise(root, url, count):
     cfg = dict(
         line.split("=", 1)
@@ -122,6 +199,7 @@ def exercise(root, url, count):
         ids[role] = a["id"]
         post(pr + "/access-members", subjectType="agent", subjectId=a["id"])
     wait(lambda: all(ready(i) for i in ids.values()))
+    check_staging_pause(root, client, team)
     from hashlib import sha256
 
     previous = {role: sha256(("Prior " + role).encode()).hexdigest() for role in ids}
@@ -168,7 +246,7 @@ def exercise(root, url, count):
         api("POST", b + "issues", row)
         for row in org.changes(team, parent, ["Worktree A", "Worktree B"])
     ]
-    for label, x in zip("AB", children):
+    for label, x in zip("AB", children, strict=True):
         (root / (label + ".txt.expected")).write_text(x["id"])
     join = api("POST", b + "issues", org.integration(team, parent, children))
     assert join["status"] == "blocked"

@@ -1,4 +1,4 @@
-"""TIP-1. Run reviewed static HTML offline. Use the browser box for new model output."""
+"""Run reviewed static HTML offline. Use the browser box for new model output."""
 
 import hashlib
 import json
@@ -7,7 +7,11 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-tip18 = "--tip18" in sys.argv
+if not __debug__:
+    sys.exit("Enable assertions to check a mobile example.")
+
+breakdown = "--breakdown" in sys.argv
+tip18 = breakdown or "--tip18" in sys.argv
 html = sys.stdin.buffer.read()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("DARKROOM_CHROMIUM") or None)
@@ -31,7 +35,20 @@ with sync_playwright() as pw:
         def visible(page=page):
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
 
+        def split(expected, page=page):
+            if not breakdown:
+                return
+            amount = page.locator("#tip-amount")
+            assert amount.inner_text().strip() == expected
+            assert amount.evaluate(
+                "el=>el.getBoundingClientRect().bottom <= document.querySelector('#total').getBoundingClientRect().top"
+            )
+            assert (
+                page.get_by_role("status", name="Tip amount", exact=True).count() == 1
+            )
+
         visible()
+        split("$1.88")
         assert total.inner_text().strip() == "$14.38"
         assert page.get_by_role("textbox", name="Bill amount (USD)").count() == 1
         assert field.bounding_box()["height"] >= 44
@@ -50,7 +67,11 @@ with sync_playwright() as pw:
             page.keyboard.press("ArrowRight")
         assert total.inner_text().strip() == "$15.00"
         page.keyboard.press("ArrowLeft")
-        for tip, value in [(20, "$15.00"), (0, "$12.50"), (15, "$14.38")]:
+        for tip, value, amount in [
+            (20, "$15.00", "$2.50"),
+            (0, "$12.50", "$0.00"),
+            (15, "$14.38", "$1.88"),
+        ]:
             option = page.locator("#tip" + str(tip))
             target = option.locator("..")
             assert (
@@ -58,14 +79,17 @@ with sync_playwright() as pw:
             )
             assert min(target.bounding_box()[k] for k in ("height", "width")) >= 44
             target.tap()
+            split(amount)
             assert total.inner_text().strip() == value
             visible()
         if tip18:
             chip = page.get_by_role("radio", name="18%", exact=True).locator("..")
             assert min(chip.bounding_box()[k] for k in ("height", "width")) >= 44
             chip.tap()
+            split("$2.25")
             assert total.inner_text().strip() == "$14.75"
             field.fill("0.25")
+            split("$0.05")
             assert total.inner_text().strip() == "$0.30"
             page.locator("#tip15").locator("..").tap()
             visible()
@@ -73,8 +97,12 @@ with sync_playwright() as pw:
             field.fill(raw)
             assert error.is_visible() and error.inner_text().strip()
             assert "$14.38" not in total.inner_text()
+            if breakdown:
+                assert not total.inner_text().strip()
+                assert not page.locator("#tip-amount").inner_text().strip()
             visible()
         field.fill("1.10")
+        split("$0.17")
         assert total.inner_text().strip() == "$1.27"
         assert not error.is_visible() or not error.inner_text().strip()
         assert not errors
@@ -86,6 +114,11 @@ print(
             sha256=hashlib.sha256(html).hexdigest(),
             passed=True,
             summary=(
+                "Separate tip $1.88 at 15%, $0.05 on $0.25 at 18%, zero tip, accessible label and stale amounts checked. "
+                if breakdown
+                else ""
+            )
+            + (
                 "18% via keyboard and touch, $12.50 gives $14.75 and $0.25 gives $0.30. "
                 if tip18
                 else ""

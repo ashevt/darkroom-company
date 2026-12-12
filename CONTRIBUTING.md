@@ -25,6 +25,8 @@ python -m playwright install chromium
 
 The check runs Ruff, validates the portable archive, compiles and executes the specifications, runs the unit suite and checks whitespace. Pass `--json /tmp/acceptance.json` to save the business results. Set `PAPERCLIP_TEST_SERVER` to the absolute npm server entry point to include the two native server exercises in sequence. The agent CLI in the organization exercise is synthetic. Neither exercise uses a real subscription.
 
+If `chromium` is on your path, the check also opens the reviewed Pocket Tip page offline at three phone widths. The worker tests for arbitrary code require a sandbox-capable Chromium installation or a configured gVisor worker. Leave `DARKROOM_CHROMIUM` unset on a machine without that isolation and run the two skipped tests on the worker before release.
+
 ## Check a Paperclip upgrade
 
 The [native smoke test](tests/company_smoke.py) needs an installed upstream server with embedded PostgreSQL libraries restored. Running `./paperclip --version` installs the CLI and its server dependencies. Use a non-root account. Run from the repository root with the virtual environment active.

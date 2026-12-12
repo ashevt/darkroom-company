@@ -50,6 +50,38 @@ class ResultTests(unittest.TestCase):
         self.assertEqual(1, client._request.call_count)
         client.attach_preview.assert_not_called()
 
+    def test_receipt_cache_follows_only_the_current_company_window(self):
+        client = Mock()
+        cid, pid, iid = (str(uuid4()) for _ in range(3))
+        agent = lab_results.reference_agent_ids(cid)["pm"]
+        run = dict(
+            id=str(uuid4()),
+            companyId=cid,
+            agentId=agent,
+            issueId=iid,
+            status="succeeded",
+        )
+        current = [run]
+        project = dict(id=pid, companyId=cid, visibility="private")
+        client._request.side_effect = lambda method, path: (
+            project if path.startswith("projects/") else current
+        )
+        seen = {"old": {"obsolete"}}
+        with patch.object(
+            lab_results, "publish", side_effect=[False, True, True]
+        ) as write:
+            lab_results.sync(client, cid, pid, seen)
+            self.assertEqual(seen, {})
+            lab_results.sync(client, cid, pid, seen)
+            lab_results.sync(client, cid, pid, seen)
+            self.assertEqual(write.call_count, 2)
+            current.append(dict(run, id=str(uuid4())))
+            lab_results.sync(client, cid, pid, seen)
+            self.assertEqual(write.call_count, 3)
+            project["id"] = "different"
+            with self.assertRaises(lab_results.PaperclipError):
+                lab_results.sync(client, cid, pid, seen)
+
     def test_native_only_project_outputs_with_verified_origin(self):
         client = Mock()
         iid = str(uuid4())
@@ -81,7 +113,9 @@ class ResultTests(unittest.TestCase):
                     body, createdByUserId="owner", updatedByUserId="owner"
                 )
             if url.startswith("heartbeat-runs/"):
-                return dict(companyId="one", issueId=iid, agentId="d")
+                return dict(
+                    companyId="one", issueId=iid, agentId="d", id=url.split("/")[-1]
+                )
             if url not in store:
                 raise lab_results.PaperclipError("missing", 404)
             return store[url]

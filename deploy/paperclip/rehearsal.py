@@ -1,6 +1,7 @@
 """One operator-requested step at a time in the private synthetic lab."""
 
 import hashlib
+from uuid import UUID
 
 from deploy.paperclip.pilot import stage
 from factory.results import mock
@@ -71,6 +72,121 @@ def demand(api, path, on):
             raise RuntimeError("Verify demand switch")
 
 
+def _check_issue(issue, cid, pid, title, aid, parent, prompt):
+    expected = {
+        "companyId": cid,
+        "projectId": pid,
+        "title": title,
+        "assigneeAgentId": aid,
+        "parentId": parent,
+        "description": prompt,
+    }
+    if (
+        issue.get("archivedAt")
+        or issue.get("status") not in {"todo", "backlog", "in_progress", "done"}
+        or any(issue.get(k) != v for k, v in expected.items())
+    ):
+        raise RuntimeError("Task changed")
+
+
+def _dispatch(client, cid, pid, title, aid, parent, prompt, key):
+    api = client._request
+    path = "agents/" + aid
+    # Assignment and comments share one wake switch. Avoid an extra auto-run.
+    original = api("GET", path)["runtimeConfig"]["heartbeat"]["wakeOnDemand"]
+    try:
+        demand(api, path, False)
+        issue = client.create_issue(
+            cid,
+            pid,
+            title=title,
+            description=prompt,
+            key=key,
+            assignee_id=aid,
+            parent_id=parent,
+        )
+        _check_issue(issue, cid, pid, title, aid, parent, prompt)
+        if api("GET", "issues/" + issue["id"] + "/runs"):
+            raise RuntimeError("Existing run found. Check issue history")
+        demand(api, path, True)
+        run = api(
+            "POST",
+            path + "/wakeup",
+            {
+                "source": "on_demand",
+                "triggerDetail": "manual",
+                "reason": "issue_assigned",
+                "payload": {"issueId": issue["id"]},
+                "forceFreshSession": True,
+                "idempotencyKey": key,
+            },
+        )
+        return issue["identifier"], run.get("id"), issue["id"]
+    finally:
+        demand(api, path, original)
+
+
+def _assignment(api, runs, iid, aid, cid):
+    """The issue timeline can include child links and Paperclip recovery runs."""
+    assigned = []
+    for row in runs:
+        if row.get("contextIssueId") != iid:
+            continue
+        if row.get("agentId") != aid or row.get("adapterType") != "codex_local":
+            raise RuntimeError("Check native run identity")
+        if row.get("invocationSource") == "on_demand":
+            assigned.append(row)
+            continue
+        rid = str(UUID(row["runId"]))
+        full = api("GET", "heartbeat-runs/" + rid)
+        if (
+            row.get("invocationSource") != "automation"
+            or (
+                full.get("id"),
+                full.get("companyId"),
+                full.get("issueId"),
+                full.get("agentId"),
+            )
+            != (rid, cid, iid, aid)
+            or full.get("invocationSource") != "automation"
+            or full.get("triggerDetail") != "system"
+            or full.get("status") not in {"succeeded", "cancelled"}
+            or (full.get("contextSnapshot") or {}).get("wakeReason")
+            not in {
+                "issue_disposition_repair",
+                "issue_blockers_resolved",
+                "issue_review_path_lost",
+            }
+        ):
+            raise RuntimeError("Inspect unexpected automation")
+    if len(assigned) != 1:
+        raise RuntimeError("Expected one assignment for this stage")
+    return assigned[0]
+
+
+def _answer(api, issue, aid, cid, *, strict):
+    ip = "issues/" + issue["id"]
+    runs = api("GET", ip + "/runs")
+    if strict:
+        run = _assignment(api, runs, issue["id"], aid, cid)
+    else:
+        (run,) = runs
+    if run["agentId"] != aid or run["status"] != "succeeded":
+        raise RuntimeError("Inspect " + issue["identifier"])
+    (comment,) = [
+        c
+        for c in api("GET", ip + "/comments")
+        if c.get("createdByRunId") == run["runId"]
+        and c.get("authorAgentId") == aid
+        and (not strict or (c.get("companyId"), c.get("issueId")) == (cid, issue["id"]))
+        and not c.get("deletedAt")
+    ]
+    body = comment["body"].strip()
+    if not body or len(body) > 32000:
+        raise RuntimeError("Check output size")
+    return run, body
+
+
 def step(
     client,
     number,
@@ -120,81 +236,24 @@ def step(
                 )
             ):
                 raise RuntimeError("Check preceding tasks or active runs")
-            # Assignment and comments share one wake switch. Avoid an extra auto-run.
-            original = api("GET", path)["runtimeConfig"]["heartbeat"]["wakeOnDemand"]
-            try:
-                demand(api, path, False)
-                key = f"{key_prefix}-{pid}-{index}"
-                issue = client.create_issue(
-                    cid,
-                    pid,
-                    title=title,
-                    description=prompt,
-                    key=key,
-                    assignee_id=aid,
-                    parent_id=parent,
-                )
-                if (
-                    issue["projectId"] != pid
-                    or issue["assigneeAgentId"] != aid
-                    or issue["description"] != prompt
-                ):
-                    raise RuntimeError("Check issue binding")
-                if api("GET", "issues/" + issue["id"] + "/runs"):
-                    raise RuntimeError("Existing run found. Check issue history")
-                demand(api, path, True)
-                run = api(
-                    "POST",
-                    path + "/wakeup",
-                    {
-                        "source": "on_demand",
-                        "triggerDetail": "manual",
-                        "reason": "issue_assigned",
-                        "payload": {"issueId": issue["id"]},
-                        "forceFreshSession": True,
-                        "idempotencyKey": key,
-                    },
-                )
-                return issue["identifier"], run.get("id"), run.get("status")
-            finally:
-                demand(api, path, original)
+            return _dispatch(
+                client,
+                cid,
+                pid,
+                title,
+                aid,
+                parent,
+                prompt,
+                f"{key_prefix}-{pid}-{index}",
+            )
         (issue,) = matches
         issue = api(
             "GET", "issues/" + issue["id"]
         )  # list responses clip long descriptions
-        if (
-            issue["projectId"],
-            issue["title"],
-            issue["companyId"],
-            issue["assigneeAgentId"],
-            issue.get("parentId"),
-            issue["description"],
-        ) != (pid, title, cid, aid, parent, prompt) or issue.get("status") in (
-            "cancelled",
-            "blocked",
-        ):
-            raise RuntimeError("Task changed")
+        _check_issue(issue, cid, pid, title, aid, parent, prompt)
         if index == 0:
             parent = issue["id"]
-        ip = "issues/" + issue["id"]
-        (run,) = api("GET", ip + "/runs")
-        if expected_team and (
-            run.get("adapterType") != "codex_local"
-            or run.get("contextIssueId") != issue["id"]
-        ):
-            raise RuntimeError("Check native run identity")
-        if run["agentId"] != aid or run["status"] != "succeeded":
-            raise RuntimeError("Inspect " + issue["identifier"])
-        (comment,) = [
-            c
-            for c in api("GET", ip + "/comments")
-            if c.get("createdByRunId") == run["runId"]
-            and c.get("authorAgentId") == aid
-            and not c.get("deletedAt")
-        ]
-        body = comment["body"].strip()
-        if not body or len(body) > 32000:
-            raise RuntimeError("Check output size")
+        run, body = _answer(api, issue, aid, cid, strict=bool(expected_team))
         if records is not None:
             records[index] = (issue, run["runId"], body)
         if index == 2:

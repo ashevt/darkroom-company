@@ -187,13 +187,16 @@ class ProviderFixture:
             return self.repository
 
         self.git.api = api
-        for name in ("head", "read", "change", "pr", "accept"):
 
-            def local(repository, *args, method=getattr(w.product, name)):
+        def bind(method):
+            def local(repository, *args):
                 assert repository.get("id") == "42"
                 return method(w.repo, *args)
 
-            setattr(self.git, name, local)
+            return local
+
+        for name in ("head", "read", "change", "pr", "accept"):
+            setattr(self.git, name, bind(getattr(w.product, name)))
         self.deployments = {}
         self.production = None
         self.host = False

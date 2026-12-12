@@ -76,7 +76,7 @@ def ledger_line(db, company, project, key):
         return ""
     if any(r[0] != "settled" or None in r[1:] for r in rows):
         return "Usage pending reconciliation"
-    total, cached, output, micros = map(sum, zip(*(r[1:] for r in rows)))
+    total, cached, output, micros = map(sum, zip(*(r[1:] for r in rows), strict=True))
     return usage_line(
         dict(
             inputTokens=total - cached,

@@ -27,7 +27,7 @@ def publish(client, company, project, iid, agents):
     api = client._request
     path = "issues/" + str(UUID(iid))
     issue = api("GET", path)
-    if not bound(issue, company, project):
+    if issue.get("id") != iid or not bound(issue, company, project):
         return False
     runs = {}
     for row in api("GET", path + "/runs"):
@@ -55,7 +55,13 @@ def publish(client, company, project, iid, agents):
         rid = str(UUID(row["runId"]))
         # The issue list normalizes away model, pricing and caching provenance.
         full = api("GET", "heartbeat-runs/" + rid)
-        if (full.get("companyId"), full.get("issueId"), full.get("agentId")) != (
+        if (
+            full.get("id"),
+            full.get("companyId"),
+            full.get("issueId"),
+            full.get("agentId"),
+        ) != (
+            rid,
             company,
             iid,
             row["agentId"],
@@ -116,9 +122,15 @@ def publish(client, company, project, iid, agents):
 def sync(client, company, project, seen):
     api = client._request
     info = api("GET", "projects/" + project)
-    if info.get("companyId") != company or info.get("visibility") != "private":
+    if (info.get("id"), info.get("companyId"), info.get("visibility")) != (
+        project,
+        company,
+        "private",
+    ):
         raise PaperclipError("Lab project boundary changed")
-    agents = {ident: TEAM_NAMES[role] for role, ident in reference_agent_ids(company).items()}
+    agents = {
+        ident: TEAM_NAMES[role] for role, ident in reference_agent_ids(company).items()
+    }
     recent = api("GET", f"companies/{company}/heartbeat-runs?limit=100&summary=true")
     pending = {}
     for row in recent:
@@ -129,6 +141,9 @@ def sync(client, company, project, seen):
             and row.get("status") in FINISHED
         ):
             pending.setdefault(row["issueId"], set()).add(row["id"])
+    # The worker lives across projects and restarts. Retain only the current poll window.
+    for iid in seen.keys() - pending.keys():
+        del seen[iid]
     for iid, ids in pending.items():
         if seen.get(iid) == ids:
             continue

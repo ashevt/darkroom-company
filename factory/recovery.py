@@ -250,7 +250,7 @@ def status(db):
         if _table(db, table):
             rows = db.execute(query)
             fields = [col[0] for col in rows.description]
-            pending[key] = [dict(zip(fields, row)) for row in rows]
+            pending[key] = [dict(zip(fields, row, strict=True)) for row in rows]
     restored = None
     if _table(db, "dr_restore"):
         row = db.execute(
@@ -258,7 +258,7 @@ def status(db):
         ).fetchone()
         if row:
             restored = dict(
-                zip(("snapshot_sha256", "captured_at", "restored_at", "resumed_at", "reconciliation"), row)
+                zip(("snapshot_sha256", "captured_at", "restored_at", "resumed_at", "reconciliation"), row, strict=True)
             )
     return {"paused": paused(db), "checkpoint": restored, "unconfirmed": pending}
 

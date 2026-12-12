@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The English contract has 75 clauses and 180 compiled examples. The [reference organization run](acceptance-primary.json) exercises isolation, hiring approval, assignment and safe restaging. See the [operator evidence](../journal/2026-12-12-primary.md) for the separate server checks.
+The [current report](acceptance-breakdown.json) covers 76 clauses and 187 compiled examples. All passed. Of those, 71 exercised local behavior and 116 used simulated provider responses. The [delivery journal](../journal/2026-12-12-breakdown.md) describes the separate live and disposable Paperclip checks. The strict runner rejects a change to the checked inputs during a run.
+
+The preceding contract had 75 clauses and 180 compiled examples. The [reference organization run](acceptance-primary.json) exercises isolation, hiring approval, assignment and safe restaging. See the [operator evidence](../journal/2026-12-12-primary.md) for the separate server checks.
 
 The previous contract had 74 clauses and 175 compiled examples. The [team release run](acceptance-team.json) passed all 175. The [native browser exercise](../journal/2026-12-12-team-import.md) is separate.
 
@@ -10,6 +12,8 @@ The earlier pilot covered 68 clauses and 169 examples. The [native pilot run](ac
 
 Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 6d1e6c5. Fifty-eight exercised the local factory with authenticated sessions, SQLite, Git or Chromium. Sixty-three used controlled responses for an external model, identity, billing, deployment or Paperclip service. [Per-case evidence before the native membership change](acceptance-0639415.json) uses canonical IDs. The earlier 106-case [per-scenario record](acceptance-2026-12-11.json) retains the exact tested Git revision and input fingerprint.
 
+## Current coverage
+
 | Feature | Local factory | With provider fixtures | Unbound |
 | --- | ---: | ---: | ---: |
 | Access | 8 | 4 | 0 |
@@ -17,12 +21,12 @@ Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 
 | Discovery | 5 | 3 | 0 |
 | Growth | 7 | 1 | 0 |
 | Knowledge | 11 | 4 | 0 |
-| Native Paperclip | 7 | 59 | 0 |
+| Native Paperclip | 7 | 71 | 0 |
 | Operations | 13 | 4 | 0 |
 | Organization | 4 | 0 | 0 |
 | Pilot | 0 | 3 | 0 |
 | Workspace | 0 | 24 | 0 |
-| **Total** | **71** | **104** | **0** |
+| **Total** | **71** | **116** | **0** |
 
 Run the structural audit and the [behavior runner](../specs/acceptance.py) separately. Every behavior case starts with a fresh factory and temporary product storage. The sessions exercise the actual authorization and CSRF checks. Git operations use a real, isolated local product. The runner blocks outbound Python network connections. Amounts in Then steps are independent expected values from the contract. For example, changing the expected cached-input charge from 2.20 to 3.20 makes the scenario fail on the same metered call. The [runner regressions](../tests/test_gherkin_behavior.py) exercise both this failure and selection of an unbound case.
 

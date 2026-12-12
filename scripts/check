@@ -8,7 +8,14 @@ python -m deploy.paperclip.company --zip
 python specs/check.py
 python specs/acceptance.py --strict "$@"
 python -m unittest discover -s tests
+# The reviewed Git example can also run on a development machine without
+# the worker's kernel sandbox. Keep the worker's security checks independent.
+if [ -n "${DARKROOM_CHROMIUM:-}" ] || command -v chromium >/dev/null 2>&1; then
+    DARKROOM_CHROMIUM="${DARKROOM_CHROMIUM:-$(command -v chromium)}" \
+        python examples/mobile/check_tip.py --breakdown < examples/mobile/pocket-tip-breakdown.html
+fi
 git diff --check
+git diff --cached --check
 
 # Each disposable Paperclip instance needs its own embedded PostgreSQL process.
 if [ -n "${PAPERCLIP_TEST_SERVER:-}" ]; then

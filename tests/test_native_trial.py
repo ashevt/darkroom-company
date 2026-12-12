@@ -7,106 +7,16 @@ from uuid import uuid4
 from deploy.paperclip import rehearsal, trial
 from deploy.paperclip.company import NAMES
 from deploy.paperclip.trial import preview as verify_preview
-
-PATCH = """```html
-<label class="chip"><input id="tip18" type="radio" name="tip" value="18">
-<span><b aria-hidden="true">✓</b>18%</span></label>
-```
-```css
-.choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-```"""
-
-
-class Board:
-    def __init__(self):
-        self.rows = {}
-        self.team = dict(company="lab", project="project", roles=NAMES, **NAMES)
-        self.runs = []
-        self.issues = []
-        self.comments = {}
-        self.verdict = "APPROVE"
-        self.rows["companies/lab/issues"] = self.issues
-        self.rows["companies/lab/heartbeat-runs"] = self.runs
-        for role in NAMES.values():
-            self.rows["agents/" + role] = {
-                "status": "idle",
-                "runtimeConfig": {"heartbeat": {"wakeOnDemand": True}},
-            }
-
-    def _request(self, method, path, body=None):
-        if method == "GET":
-            return self.rows[path]
-        if method == "PATCH":
-            self.rows[path].update(body)
-            return self.rows[path]
-        assert method == "POST" and path.endswith("/wakeup")
-        aid = path.split("/")[1]
-        iid = body["payload"]["issueId"]
-        rid = str(uuid4())
-        answers = [
-            "TIP-2 Given When Then",
-            "Design",
-            PATCH,
-            self.verdict + " " + self.digest,
-            "ACCEPT " + self.digest,
-        ]
-        answer = answers[len(self.runs)]
-        row = {
-            "id": rid,
-            "runId": rid,
-            "agentId": aid,
-            "status": "succeeded",
-            "adapterType": "codex_local",
-            "contextIssueId": iid,
-            "usageJson": {
-                "billingType": "subscription_included",
-                "inputTokens": 100,
-                "cachedInputTokens": 0,
-                "outputTokens": 50,
-            },
-        }
-        self.runs.append(row)
-        self.rows["heartbeat-runs/" + rid] = row
-        self.rows["issues/" + iid + "/runs"].append(row)
-        self.rows["issues/" + iid + "/comments"].append(
-            {"createdByRunId": rid, "authorAgentId": aid, "body": answer}
-        )
-        return row
-
-    def create_issue(
-        self, cid, pid, *, title, description, key, assignee_id, parent_id
-    ):
-        iid = str(uuid4())
-        issue = {
-            "id": iid,
-            "identifier": key,
-            "companyId": cid,
-            "projectId": pid,
-            "title": title,
-            "description": description,
-            "parentId": parent_id,
-            "assigneeAgentId": assignee_id,
-            "status": "in_progress",
-        }
-        self.issues.append(dict(issue, description=description[:1200]))
-        self.rows["issues/" + iid] = issue
-        self.rows["issues/" + iid + "/runs"] = []
-        self.rows["issues/" + iid + "/comments"] = []
-        return issue
-
-    def add_comment(self, iid, *, body, key):
-        self.comments[iid, key] = body
-
-    def update_issue(self, iid, *, status):
-        self.rows["issues/" + iid]["status"] = status
+from specs.steps.trial_fixture import PATCH, Board
 
 
 class Trial(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(trial, "print"))
         self.board = b = Board()
         b.digest = trial.sha(trial.build(PATCH).encode())
         self.publish = self.enterContext(
-            patch.object(trial, "preview", return_value="https://test.invalid")
+            patch.object(trial, "preview", return_value="https://demo.vercel.app")
         )
         self.enterContext(patch.object(trial, "image", return_value="preview"))
         self.enterContext(patch.object(trial, "check_team", return_value=[]))
@@ -146,8 +56,7 @@ class Trial(unittest.TestCase):
         trial.run(b, "lab", "project")
         self.publish.reset_mock()
         path = "issues/" + b.issues[0]["id"] + "/comments"
-        receipt = {"body": next(iter(b.comments.values()))}
-        b.rows[path].append(receipt)
+        receipt = b.rows[path][-1]
         with patch.object(b, "_request", wraps=b._request) as requests:
             result = trial.run(b, "lab", "project", verify_only=True)
             self.assertEqual(result[2], b.digest)
@@ -173,6 +82,68 @@ class Trial(unittest.TestCase):
         self.assertTrue(heartbeat()["wakeOnDemand"])
         rehearsal.step(self.board, 0)
         self.assertTrue(heartbeat()["wakeOnDemand"])
+
+    def test_approve_exact_source_then_resume_after_review(self):
+        b = self.board
+        html = "<!doctype html><html><title>Private candidate</title></html>"
+        b.patch = "```html\n" + html + "\n```"
+        b.digest = trial.sha(html.encode())
+        with patch.object(
+            trial,
+            "check",
+            return_value=dict(passed=True, sha256=b.digest, summary="checked"),
+        ):
+            for consent in (None, "b" * 64):
+                with self.assertRaisesRegex(RuntimeError, "before staging"):
+                    trial.run(
+                        b, "lab", "project", name="breakdown", authorized_sha=consent
+                    )
+                self.assertEqual(len(b.runs), 4)
+                self.assertEqual(
+                    [i["status"] for i in b.issues], ["backlog", "done", "done", "done"]
+                )
+                self.publish.assert_not_called()
+            result = trial.run(
+                b, "lab", "project", name="breakdown", authorized_sha=b.digest
+            )
+            with patch.object(b, "_request", wraps=b._request) as requests:
+                self.assertEqual(
+                    trial.run(b, "lab", "project", name="breakdown"), result
+                )
+                self.assertTrue(
+                    all(c.args[0] == "GET" for c in requests.call_args_list)
+                )
+            self.publish.assert_called_once_with(b.team, html.encode())
+            self.assertEqual(len(b.runs), 5)
+
+    def test_recovery_and_child_links_never_supply_the_deliverable(self):
+        b = self.board
+        result = trial.run(b, "lab", "project")
+        root, child = b.runs[:2]
+        path = "issues/" + root["issueId"]
+        rid = str(uuid4())
+        repair = dict(
+            root,
+            runId=rid,
+            id=rid,
+            invocationSource="automation",
+            triggerDetail="system",
+            contextSnapshot={"wakeReason": "issue_disposition_repair"},
+        )
+        b.rows["heartbeat-runs/" + rid] = repair
+        b.rows[path + "/runs"].extend([repair, child])
+        b.rows[path + "/comments"].append(
+            dict(b.rows[path + "/comments"][0], createdByRunId=rid, body="retry")
+        )
+        self.assertEqual(trial.run(b, "lab", "project"), result)
+        repair["contextSnapshot"]["wakeReason"] = "another_request"
+        with self.assertRaisesRegex(RuntimeError, "automation"):
+            trial.run(b, "lab", "project")
+        repair["contextSnapshot"]["wakeReason"] = "issue_disposition_repair"
+        b.rows[path + "/runs"].remove(root)
+        with self.assertRaisesRegex(RuntimeError, "assignment"):
+            trial.run(b, "lab", "project")
+        self.assertEqual(len(b.runs), 5)
 
     def test_rejection_keeps_preview_private(self):
         self.board.verdict = "REJECT"
@@ -231,3 +202,34 @@ class Trial(unittest.TestCase):
                     trial.run(b, "lab", "project")
                 self.assertEqual(len(b.runs), 1)
                 self.publish.assert_not_called()
+
+    def test_standalone_requires_exactly_one_full_html_document(self):
+        block = "```html\n<!doctype html><html></html>\n```"
+        for answer in ["", block + "\n" + block, block.replace("</html>", "")]:
+            with self.assertRaises(ValueError):
+                trial.standalone(answer)
+
+    def test_foreign_run_cannot_advance_to_design(self):
+        b = self.board
+        original = b._request
+
+        def request(method, path, data=None):
+            row = original(method, path, data)
+            if path.startswith("heartbeat-runs/"):
+                return dict(row, companyId="studio")
+            return row
+
+        with patch.object(b, "_request", side_effect=request):
+            with self.assertRaisesRegex(RuntimeError, "Inspect native run"):
+                trial.run(b, "lab", "project")
+        self.assertEqual(len(b.runs), 1)
+        self.publish.assert_not_called()
+
+    def test_archive_between_attempts_does_not_authorize_new_work(self):
+        b = self.board
+        rehearsal.step(b, 0)
+        b.rows["issues/" + b.issues[0]["id"]]["archivedAt"] = "now"
+        with self.assertRaisesRegex(RuntimeError, "Task changed"):
+            rehearsal.step(b, 1)
+        self.assertEqual(len(b.runs), 1)
+        self.publish.assert_not_called()

@@ -48,6 +48,7 @@ class ReleaseTests(unittest.TestCase):
             rows[path] = dict(
                 id=str(i),
                 identifier=str(i),
+                status="done",
                 title=title,
                 companyId="lab",
                 projectId="project",

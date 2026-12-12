@@ -29,7 +29,7 @@ Copy this into an agent with terminal access on your machine.
 
 ```text
 Set up Darkroom from https://github.com/ashevt/darkroom-company in a new
-local Paperclip organization named Example Studio. Read README.md and
+local Paperclip organization named Example Team. Read README.md and
 docs/releases.md. Reuse an existing local Paperclip if available. Otherwise
 use the pinned loopback quickstart. Verify the generated package and preview
 the import from company/ only. Stop if the name exists, the server is remote,
@@ -71,14 +71,14 @@ cd darkroom-company
 python3 -m deploy.paperclip.company
 ./paperclip company list
 ./paperclip company import ./company \
-  --target new --new-company-name "Example Studio" --dry-run
+  --target new --new-company-name "Example Team" --dry-run
 ```
 
 If the name is unused and the plan matches the team above, apply **once**. A second new-company import can create a second organization.
 
 ```sh
 ./paperclip company import ./company \
-  --target new --new-company-name "Example Studio" --yes
+  --target new --new-company-name "Example Team" --yes
 ```
 
 ### Before the first run
@@ -102,6 +102,12 @@ Importing the team does not set up a deployment account, a browser, hosting, a s
 | PM | The tested revision, evidence, remaining gaps and a link when a preview is available. |
 
 If the browser was unavailable, say which check is still open. A passing arithmetic test says nothing about the mobile keyboard.
+
+### Inspect a finished example
+
+In [Pocket Tip](examples/mobile/README.md#pocket-tip-breakdown) a diner enters $0.25 and picks 18%. Half a cent makes a visible difference. The tip must round up to $0.05 and the total must be $0.30. Open the [saved page](examples/mobile/pocket-tip-breakdown.html) locally and try clearing the bill.
+
+The [delivery journal](journal/2026-12-12-breakdown.md) follows that change through five assignments. It also shows where recovery work consumed more tokens than the feature itself, how the team paused at the publication decision and what we could reproduce on a disposable Paperclip server.
 
 ## What makes the team reusable
 

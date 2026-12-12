@@ -341,3 +341,29 @@ Feature: Private Paperclip projections
       | disabled hiring approval        |
       | a second task assigner          |
       | a renamed reference company     |
+
+  @covers_DR-2.25 @covers_DR-2.19
+  Scenario Outline: Release only the reviewed, authorized static revision
+    Given a static implementation with <authorization> staging authorization
+    When the operator requests publication of the checked implementation
+    Then the staging client is called <times> times
+
+    Examples:
+      | authorization | times |
+      | matching      | 1     |
+      | absent        | 0     |
+      | different     | 0     |
+      | rejected      | 0     |
+      | unchecked     | 0     |
+
+  @covers_DR-2.25
+  Scenario Outline: Leave no unattended execution at a staging pause
+    Given a synthetic change with a <verdict> independent review and no staging consent
+    When the operator runs the change until the first stop
+    Then the root waits in backlog and the design and implementation are done
+    And the review is <status> with four assignments, restored demand and no staging upload
+
+    Examples:
+      | verdict  | status  |
+      | positive | done    |
+      | negative | backlog |

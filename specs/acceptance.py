@@ -51,6 +51,7 @@ def input_digest():
     files.update((ROOT / "deploy/paperclip/skills").rglob("SKILL.md"))
     files.update((ROOT / "examples/mobile").glob("*.py"))
     files.update((ROOT / "examples/mobile").glob("*.html"))
+    files.update((ROOT / "examples/mobile").glob("*.md"))
     pilot = ROOT / "deploy" / "paperclip"
     for directory, names in (
         (pilot, ("pilot.py", "pilot.json", "lab.md", "design-lab.md", "review-lab.md", "company.py", "audit.py", "rehearsal.py", "trial.py", "cutover.py", "operations.py", "bootstrap.py", "compat.py", "sandbox-setup.sh")),
@@ -84,16 +85,17 @@ def evaluate(feature, case):
         ],
     }
     actions = [binding(step) for step in steps]
-    missing = [s["text"] for s, b in zip(steps, actions) if not b]
+    missing = [s["text"] for s, b in zip(steps, actions, strict=True) if not b]
     if missing:
         return {**record, "status": "unbound", "unbound_steps": missing}
-    step = {"text": "prepare a fresh factory"}
+    current_step = "prepare a fresh factory"
     try:
         with World() as world:
-            for step, (fn, args) in zip(steps, actions):
+            for step, (fn, args) in zip(steps, actions, strict=True):
+                current_step = step["text"]
                 fn(world, *args)
     except Exception:
-        return {**record, "status": "failed", "step": step["text"], "error": traceback.format_exc()}
+        return {**record, "status": "failed", "step": current_step, "error": traceback.format_exc()}
     return {
         **record,
         "status": "passed",
@@ -120,7 +122,7 @@ def main():
     args = parser.parse_args()
     if not __debug__:
         parser.error("Use Python without -O so contract assertions are enabled.")
-    digest = input_digest() if args.json else None
+    digest = input_digest() if args.json or args.strict else None
     cases = [
         (feat, c)
         for feat, c in examples()
@@ -145,12 +147,15 @@ def main():
     print(
         f"Passing evidence: {levels['local_behavior']} local behavior, {levels['provider_fixture']} with simulated external responses."
     )
+    changed = digest is not None and input_digest() != digest
+    if changed:
+        print("Inputs changed during the run. Repeat against one revision.", file=sys.stderr)
     if args.json:
         args.json.write_text(
             json.dumps(
                 {
                     "code_and_features_sha256": digest,
-                    "inputs_changed_during_run": digest != input_digest(),
+                    "inputs_changed_during_run": changed,
                     "mode": "isolated_local",
                     "results": results,
                 },
@@ -158,7 +163,7 @@ def main():
             )
             + "\n"
         )
-    return int(bool(not counts["passed"] or counts["failed"] or (args.strict and counts["unbound"])))
+    return int(bool(not counts["passed"] or counts["failed"] or (args.strict and (counts["unbound"] or changed))))
 
 
 if __name__ == "__main__":

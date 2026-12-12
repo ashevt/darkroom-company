@@ -25,3 +25,13 @@ DARKROOM_CHROMIUM="$(command -v chromium)" python examples/mobile/check_tip.py -
 ```
 
 The expected digest is `2e50119e8d9a823e8cefd3269d35faf0dd1f81d6d37571ddbdd2391b2f0fa6c5`. Use [the isolated runner](../../deploy/paperclip/trial.py) for newly generated code.
+
+## Pocket Tip breakdown
+
+TIP-3 starts from the TIP-2 page. The diner sees the tip above the total. A $0.25 bill at 18% rounds a half cent up to a $0.05 tip. An invalid bill clears both amounts. Open the [reviewed page](pocket-tip-breakdown.html) directly or run the browser check locally.
+
+```sh
+DARKROOM_CHROMIUM="$(command -v chromium)" python examples/mobile/check_tip.py --tip18 --breakdown < examples/mobile/pocket-tip-breakdown.html
+```
+
+The file preserves the reviewed bytes. SHA-256 is `fb24705664a901314186d3f6a5a722c10d868573fa3f312e28efda386218f46e`. See [the handoff record](../../journal/2026-12-12-breakdown.md) for the difference between assignment and recovery runs.

@@ -305,6 +305,29 @@ class ProjectProvisionTest(unittest.TestCase):
             ["index.html", ".well-known/darkroom-revision.json"],
         )
 
+    def test_invalid_store_configuration_stops_before_external_attachment(self):
+        for mapping, grants in [
+            ("sensitive-invalid-json", "{}"),
+            ('{"company-a":[]}', "{}"),
+            ("{}", '{"company-a":"sensitive"}'),
+            ("{}", "sensitive-invalid-json"),
+        ]:
+            with (
+                self.subTest(mapping=mapping),
+                patch.dict(os.environ, {
+                    "DARKROOM_SUPABASE_BINDINGS": mapping,
+                    "DARKROOM_SUPABASE_FREE_GRANTS": grants,
+                }),
+                patch.object(self.host, "store") as bind,
+                patch.object(self.host, "free_product_store", create=True) as create,
+            ):
+                result = self.s.provision(*self.scope)
+                self.assertEqual(result["setup_status"], "pending")
+                self.assertIn("Invalid", result["resources"]["supabase"]["detail"])
+                self.assertNotIn("sensitive", json.dumps(result))
+                bind.assert_not_called()
+                create.assert_not_called()
+
     def test_no_cross_tenant_supabase_binding(self):
         with patch.dict(
             os.environ,

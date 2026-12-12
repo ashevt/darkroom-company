@@ -24,6 +24,19 @@ def _digest(value):
     ).hexdigest()
 
 
+def _store_config(setting, message):
+    """Read a company → project map without leaking raw provider configuration."""
+    try:
+        config = json.loads(os.environ.get(setting, "{}"))
+    except ValueError:
+        raise ProvisionError(message, provider="Supabase") from None
+    if not isinstance(config, dict) or any(
+        not isinstance(projects, dict) for projects in config.values()
+    ):
+        raise ProvisionError(message, provider="Supabase")
+    return config
+
+
 class OperationInProgress(ProvisionError):
     pass
 
@@ -281,33 +294,16 @@ class Provisioner:
             return self.vercel.project(company, project)
 
         def database():
-            try:
-                stores = json.loads(os.environ.get("DARKROOM_SUPABASE_BINDINGS", "{}"))
-            except ValueError:
-                raise ProvisionError(
-                    "Invalid Supabase binding configuration.", provider="Supabase"
-                )
-            if not isinstance(stores, dict) or any(
-                not isinstance(v, dict) for v in stores.values()
-            ):
-                raise ProvisionError(
-                    "Invalid Supabase binding configuration.", provider="Supabase"
-                )
+            stores = _store_config(
+                "DARKROOM_SUPABASE_BINDINGS", "Invalid Supabase binding configuration."
+            )
             name = stores.get(company, {}).get(project)
             if not name:
-                try:
-                    grant = (
-                        json.loads(
-                            os.environ.get("DARKROOM_SUPABASE_FREE_GRANTS", "{}")
-                        )
-                        .get(company, {})
-                        .get(project)
-                    )
-                except (ValueError, AttributeError):
-                    raise ProvisionError(
-                        "Invalid project-specific free-store grants.",
-                        provider="Supabase",
-                    )
+                grants = _store_config(
+                    "DARKROOM_SUPABASE_FREE_GRANTS",
+                    "Invalid project-specific free-store grants.",
+                )
+                grant = grants.get(company, {}).get(project)
                 if not isinstance(grant, dict):
                     raise ProvisionError(
                         "Bind a dedicated Supabase store or authorize a free store for this project.",

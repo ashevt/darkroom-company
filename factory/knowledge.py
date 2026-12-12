@@ -81,7 +81,7 @@ def clause_files(clause_id, promise, decision_id, scenario, *, previous=None):
             r"\s*Given (.+?)\s+When (.+?)\s+Then (.+?)\s*", scenario, re.IGNORECASE | re.DOTALL
         )
         if match:
-            scenario = dict(zip(("given", "when", "then"), match.groups()))
+            scenario = dict(zip(("given", "when", "then"), match.groups(), strict=True))
     if not isinstance(scenario, dict):
         raise KnowledgeError("The example needs a Given, When and Then.")
     steps = {key: short_text(scenario.get(key), 2500, key) for key in ("given", "when", "then")}

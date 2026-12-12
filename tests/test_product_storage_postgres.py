@@ -82,7 +82,7 @@ class StoragePolicyTest(unittest.TestCase):
                     """,
                         prepare=False,
                     )
-                    for i in range(2):
+                    for _ in range(2):
                         with db.transaction():
                             db.execute(SQL.read_text(), prepare=False)
                             self.assertTrue(db.execute(VERIFY).fetchone()[0])

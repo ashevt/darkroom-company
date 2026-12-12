@@ -47,7 +47,7 @@ def isolated_checks(example, assets, image):
     return validate_observation(run_container(image, payload))
 
 
-def run_container(image, payload, *, preview=False, tip=False):
+def run_container(image, payload, *, preview=False, tip=False, breakdown=False):
     name = "darkroom-check-" + uuid.uuid4().hex
     args = [
         "docker",
@@ -77,6 +77,8 @@ def run_container(image, payload, *, preview=False, tip=False):
         from pathlib import Path
         check = Path(__file__).resolve().parents[1] / "examples/mobile/check_tip.py"
         args[-1:] = ["--entrypoint", "python", image, "-c", check.read_text(), "--tip18"]
+        if breakdown:
+            args.append("--breakdown")
     elif preview:
         from .preview import PROGRAM
         args[-1:] = ["--entrypoint", "python", image, "-c", PROGRAM]
