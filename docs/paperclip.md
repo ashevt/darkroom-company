@@ -2,11 +2,15 @@
 
 [Install, fork or check the four-role Paperclip company package](releases.md).
 
-Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu. In a provisioned Studio project Developer, Reviewer and Product Designer report to PM. The old Factory URL returns to Paperclip.
+Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu for a blank setup. For a preconfigured team use [native import](releases.md#try-before-installing). In a provisioned Studio project Developer, Reviewer and Product Designer report to PM. The old Factory URL returns to Paperclip.
 
-**Codex Lab** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#codex-lab) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
+**Darkroom** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#darkroom) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
 
 For the 1.1 rollout, see [Tasks and execution](native_operations.md#tasks-and-execution). Check the installed version before assuming these settings.
+
+## Why the owner sees an internal email
+
+The hosted gateway verifies Google first. The [board bridge](../factory/board_auth.py) maps the configured installation owner to the original Paperclip supervisor. Its login address `supervisor@darkroom.invalid` is a local identifier. It cannot receive mail. The native profile name can be changed without changing the login. The session check requires the paired Google and Paperclip sessions. A teammate receives a distinct identity. Never share the operator password or give a member the supervisor binding.
 
 ## Which adapter is running?
 
@@ -22,11 +26,11 @@ In Studio choose **New task**, select the managed project, assign **Product Desi
 
 Use PM for implementation. The PM, Developer and Reviewer retain their approval and release roles. The design assignment alone never changes a repository. New managed projects get project-specific identities. A project created only in Paperclip still needs factory provisioning. Paid starts remain owner-only.
 
-A Studio response displays measured tokens and the estimated model spend for that turn. Completed delivery reports cover the delivery run. In Codex Lab open **Result and usage** under task documents for the latest available image and individual run receipts, including retries. The lab updates this document in the background. The model's original comment can still show source code. Included subscription usage is labeled with the additional charge and an estimated API equivalent where rates are known. Estimates exclude hosting, the subscription fee and unrelated calls.
+A Studio response displays measured tokens and the estimated model spend for that turn. Completed delivery reports cover the delivery run. In Darkroom open **Result and usage** under task documents for the latest available image and individual run receipts, including retries. The lab updates this document in the background. The model's original comment can still show source code. Included subscription usage is labeled with the additional charge and an estimated API equivalent where rates are known. Estimates exclude hosting, the subscription fee and unrelated calls.
 
-## Try a mobile design in Codex Lab
+## Try a mobile design in Darkroom
 
-Choose **Codex Lab → New task → Native delivery rehearsal** and assign **Product Designer**. Use synthetic data. For example, ask for one self-contained mobile HTML screen that splits a receipt, preserves bad input, and shows who gets the odd cent. Request the source, one Given/When/Then example and the checks run. Read the final task comment after the machine is removed. See [Half & Half](../examples/mobile/README.md) for the result.
+Choose **Darkroom → New task → Native delivery rehearsal** and assign **Product Designer**. Use synthetic data. For example, ask for one self-contained mobile HTML screen that splits a receipt, preserves bad input, and shows who gets the odd cent. Request the source, one Given/When/Then example and the checks run. Read the final task comment after the machine is removed. See [Half & Half](../examples/mobile/README.md) for the result.
 
 The operator copies the accepted source and example into the Developer task when implementation is needed. Neither agent can assign work. Each starts from a clean VM on demand. The lab has no shared checkout, automatic PM handoff or production deployment. Keep the exercise in its private project. Verify layout and taps independently in Chromium. The operator records evidence and closes the issue to avoid repeated attempts to resolve its status.
 

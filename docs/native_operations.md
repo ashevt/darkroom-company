@@ -31,7 +31,7 @@ Use one strategy per checkout. Keep the company boundary independent of Git.
 | --- | --- |
 | project_primary | Existing serialized Studio path. One writer. |
 | git_worktree | Target for a local private Git project with an actual main branch. Isolated workspaces are experimental in the pinned server. Worktrees share Git objects and host trust. |
-| cloud_sandbox | Keep the separate [Codex Lab](../deploy/paperclip/README.md#codex-lab) exe.dev project on disposable VMs. Preserve artifacts before teardown. |
+| cloud_sandbox | Keep the separate [Darkroom](../deploy/paperclip/README.md#darkroom) exe.dev project on disposable VMs. Preserve artifacts before teardown. |
 | adapter_managed | Reserve for an adapter that provisions its own checkout. No additional runtime is needed for the Studio CLI. |
 
 ## Evidence and staffing

@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The English contract has 72 clauses and 173 compiled examples. The [organization run](acceptance-organization.json) passed all 173. See the [native server rehearsal](../journal/2026-12-12-organization.md) for dispatch and handoff checks.
+The English contract has 74 clauses and 175 compiled examples. The [team release run](acceptance-team.json) passed all 175. The [native browser exercise](../journal/2026-12-12-team-import.md) is separate.
+
+The previous contract had 72 clauses and 173 examples. The [organization run](acceptance-organization.json) passed all 173. See the [native server rehearsal](../journal/2026-12-12-organization.md) for dispatch and handoff checks.
 
 The earlier pilot covered 68 clauses and 169 examples. The [native pilot run](acceptance-native-pilot.json) passed all 169. See the [installation log](../journal/2026-12-11-exe-pilot.md) and the [mobile design rehearsal](../journal/2026-12-12-mobile-design.md) for the separate server checks.
 
@@ -11,14 +13,14 @@ Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 
 | Access | 8 | 4 | 0 |
 | Delivery | 16 | 2 | 0 |
 | Discovery | 5 | 3 | 0 |
-| Growth | 5 | 1 | 0 |
+| Growth | 7 | 1 | 0 |
 | Knowledge | 11 | 4 | 0 |
 | Native Paperclip | 7 | 59 | 0 |
 | Operations | 13 | 4 | 0 |
 | Organization | 4 | 0 | 0 |
 | Pilot | 0 | 3 | 0 |
 | Workspace | 0 | 24 | 0 |
-| **Total** | **69** | **104** | **0** |
+| **Total** | **71** | **104** | **0** |
 
 Run the structural audit and the [behavior runner](../specs/acceptance.py) separately. Every behavior case starts with a fresh factory and temporary product storage. The sessions exercise the actual authorization and CSRF checks. Git operations use a real, isolated local product. The runner blocks outbound Python network connections. Amounts in Then steps are independent expected values from the contract. For example, changing the expected cached-input charge from 2.20 to 3.20 makes the scenario fail on the same metered call. The [runner regressions](../tests/test_gherkin_behavior.py) exercise both this failure and selection of an unbound case.
 

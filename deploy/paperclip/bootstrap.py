@@ -93,7 +93,7 @@ def authorize(state, url):
     if status != 200:
         if health.get("bootstrapStatus") != "bootstrap_pending":
             raise SystemExit("The saved supervisor sign-in was rejected by a claimed instance.")
-        status, _ = session.call("auth/sign-up/email", dict(login, name="Darkroom Supervisor"))
+        status, _ = session.call("auth/sign-up/email", dict(login, name="Supervisor · local alias"))
         if status not in (200, 201):
             raise SystemExit(f"Paperclip operator registration returned HTTP {status}.")
     if health.get("bootstrapStatus") == "bootstrap_pending":

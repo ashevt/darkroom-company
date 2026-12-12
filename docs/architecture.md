@@ -1,8 +1,16 @@
-# How Darkroom Factory works
+# How Darkroom works
 
 Everyone uses the upstream Paperclip board. One Paperclip organization represents one company. People who work on multiple products can join several organizations with the same Google account. Paperclip owns that membership and the company switcher. Darkroom runs the delivery process behind the board for explicitly provisioned projects.
 
-This describes the private pilot after the [native membership change](https://github.com/ashevt/darkroom-company/commit/9f27afb) on December 11, 2026. See [how to use the board](paperclip.md) and the [contract](behavior.md) for intended behavior, including proposed work.
+## Current setup
+
+Paperclip owns the interface, organizations, memberships, tasks, pending decisions, wakeups, review stages and budgets. [The portable package](releases.md) supplies the role guides, skills and native Codex defaults. A destination operator chooses the repository, identity, model, permissions and spending limits. Studio uses the direct Codex adapter with project-scoped worktrees. Darkroom uses a separate [exe.dev sandbox profile](../deploy/paperclip/README.md#darkroom). The starter is independent of both hosts.
+
+The hosted installation adds a verified Google session bridge, operator provisioning, scoped [approval styles](../factory/static/approvals.css), compatibility for older receipts, and optional evidence and release jobs. The signed-in ZIP download serves the same generated files as the CLI. No extra approval handler or custom hire form is involved. See [native operations](native_operations.md) and [the import rehearsal](../journal/2026-12-12-team-import.md).
+
+## Historical process worker
+
+The rest of this document records the earlier process adapter and its migration options. This describes the private pilot after the [native membership change](https://github.com/ashevt/darkroom-company/commit/9f27afb) on December 11, 2026. See [how to use the board](paperclip.md) and the [contract](behavior.md) for intended behavior, including proposed work.
 
 ## Where a request goes
 

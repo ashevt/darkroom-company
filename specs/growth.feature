@@ -38,3 +38,15 @@ Feature: Growing a company after the pilot
     Given an owner has installed a Release Writer with a 0.30 USD cap and an approved product brief
     When the owner assigns release notes to that role and starts the assignment
     Then the independent Reviewer approves a cited Markdown draft from the pinned writer version in this project's repository
+
+  @covers_DR-7.5 @covers_DR-2.18
+  Scenario: Carry only the reviewed team to another organization
+    Given the checked Darkroom company sources
+    When the operator builds the native import archive twice
+    Then both archives contain exactly the same nine reviewed files at the package root and below
+
+  @covers_DR-7.6
+  Scenario: Read a pending hire in a narrow review panel
+    Given a narrow Paperclip approval panel with an unbroken agent name
+    When the operator opens the hire configuration
+    Then the whole name fits and the decision controls have separate accessible bounds

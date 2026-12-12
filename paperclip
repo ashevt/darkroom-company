@@ -1,0 +1,25 @@
+#!/bin/sh
+# A local copy of the upstream CLI. Paperclip owns the server and its state.
+set -eu
+version=2026.1207.0
+prefix="${XDG_DATA_HOME:-$HOME/.local/share}/darkroom/cli-$version"
+cli="$prefix/node_modules/.bin/pc"
+if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number)
+             process.exit(major > 24 || (major === 24 && minor >= 11) ? 0 : 1)'; then
+    echo "Install Node.js 24.11 or newer and npm." >&2
+    exit 1
+fi
+if [ ! -x "$cli" ] || [ ! -f "$prefix/.ready" ]; then
+    mkdir -p "$prefix"
+    npm install --prefix "$prefix" --no-audit --no-fund --ignore-scripts \
+        --no-save "paperclipai@$version" >&2
+    # Only run embedded PostgreSQL's link restoration. Other adapters can
+    # otherwise try to download their own native executables on install.
+    pg="$prefix/node_modules/@embedded-postgres/$(node -p 'process.platform+"-"+process.arch')"
+    if [ -f "$pg/scripts/hydrate-symlinks.js" ]; then
+        (cd "$pg" && node scripts/hydrate-symlinks.js)
+    fi
+    "$cli" --version >&2
+    touch "$prefix/.ready"
+fi
+exec "$cli" "$@"

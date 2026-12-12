@@ -1,0 +1,1654 @@
+{
+  "code_and_features_sha256": "49bd13fe186c4ecc83a69490e4587e23618376c173df573a52ecce54facda779",
+  "inputs_changed_during_run": false,
+  "mode": "isolated_local",
+  "results": [
+    {
+      "feature": "access.feature",
+      "case": "Accept a Google invitation",
+      "clauses": [
+        "DR-4.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Invitation opened with another address",
+      "clauses": [
+        "DR-4.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Returning member",
+      "clauses": [
+        "DR-4.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Direct link to another company",
+      "clauses": [
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Search respects membership",
+      "clauses": [
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Switch the active company",
+      "clauses": [
+        "DR-4.3"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Revoke access during a session",
+      "clauses": [
+        "DR-4.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Share one project with a co-founder",
+      "clauses": [
+        "DR-4.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Transfer a Developer role",
+      "clauses": [
+        "DR-4.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Isolate two testers",
+      "clauses": [
+        "DR-4.6"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "access.feature",
+      "case": "A founder switches from the fund team to the tax team",
+      "clauses": [
+        "DR-4.3",
+        "DR-4.2",
+        "DR-4.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "access.feature",
+      "case": "Switching the interface preserves the owner of in-flight work",
+      "clauses": [
+        "DR-4.3",
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "An explicit assignment wakes the agent",
+      "clauses": [
+        "DR-3.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Draft left overnight",
+      "clauses": [
+        "DR-3.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Return an actionable defect",
+      "clauses": [
+        "DR-3.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Accept with a version link",
+      "clauses": [
+        "DR-3.3"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Duplicate notification for one choice",
+      "clauses": [
+        "DR-3.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Answer delivered twice",
+      "clauses": [
+        "DR-3.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Extra spend authorized for one run",
+      "clauses": [
+        "DR-3.4",
+        "DR-5.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Run a task tree on demand",
+      "clauses": [
+        "DR-3.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Dependency becomes ready",
+      "clauses": [
+        "DR-3.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Late descendant of a manual routine",
+      "clauses": [
+        "DR-3.6"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Set a manual routine's reviewer in its settings",
+      "clauses": [
+        "DR-3.6",
+        "DR-3.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Review is stale",
+      "clauses": [
+        "DR-3.7"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Question within the PM's authority",
+      "clauses": [
+        "DR-3.8"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Iteration limit reached",
+      "clauses": [
+        "DR-3.9"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Next iteration",
+      "clauses": [
+        "DR-3.10"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "A collaborator cannot approve extra spending",
+      "clauses": [
+        "DR-3.4",
+        "DR-5.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "An explicit reviewer override applies to the selected subtask",
+      "clauses": [
+        "DR-3.6"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "delivery.feature",
+      "case": "Stop early when a new pass would repeat the same evidence",
+      "clauses": [
+        "DR-3.9"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Preserve the original goal",
+      "clauses": [
+        "DR-1.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Unresolved scope",
+      "clauses": [
+        "DR-1.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Reuse an earlier decision",
+      "clauses": [
+        "DR-1.3"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Traceable promise",
+      "clauses": [
+        "DR-1.4"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Change an agreement",
+      "clauses": [
+        "DR-1.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Decline proposed behavior",
+      "clauses": [
+        "DR-1.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Answer for a superseded promise",
+      "clauses": [
+        "DR-1.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "discovery.feature",
+      "case": "Independent numerical reference",
+      "clauses": [
+        "DR-1.6"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "Install a marketing department after a product ships",
+      "clauses": [
+        "DR-7.1",
+        "DR-4.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "Retry a department installation",
+      "clauses": [
+        "DR-7.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "Create a role within delegated authority",
+      "clauses": [
+        "DR-7.2",
+        "DR-2.9"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "Proposed role needs a new external grant",
+      "clauses": [
+        "DR-7.2",
+        "DR-3.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "Retain the previous role version after a failed evaluation",
+      "clauses": [
+        "DR-7.3"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "An installed Release Writer delivers work on demand",
+      "clauses": [
+        "DR-7.1",
+        "DR-7.2",
+        "DR-3.5"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "Carry only the reviewed team to another organization",
+      "clauses": [
+        "DR-7.5",
+        "DR-2.18"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "growth.feature",
+      "case": "Read a pending hire in a narrow review panel",
+      "clauses": [
+        "DR-7.6"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Fresh agent finds an agreement",
+      "clauses": [
+        "DR-6.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Receive the same source twice",
+      "clauses": [
+        "DR-6.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Correct source information",
+      "clauses": [
+        "DR-6.3"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Apply a practice to a product",
+      "clauses": [
+        "DR-6.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Share an authorized practice",
+      "clauses": [
+        "DR-6.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Fix a retrieval mistake",
+      "clauses": [
+        "DR-6.6"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Correct behavior with obsolete instructions",
+      "clauses": [
+        "DR-6.6",
+        "DR-3.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Founder submits meeting text in the active project",
+      "clauses": [
+        "DR-6.7",
+        "DR-6.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Duplicate submission while awaiting merge",
+      "clauses": [
+        "DR-6.7",
+        "DR-6.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Correcting a transcript preserves an earlier citation",
+      "clauses": [
+        "DR-6.3",
+        "DR-6.8"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "A meeting idea stays a proposal",
+      "clauses": [
+        "DR-6.8"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "An open decision already owns the format choice",
+      "clauses": [
+        "DR-6.8"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Transcript access is narrower than repository access",
+      "clauses": [
+        "DR-6.7",
+        "DR-6.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "Transcript arrives outside a selected project",
+      "clauses": [
+        "DR-6.7",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "knowledge.feature",
+      "case": "A repository write is denied",
+      "clauses": [
+        "DR-6.7"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Confirm a native team's project grants",
+      "clauses": [
+        "DR-2.3",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Withhold native readiness after grant drift",
+      "clauses": [
+        "DR-2.3",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Withhold native readiness after grant drift",
+      "clauses": [
+        "DR-2.3",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Withhold native readiness after grant drift",
+      "clauses": [
+        "DR-2.3",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Withhold native readiness after grant drift",
+      "clauses": [
+        "DR-2.3",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Execute a private team on assignment",
+      "clauses": [
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Reject an unrelated program on a delivery role",
+      "clauses": [
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Pin approval to the reviewed requirements",
+      "clauses": [
+        "DR-3.4"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Prevent sharing a native organization between unrelated companies",
+      "clauses": [
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Withhold readiness when a native agent loses its guide",
+      "clauses": [
+        "DR-4.5"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Open the native invitation after Google sign-in",
+      "clauses": [
+        "DR-4.7",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse agent invitations during human registration",
+      "clauses": [
+        "DR-4.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Discuss work in a personal chat without launching delivery",
+      "clauses": [
+        "DR-1.7",
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Discuss work in a personal chat without launching delivery",
+      "clauses": [
+        "DR-1.7",
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Discuss work in a personal chat without launching delivery",
+      "clauses": [
+        "DR-1.7",
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Discuss work in a personal chat without launching delivery",
+      "clauses": [
+        "DR-1.7",
+        "DR-4.3",
+        "DR-2.16",
+        "DR-2.17"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "A chat cannot use another company's role",
+      "clauses": [
+        "DR-1.7",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Resume a stopped chat through Paperclip recovery",
+      "clauses": [
+        "DR-1.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Scope approval cannot charge development to a PM wake",
+      "clauses": [
+        "DR-3.1",
+        "DR-3.4"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Native preview acceptance preserves the default branch",
+      "clauses": [
+        "DR-2.7",
+        "DR-3.3"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Native review catches a missing guide for a new control",
+      "clauses": [
+        "DR-6.6",
+        "DR-3.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Meter the hosted reasoning profiles",
+      "clauses": [
+        "DR-2.8",
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Meter the hosted reasoning profiles",
+      "clauses": [
+        "DR-2.8",
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Meter the hosted reasoning profiles",
+      "clauses": [
+        "DR-2.8",
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Project chat shares delivery instructions",
+      "clauses": [
+        "DR-1.7",
+        "DR-2.9"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Follow a project path beyond the initial guide",
+      "clauses": [
+        "DR-6.1",
+        "DR-2.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Founder deliberately publishes a scoped handoff from PM chat",
+      "clauses": [
+        "DR-1.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Inspect API receipts without a Codex login",
+      "clauses": [
+        "DR-5.10",
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Read a quota window independently of API receipts",
+      "clauses": [
+        "DR-5.10"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Stage the native pilot twice",
+      "clauses": [
+        "DR-2.12",
+        "DR-2.5"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Stop staging before local execution can be selected",
+      "clauses": [
+        "DR-2.12",
+        "DR-2.5"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse drift on the pilot Developer",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Recheck an operator-approved pilot",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Check interactive follow-ups separately from scheduled work",
+      "clauses": [
+        "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Add mobile design to the isolated engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Recover a mobile preview on a repeated result sync",
+      "clauses": [
+        "DR-2.15",
+        "DR-2.16"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "A browser failure preserves cost information",
+      "clauses": [
+        "DR-2.15",
+        "DR-2.16"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Install design guidance without sharing a project identity",
+      "clauses": [
+        "DR-2.17"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Fork a portable team",
+      "clauses": [
+        "DR-2.18"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Stage the whole mobile team",
+      "clauses": [
+        "DR-2.19",
+        "DR-2.18"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Bind a verdict to the tested preview",
+      "clauses": [
+        "DR-2.19"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "A reviewed skill reference changes in Paperclip",
+      "clauses": [
+        "DR-2.18"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "The mobile patch contains extra executable content",
+      "clauses": [
+        "DR-2.20"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Preserve the active product team",
+      "clauses": [
+        "DR-2.21"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Preserve the active product team",
+      "clauses": [
+        "DR-2.21"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Preserve the active product team",
+      "clauses": [
+        "DR-2.21"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Prevent a different project from entering the Studio command",
+      "clauses": [
+        "DR-2.22"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "The hosting provider promotes its first deployment",
+      "clauses": [
+        "DR-2.23"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Avoid a second executor for native requests",
+      "clauses": [
+        "DR-2.22"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Concurrent budget reservations",
+      "clauses": [
+        "DR-5.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Account for cached input",
+      "clauses": [
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Deduplicate usage receipts",
+      "clauses": [
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Reconcile with the provider bill",
+      "clauses": [
+        "DR-5.3"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Stop a queue manually",
+      "clauses": [
+        "DR-5.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Exhausted budget",
+      "clauses": [
+        "DR-5.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Restart after an external effect",
+      "clauses": [
+        "DR-5.5"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Transient rate limit",
+      "clauses": [
+        "DR-5.6"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Empty successful response",
+      "clauses": [
+        "DR-5.6"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Reconstruct a delivery",
+      "clauses": [
+        "DR-5.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "The company can pay but the run cannot",
+      "clauses": [
+        "DR-5.1",
+        "DR-5.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "A paid operation has no known upper bound",
+      "clauses": [
+        "DR-5.1"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Provider denies a grant",
+      "clauses": [
+        "DR-5.6"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Release unused reserved funds once",
+      "clauses": [
+        "DR-5.8",
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Replayed settlement does not release funds twice",
+      "clauses": [
+        "DR-5.8"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Lost receipt keeps the reservation open",
+      "clauses": [
+        "DR-5.8",
+        "DR-5.5"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "operations.feature",
+      "case": "Restore a backup before resuming paid execution",
+      "clauses": [
+        "DR-5.9",
+        "DR-4.2"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "organization.feature",
+      "case": "Keep the PM available without polling",
+      "clauses": [
+        "DR-5.11"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "organization.feature",
+      "case": "Split work without sharing writes",
+      "clauses": [
+        "DR-3.11"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "organization.feature",
+      "case": "Protect the baseline against a cheaper regression",
+      "clauses": [
+        "DR-6.9"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "organization.feature",
+      "case": "Prefer an existing capability",
+      "clauses": [
+        "DR-7.4"
+      ],
+      "status": "passed",
+      "evidence": "local_behavior"
+    },
+    {
+      "feature": "pilot.feature",
+      "case": "A founder turns a plain-language request into an engineering assignment",
+      "clauses": [
+        "DR-1.2",
+        "DR-1.4",
+        "DR-3.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "pilot.feature",
+      "case": "One launch reaches a reviewable product result",
+      "clauses": [
+        "DR-3.3",
+        "DR-3.2",
+        "DR-2.2",
+        "DR-5.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "pilot.feature",
+      "case": "A shared founder starts another product without carrying the first company's context",
+      "clauses": [
+        "DR-4.3",
+        "DR-4.2",
+        "DR-5.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Retry interrupted provisioning",
+      "clauses": [
+        "DR-2.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Concurrent requests",
+      "clauses": [
+        "DR-2.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "First Google sign-in at the demo",
+      "clauses": [
+        "DR-2.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Returning Google user",
+      "clauses": [
+        "DR-2.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Verify actual tool access",
+      "clauses": [
+        "DR-2.3"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "A ready workspace",
+      "clauses": [
+        "DR-2.3"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Resume after connection",
+      "clauses": [
+        "DR-2.4"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Provider diagnostic contains a secret",
+      "clauses": [
+        "DR-2.5"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Deployment exists but is unreachable",
+      "clauses": [
+        "DR-2.6"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Independent release authority",
+      "clauses": [
+        "DR-2.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Unavailable PM model configuration",
+      "clauses": [
+        "DR-2.8"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "PM has a role-specific entry point in a new project",
+      "clauses": [
+        "DR-2.9"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Developer has a role-specific entry point in a new project",
+      "clauses": [
+        "DR-2.9"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Reviewer has a role-specific entry point in a new project",
+      "clauses": [
+        "DR-2.9"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Reviewer cannot read updated instructions",
+      "clauses": [
+        "DR-2.9"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Promote the exact approved revision",
+      "clauses": [
+        "DR-2.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Restore a compatible application deployment",
+      "clauses": [
+        "DR-2.10",
+        "DR-2.7"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Previous application version cannot read the current schema",
+      "clauses": [
+        "DR-2.10"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Runtime grant missing despite a working founder connection",
+      "clauses": [
+        "DR-2.4",
+        "DR-2.3"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Preview route serves the wrong revision",
+      "clauses": [
+        "DR-2.6"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Retire a project while keeping its database",
+      "clauses": [
+        "DR-2.11",
+        "DR-5.4"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "Provider has not confirmed a resource release",
+      "clauses": [
+        "DR-2.11",
+        "DR-5.5"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "A new product can open its account without a Next.js server",
+      "clauses": [
+        "DR-2.1",
+        "DR-2.2"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "workspace.feature",
+      "case": "A developer tries a server route without changing the static release",
+      "clauses": [
+        "DR-2.1"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    }
+  ]
+}

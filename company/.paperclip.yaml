@@ -1,0 +1,41 @@
+schema: paperclip/v1
+schemaVersion: 7
+company:
+  requireBoardApprovalForNewAgents: true
+agents:
+  designer:
+    adapter:
+      type: codex_local
+      runner: legacy
+    runtime:
+      heartbeat:
+        enabled: false
+        wakeOnDemand: false
+        maxConcurrentRuns: 1
+  developer:
+    adapter:
+      type: codex_local
+      runner: legacy
+    runtime:
+      heartbeat:
+        enabled: false
+        wakeOnDemand: false
+        maxConcurrentRuns: 2
+  pm:
+    adapter:
+      type: codex_local
+      runner: legacy
+    runtime:
+      heartbeat:
+        enabled: false
+        wakeOnDemand: false
+        maxConcurrentRuns: 1
+  reviewer:
+    adapter:
+      type: codex_local
+      runner: legacy
+    runtime:
+      heartbeat:
+        enabled: false
+        wakeOnDemand: false
+        maxConcurrentRuns: 1

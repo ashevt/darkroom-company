@@ -39,6 +39,8 @@ EnvironmentFile=/etc/darkroom/paperclip/board.env
 UNIT
 # The proxy denies external password and registration routes before loopback enrollment opens.
 (umask 077; echo PAPERCLIP_AUTH_DISABLE_SIGN_UP=false > /etc/darkroom/paperclip/board.env)
+.venv/bin/python -m deploy.paperclip.company --zip
+chmod 644 darkroom-team.zip
 install -m644 deploy/host/paperclip.nginx /etc/nginx/conf.d/darkroom.conf
 nginx -t
 systemctl daemon-reload

@@ -1,6 +1,6 @@
 # Fork or install a team
 
-[Darkroom 1.1.0](../company/COMPANY.md) uses the [Agent Companies format](https://github.com/paperclipai/paperclip/blob/89c6e38ad182962d6deb99f58580b822131316f2/docs/companies/companies-spec.md). Each installation gets its own Paperclip identities, project membership, payer and workspace. The directory is suitable for an import preview. It contains no tasks, repository, subscription, provider configuration or schedules. The operator still chooses those settings.
+[Darkroom 1.2.0](../company/COMPANY.md) uses the [Agent Companies format](https://github.com/paperclipai/paperclip/blob/89c6e38ad182962d6deb99f58580b822131316f2/docs/companies/companies-spec.md). Each new organization gets separate Paperclip agent identities. The destination owner supplies project membership, a payer and a workspace. The directory supports preview and import. It contains no tasks, repository, subscription, provider credentials or schedules. The operator still chooses those settings.
 
 | Role | Responsibility | Included skills | Optional Paperclip library |
 | --- | --- | --- | --- |
@@ -27,9 +27,19 @@ Commit the sources and generated files together. Record the Git commit and the p
 
 ## Try before installing
 
-Use Paperclip's company import preview from the `company/` directory. With a local operator connection, `python -m deploy.paperclip.company --preview` checks the server's proposed hierarchy, role types and skill assignments. Only the eight generated files go to that server. Do not import the whole factory. For existing companies, inspect collisions and choose the target deliberately. Keep automations paused while configuring access.
+Use Paperclip's company import preview from the `company/` directory. With a local operator connection, `python -m deploy.paperclip.company --preview` checks the server's proposed hierarchy, role types and skill assignments. Only the nine generated files go to that server. Do not import the whole factory. For existing companies, inspect collisions and choose the target deliberately. Keep automations paused while configuring access.
 
-The portable manifest has no executable runtime. A generic import alone cannot run the lab. For the hosted profiles use the [lab procedure](../deploy/paperclip/README.md#codex-lab) or [Studio setup](../deploy/studio/README.md). Both profiles give PM the three direct reports. The lab uses native Codex with an offline supplement. Studio uses its metered worker, the product revision's guides and the existing release controls.
+The [native extension](../company/.paperclip.yaml) selects `codex_local` and requires board approval for hiring. Paperclip calls its direct adapter selector `runner: legacy`. This runs Paperclip’s Codex adapter, distinct from the old Darkroom process worker. Without a runner selection, the server can choose Paperclip Runner even when both choices appear as Codex. Without an adapter type, the import can fall back to Process.
+
+The [quickstart](../README.md#quickstart) covers CLI and ZIP imports. The hosted pilot also serves a signed-in download at `/static/darkroom-team.zip`. Visit that URL after signing in. Upload the ZIP under `/<prefix>/company/import`. Native **Create organization** starts independent setup. To populate an empty organization, select it as the existing target and use **Skip on conflict**. If a role already exists, inspect its manager, instructions and grants separately. Never merge two teams by guessing which agent owns a task.
+
+## From paused to ready
+
+- Check all four roles under **Agents**. Confirm the three reports, skill assignments and zero new runs. Paperclip can add its own bundled skills.
+- Choose a destination-specific Codex connection and model. Verify credentials and workspace isolation. Check that **Skills** lists the intended files for that agent on the next run.
+- Connect one private test project and set its budget. Configure isolated Git worktrees before using Developer’s two slots. The other roles each have one. Restrict filesystem and network access before enabling work.
+- Turn on demand wakes for the configured roles, leave interval wakes off and resume the agents. Assign a small test. Verify the review stage, browser evidence and final acceptance on the same revision before granting release access.
+- For the hosted profiles follow the [sandbox procedure](../deploy/paperclip/README.md#darkroom) or [Studio operations guide](native_operations.md). No credentials, HR hires, paid services or scheduled audits travel with the starter.
 
 ## Check an installed version
 

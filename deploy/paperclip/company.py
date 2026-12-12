@@ -3,13 +3,15 @@
 import argparse
 import hashlib
 import json
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile, ZipInfo
 
 from factory.skill_pack import PINS, role_skills
 from factory.paperclip import PAPERCLIP_ROLES
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 NAMES = {
     "developer": "Developer",
     "designer": "Product Designer",
@@ -34,6 +36,18 @@ Developer supplies a tested revision. Reviewer checks it independently. PM accep
 Install project access, budgets and execution settings separately in the destination.
 """
     }
+    # Paperclip falls back to Process for an unspecified adapter. Leave the
+    # actual connection, workspace and model selection with the new owner.
+    out[".paperclip.yaml"] = (
+        "schema: paperclip/v1\nschemaVersion: 7\n"
+        "company:\n  requireBoardApprovalForNewAgents: true\nagents:\n"
+        + "".join(
+            f"  {slug}:\n    adapter:\n      type: codex_local\n      runner: legacy\n"
+            "    runtime:\n      heartbeat:\n        enabled: false\n        wakeOnDemand: false\n"
+            f"        maxConcurrentRuns: {2 if slug == 'developer' else 1}\n"
+            for slug in sorted(NAMES)
+        )
+    )
     for slug, name in NAMES.items():
         manager = "null" if slug == "pm" else "pm"
         skills = "".join("  - " + skill + "\n" for skill in SKILLS[slug])
@@ -67,10 +81,26 @@ def drift(folder, source):
     )
 
 
+def archive():
+    """Use reviewed input only. ZipInfo defaults to a fixed timestamp."""
+    package = files()
+    if drift(ROOT / "company", package):
+        raise ValueError("Review company package drift before export")
+    buf = BytesIO()
+    with ZipFile(buf, "w") as bundle:
+        for path, body in sorted(package.items()):
+            entry = ZipInfo(path)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            bundle.writestr(entry, body.encode())
+    return buf.getvalue()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--zip", action="store_true", help="Write darkroom-team.zip")
     args = parser.parse_args()
     folder = ROOT / "company"
     package = files()
@@ -86,6 +116,10 @@ if __name__ == "__main__":
         VERSION,
         hashlib.sha256(json.dumps(package, sort_keys=True).encode()).hexdigest(),
     )
+    if args.zip:
+        data = archive()
+        Path("darkroom-team.zip").write_bytes(data)
+        print("darkroom-team.zip", hashlib.sha256(data).hexdigest())
     if args.preview:
         from factory.paperclip import PaperclipClient
 
@@ -106,7 +140,9 @@ if __name__ == "__main__":
             or preview["envInputs"]
             or len(agents) != len(NAMES)
             or any(
-                a["role"] != PAPERCLIP_ROLES[a["slug"]]
+                a["adapterType"] != "codex_local"
+                or a.get("runner") != "legacy"
+                or a["role"] != PAPERCLIP_ROLES[a["slug"]]
                 or sorted(a["skills"]) != sorted(SKILLS[a["slug"]])
                 or a["reportsToSlug"] != (None if a["slug"] == "pm" else "pm")
                 for a in agents

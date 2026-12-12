@@ -48,6 +48,7 @@ def input_digest():
     files = set(ROOT.glob("requirements*.txt"))
     files.update((ROOT / "docs" / "contract").glob("*.md"))
     files.update((ROOT / "company").rglob("*.md"))
+    files.update((ROOT / "company").rglob(".paperclip.yaml"))
     files.update((ROOT / "deploy/paperclip/skills").rglob("SKILL.md"))
     files.update((ROOT / "examples/mobile").glob("*.py"))
     files.update((ROOT / "examples/mobile").glob("*.html"))

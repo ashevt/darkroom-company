@@ -1,7 +1,8 @@
-# Working in Darkroom Factory
+# Working in Darkroom
 
 Start with one question. Each directory has a short local guide. Follow the relevant branch until you reach the source. For a human introduction, see the [README](README.md).
 
+- Install or fork a team → [release guide](docs/releases.md). Verify the [native UI](tests/company_smoke.py) before changing an adapter default.
 - Product purpose and obligations → [docs](docs/AGENTS.md).
 - New project files and the UI starter → [templates](templates/AGENTS.md).
 - Assignment as PM, Product Designer, Developer or Reviewer → [role instructions](roles/AGENTS.md), then the current product.

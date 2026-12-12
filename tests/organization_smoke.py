@@ -243,7 +243,7 @@ def exercise(root, url, count):
     print("Weekly routine dispatched", flush=True)
 
 
-def main():
+def main(exercise_fn=exercise):
     parser = argparse.ArgumentParser()
     parser.add_argument("server", type=Path)
     parser.add_argument("--reviews", type=int, default=1)
@@ -283,7 +283,7 @@ def main():
             )
             try:
                 bootstrap.authorize(root, url)
-                exercise(root, url, args.reviews)
+                exercise_fn(root, url, args.reviews)
             finally:
                 server.terminate()
                 server.wait(timeout=90)

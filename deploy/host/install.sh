@@ -50,6 +50,11 @@ if [[ ! -f "$src/.venv/.ready" ]]; then
     touch "$src/.venv/.ready"
 fi
 
+# The native board serves the reviewed team from the active release.
+if [[ -f /etc/systemd/system/darkroom-api.service.d/95-native.conf ]]; then
+    (cd "$src" && .venv/bin/python -m deploy.paperclip.company --zip && chmod 644 darkroom-team.zip)
+fi
+
 install -d -m 0700 /etc/darkroom
 if [[ "$browser_mode" == isolated ]]; then
     systemctl enable --now docker

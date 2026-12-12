@@ -1,4 +1,6 @@
-# Factory workspace UI
+# Hosted Paperclip and the earlier workspace
+
+[Approval layout](approvals.css) and [old receipt links](board.js) are served by the [host proxy](../../deploy/host/paperclip.nginx). Keep decisions and their handlers in Paperclip. Run the [native regression](../../tests/company_smoke.py) on UI upgrades.
 
 The portal is a browser client of the authenticated factory API. Keep the active company and project in every navigation target and mutation. Server membership checks apply to direct links too.
 

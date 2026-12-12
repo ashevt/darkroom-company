@@ -221,3 +221,47 @@ def assigned_role_version(w):
     for item in results:
         record = w.endpoint("GET", w.path + "/versions/" + item["version"])
         assert item["model"] == record["model"]
+
+
+@given("the checked Darkroom company sources")
+def portable_sources(w):
+    from deploy.paperclip import company
+    w.sources = company.files()
+
+
+@when("the operator builds the native import archive twice")
+def portable_build(w):
+    from deploy.paperclip.company import archive
+    w.exports = [archive(), archive()]
+
+
+@then("both archives contain exactly the same nine reviewed files at the package root and below")
+def portable_check(w):
+    from io import BytesIO
+    from zipfile import ZipFile
+    assert w.exports[0] == w.exports[1]
+    with ZipFile(BytesIO(w.exports[0])) as z:
+        assert len(z.namelist()) == 9 and "COMPANY.md" in z.namelist()
+        extension = z.read(".paperclip.yaml").decode()
+        assert extension.count("type: codex_local") == 4
+        assert extension.count("runner: legacy") == 4
+        assert extension.count("wakeOnDemand: false") == 4
+        assert "requireBoardApprovalForNewAgents: true" in extension
+        assert {p: z.read(p).decode() for p in z.namelist()} == w.sources
+
+
+@given("a narrow Paperclip approval panel with an unbroken agent name")
+def narrow_panel(w):
+    w.hire = "ResearchEditor" * 5
+
+
+@when("the operator opens the hire configuration")
+def open_panel(w):
+    from .hire_layout import render
+    w.panel = render(w.hire)
+
+
+@then("the whole name fits and the decision controls have separate accessible bounds")
+def inspect_panel(w):
+    assert w.panel["name"] == w.hire
+    assert w.panel["fits"] and w.panel["gap"] >= 8 and w.panel["distinct"]

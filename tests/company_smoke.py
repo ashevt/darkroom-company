@@ -1,0 +1,87 @@
+"""Exercise native import and hire layout against a disposable stock npm server."""
+import shutil
+
+from playwright.sync_api import expect, sync_playwright
+
+from deploy.paperclip.company import NAMES, SKILLS, archive
+from factory.paperclip import PaperclipClient
+from organization_smoke import main
+from specs.steps.hire_layout import CSS, MEASURE
+
+
+def check(root, url, _):
+    config = dict(
+        line.split("=", 1) for line in (root / "supervisor.env").read_text().splitlines()
+    )
+    api = PaperclipClient(url, config["PAPERCLIP_BOARD_TOKEN"])._request
+    source = api("POST", "companies", {"name": "Workshop"})
+    target = "Example Studio"
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        page = browser.new_page(viewport={"width": 1440, "height": 820})
+        page.route("**/*", lambda route: route.continue_()
+                   if route.request.url.startswith(url + "/") else route.abort())
+        response = page.context.request.post(
+            url + "/api/auth/sign-in/email",
+            headers={"Origin": url},
+            data={"email": "supervisor@darkroom.invalid",
+                  "password": (root / "operator-password").read_text()},
+        )
+        assert response.ok
+        page.goto(url + "/" + source["issuePrefix"] + "/company/import")
+        page.get_by_text("Local zip", exact=True).click()
+        page.locator("input[type=file]").set_input_files({
+            "name": "darkroom-team.zip", "mimeType": "application/zip", "buffer": archive()
+        })
+        page.get_by_placeholder("Imported Organization").fill(target)
+        page.get_by_text("Preview import", exact=True).click()
+        button = page.get_by_text("Import 9 files", exact=True)
+        expect(button).to_be_enabled(timeout=20000)
+        expect(page.locator("label").filter(
+            has_text="Start imported agents and routines paused"
+        ).locator("input")).to_be_checked()
+        assert page.locator("select").evaluate_all(
+            "els => els.map(el => el.value)"
+        )[-4:] == ["codex_local"] * 4
+        button.click()
+        page.wait_for_url("**/dashboard", timeout=60000)
+        page.wait_for_load_state("domcontentloaded")
+        company, = [c for c in api("GET", "companies") if c["name"] == target]
+        assert company["requireBoardApprovalForNewAgents"]
+        base = f"companies/{company['id']}/"
+        agents = api("GET", base + "agents")
+        print([(a["name"], a["status"], a["adapterType"]) for a in agents], flush=True)
+        assert len(agents) == 4
+        pm, = [a["id"] for a in agents if a["name"] == "PM"]
+        for agent in agents:
+            assert agent["status"] == "paused" and agent["adapterType"] == "codex_local"
+            assert agent["reportsTo"] == (None if agent["id"] == pm else pm)
+            hb = agent["runtimeConfig"]["heartbeat"]
+            assert not hb["enabled"] and not hb["wakeOnDemand"]
+            assert hb["maxConcurrentRuns"] == (2 if agent["name"] == "Developer" else 1)
+            skills = api("GET", f"agents/{agent['id']}/skills")["desiredSkills"]
+            assert {k.split("/")[-1] for k in skills if k.startswith("company/")} == set(
+                SKILLS[next(key for key in NAMES if NAMES[key] == agent["name"])]
+            )
+        assert not api("GET", base + "heartbeat-runs")
+        name = "ResearchEditor" * 4
+        hire = api("POST", base + "agent-hires", {
+            "name": name, "role": "general", "reportsTo": pm,
+            "adapterType": "codex_local", "adapterConfig": {},
+            "runtimeConfig": {"heartbeat": {"enabled": False, "wakeOnDemand": False}},
+        })
+        page.goto(url + "/" + company["issuePrefix"] + "/decisions")
+        page.add_style_tag(path=CSS)
+        page.get_by_text("View configuration", exact=True).first.click()
+        for width in [1440, 1200, 1024, 820, 390, 320]:
+            page.set_viewport_size({"width": width, "height": 720})
+            panel = page.locator('[data-coordinator-review-panel][data-artifact="approval"]:visible')
+            expect(panel.get_by_text(name, exact=True)).to_be_visible()
+            info = panel.evaluate(MEASURE)
+            assert info["fits"] and info["distinct"] and info["gap"] >= 8, (width, info)
+        assert api("GET", "approvals/" + hire["approval"]["id"])["status"] == "pending"
+        print("Native import, assignments, paused state and six approval widths passed.")
+
+
+if __name__ == "__main__":
+    main(check)

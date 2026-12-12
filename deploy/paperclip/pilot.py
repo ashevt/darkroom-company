@@ -60,7 +60,11 @@ def stage(request, *, stock=False):
             raise RuntimeError(reason)
 
     def ensure(path, body):
-        rows = [r for r in request("GET", path) if r["name"] == body["name"]]
+        existing = request("GET", path)
+        if path == "companies":
+            require(not any(r["name"] == "Codex Lab" for r in existing),
+                    "Review and rename the legacy Codex Lab first to avoid a duplicate pilot")
+        rows = [r for r in existing if r["name"] == body["name"]]
         require(len(rows) <= 1, "Ambiguous pilot name")
         row = rows[0] if rows else request("POST", path, body)
         require(all(row.get(k) == v for k, v in body.items()), "Unexpected " + path.split("/")[-1])
