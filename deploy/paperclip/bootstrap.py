@@ -54,7 +54,7 @@ def initialize(state, url):
     values = {
         "HOST": "127.0.0.1", "PORT": parse.urlsplit(url).port, "PAPERCLIP_BIND": "loopback",
         "PAPERCLIP_PUBLIC_URL": url, "PAPERCLIP_DEPLOYMENT_MODE": "authenticated",
-        "PAPERCLIP_DEPLOYMENT_EXPOSURE": "private", "HEARTBEAT_SCHEDULER_ENABLED": "false",
+        "PAPERCLIP_DEPLOYMENT_EXPOSURE": "private", "HEARTBEAT_SCHEDULER_ENABLED": "true",
         "PAPERCLIP_MIGRATION_AUTO_APPLY": "true", "BETTER_AUTH_SECRET": secrets.token_hex(32),
         "PAPERCLIP_TOOL_ACTION_SIGNING_SECRET": secrets.token_hex(32),
         "PAPERCLIP_AGENT_JWT_SECRET": secrets.token_hex(32),

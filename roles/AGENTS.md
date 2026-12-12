@@ -8,3 +8,5 @@ Open your instructions, then follow the product's root guide to the relevant loc
 - [Reviewer](reviewer.md) independently reproduces the promise and issues a technical verdict.
 
 Follow a change from decision to stable clause ID, Covers scenario, run result at a revision and acceptance of that version. At handoff, tell the next person where to verify your conclusion. Use the current project's grants and budget.
+
+Optional departments use [HR](hr.md) for skill-first staffing and [System Improvement Agent](sia.md) for weekly evidence review. Install these separately with board approval. The portable software team remains usable without either.

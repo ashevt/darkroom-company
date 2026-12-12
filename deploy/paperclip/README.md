@@ -2,6 +2,8 @@
 
 The base installation projects records into [Paperclip v2026.1207.0](https://github.com/paperclipai/paperclip/releases/tag/v2026.1207.0). The [hosted overlay](../host/native-install.sh) uses native assignments, personal sessions and organization membership. Follow the [host instructions](../host/README.md) and [board guide](../../docs/paperclip.md) for that mode. The following bootstrap notes describe the base service before the overlay.
 
+See the [native operations guide](../../docs/native_operations.md) for the optional Studio 1.1 migration and hiring approvals.
+
 ## Install on a dedicated host
 
 The Linux host needs systemd, Python 3, curl, xz, glibc, an available loopback port 3100 and sufficient disk for Node, the locked server dependencies and PostgreSQL. With this directory present, run `sudo ./install.sh`. It installs the pinned Node release after checking its distribution checksum, installs the locked Paperclip npm release, starts persistent embedded PostgreSQL under a dedicated system user, and enables the private native service across reboots.

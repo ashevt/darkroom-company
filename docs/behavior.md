@@ -10,6 +10,6 @@ Each DR clause describes something a participant can observe. Keep the identifie
 | DR-4. Access | [Membership and project isolation](contract/access.md) |
 | DR-5. Operations | [Spend, recovery and audit](contract/operations.md) |
 | DR-6. Knowledge | [Sources, retrieval and documentation](contract/knowledge.md) |
-| DR-7. Proposed growth milestone | [Departments, role creation and evaluation](contract/growth.md) |
+| DR-7. Team growth | [Departments, role creation and evaluation](contract/growth.md) |
 
 Use the [clause guide](contract/AGENTS.md) to edit a promise. Its ID leads to [acceptance scenarios](../specs/AGENTS.md). List every clause that a scenario directly interprets, primary clause first.

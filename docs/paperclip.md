@@ -6,6 +6,8 @@ Open the private host and sign in with Google. Owners and invited members use Pa
 
 **Codex Lab** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#codex-lab) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
 
+For the 1.1 rollout, see [Tasks and execution](native_operations.md#tasks-and-execution). Check the installed version before assuming these settings.
+
 ## Which adapter is running?
 
 Check **Agents → PM → Harness / Runtime** in the selected company. With **Codex**, Paperclip runs the CLI, supplies assigned skills and records usage under **Runs**, **Costs** and **Budgets**. The Studio company reserve is $0.50 per run. Included ChatGPT subscription use can consume quota while billed cost is $0. The reserve cannot guarantee a maximum cost for a task. See the [operator checks](../deploy/paperclip/README.md#product-migration-check).

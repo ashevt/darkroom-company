@@ -15,3 +15,5 @@
 **DR-6.7.** A member can give the PM transcript text or a file in a selected project. One request captures the original in an authorized location and an index card in project memory. The sender receives one acknowledgment when the card is in an accepted repository revision and the source is accessible to them. Links respect their audience. Failed writes and pending merges remain visible in the same task. Recovery reuses saved work.
 
 **DR-6.8.** From a meeting card a member can verify a material conclusion against a passage in the cited revision. The card distinguishes previously accepted decisions, suggestions, open questions and explicit assignments. Publishing it preserves the agreed scope and budget. A new owner choice needed for the current initiative follows the Decisions process in DR-3.
+
+**DR-6.9.** System Improvement Agent audits the selected project's changed evidence weekly. A workbench note links the current promise, observations and next check. The audit distinguishes missing evidence from success, proposes one measurable change and retains the old version until owner approval. A failed reference case prevents promotion.

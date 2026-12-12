@@ -8,7 +8,8 @@
 | Manual execution, reviews, Decisions and product acceptance | [Delivery](delivery.feature) |
 | Costs, retries, recovery and evidence | [Operations](operations.feature) |
 | File-based memory, retrieval and transfer | [Knowledge](knowledge.feature) |
-| Proposed next milestone for departments and role creation | [Growth](growth.feature) |
+| Native supervision, worktrees, improvement and HR | [Organization](organization.feature) |
+| Departments and role creation | [Growth](growth.feature) |
 | A founder uses the whole factory | [Pilot acceptance](pilot.feature) |
 
 Give each independently meaningful outcome a fresh fixture. Use Given for reachable state, one When for the business action, and Then for an observable HTTP, UI or domain effect. Assert relevant fields and forbidden side effects. Allow unrelated events unless the promise covers the whole journal. Use `@covers_DR-X.Y` tags with the primary clause first. An outline produces a case per example row. Use the project's public entry point when binding steps to the application.

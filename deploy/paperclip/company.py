@@ -9,7 +9,7 @@ from factory.skill_pack import PINS, role_skills
 from factory.paperclip import PAPERCLIP_ROLES
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 NAMES = {
     "developer": "Developer",
     "designer": "Product Designer",

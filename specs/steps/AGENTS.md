@@ -4,6 +4,7 @@
 
 | Concern | Bindings |
 | --- | --- |
+| PM supervision, worktrees and optional staff | [Organization](organization_steps.py) |
 | Membership and project boundaries | [Access](access_steps.py), [Google identities](identity_steps.py), [browser and repository isolation](portal_access_steps.py) |
 | Discovery, decisions, delivery, task trees | [Delivery](delivery_steps.py), [drafts, spending and PM handoffs](delivery_control_steps.py) |
 | Metering, reserves and reconciliation | [Money](money_steps.py), [recovery and failure handling](recovery_steps.py) |

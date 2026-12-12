@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 12, 2026. Native handoff, parallel changes and staffing rehearsal](2026-12-12-organization.md)
+
 - [December 12, 2026. Studio budgets, scoped Codex access and first previews](2026-12-12-studio-native.md)
 
 - [December 12, 2026. One trigger, five native runs and a staging surprise](2026-12-12-native-trial.md)

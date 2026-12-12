@@ -77,7 +77,9 @@ def cached_team(known):
         k in known for k in ("company", "project", *("agent/" + role for role in roles))
     ):
         return None
+    staff = {key[6:]:value for key,value in known.items() if key.startswith("staff/")}
     return {
+        **({"staff": staff} if staff else {}),
         "company_id": known["company"],
         "project_id": known["project"],
         "agents": {role: known["agent/" + role] for role in roles},
@@ -92,6 +94,8 @@ def verify_team(client, team):
     ):
         raise PaperclipError("Native private project differs from its company binding.")
     if os.getenv("DARKROOM_NATIVE_DELIVERY") == "1":
+        from .organization import STAFF
+        staff = team.get("staff", {})
         members = client._request(
             "GET", "projects/" + team["project_id"] + "/access-members"
         )
@@ -102,8 +106,9 @@ def verify_team(client, team):
                 {"pm", "developer", "reviewer"},
                 {"pm", "developer", "reviewer", "designer"},
             )
-            or len(allowed) != len(team["agents"])
-            or set(team["agents"].values()) != allowed
+            or not set(staff) <= set(STAFF)
+            or len(allowed) != len(team["agents"]) + len(staff)
+            or set(team["agents"].values()) | set(staff.values()) != allowed
         ):
             raise PaperclipError("Unexpected native project membership.")
         if (
@@ -113,6 +118,8 @@ def verify_team(client, team):
             from .paperclip_codex import validate
 
             return validate(client, team, remote_project)
+        if staff:
+            raise PaperclipError("Staff require the native Codex team.")
     for role, agent in team["agents"].items():
         detail = client._request("GET", "agents/" + agent)
         grant = client._request("GET", "agents/" + agent + "/project-access")
@@ -561,7 +568,7 @@ def sync_retired_project(db, company, project, *, client=None):
             if run["status"] not in {"stopped", "partial", "completed"}:
                 raise PaperclipError("A retired project has unsettled local work.")
             sync_run(db, company, project, run["id"], client=client)
-        for aid in team["agents"].values():
+        for aid in (*team["agents"].values(), *team.get("staff", {}).values()):
             current = client._request("GET", "agents/" + aid)
             if (
                 "manual_pause" not in current.get("lifecycleHolds", [])

@@ -19,3 +19,5 @@
 **DR-3.9.** Reaching the iteration limit or running out of useful new checks ends the run with an explicit partial result or blocker. The team preserves useful output, attempts and the condition for resumption. Only complete work qualifies for full acceptance.
 
 **DR-3.10.** A user can request a correction from the same initiative. The earlier result and new revision remain accessible. A distinct new choice goes to Decisions. Ordinary comments and intermediate steps remain in history.
+
+**DR-3.11.** PM splits independent changes with agreed interfaces and separate acceptance examples into sibling issues in one private project. Up to two Developer runs may overlap in distinct Git worktrees. Shared checkouts remain serialized. Integration depends on both successful changes and requires independent review of the combined revision.

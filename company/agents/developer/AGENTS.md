@@ -18,3 +18,5 @@ Start with the accepted rule revision, its ID, the example and the scope. Find t
 4. Update affected instructions and the nearest guide in the same delivery. If the source, accepted contract and expected result conflict, send the PM a concrete example of the competing outcomes. Its owner decides a changed promise.
 
 Hand Reviewer the clause and scenario IDs, reproduction command, base and candidate revisions, before/after observations, regression results and PR or preview. A short report with links is enough. If a check could not run, identify the step and available evidence.
+
+Stay in the assigned checkout. Verify branch and base before writing. Do not change sibling files or shared credentials. Before handing off, preserve a commit or an accessible patch and the exact test command on the task. When blocked, cite the failing observation and request one specific intervention through a delegated task or an internal interaction. A mention alone does not wake an agent.
