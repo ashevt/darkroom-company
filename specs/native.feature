@@ -212,3 +212,24 @@ Feature: Private Paperclip projections
     When the operator rechecks the staged pilot
     Then the installed Developer is reported without writes or qualification
     And the operator sees demand wakes enabled with the periodic heartbeat off
+
+  @covers_DR-2.13 @covers_DR-2.14
+  Scenario: Add mobile design to the isolated engineering lab
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    When the operator stages the Codex pilot twice
+    Then the lab binds both roles to the pinned engineering image
+    And the mobile designer has an independent guide and design skill under the same restrictions
+
+  @covers_DR-2.13 @covers_DR-2.14
+  Scenario Outline: Refuse a mismatched engineering lab
+    Given a Paperclip instance with a working exe.dev plugin and an existing team
+    And the engineering lab has <fault>
+    When the operator rechecks the staged pilot
+    Then the engineering mismatch is rejected without a new grant or run
+
+    Examples:
+      | fault                         |
+      | an unapproved image           |
+      | an external designer project  |
+      | a designer with coding skills |
+      | an unexpected team member     |

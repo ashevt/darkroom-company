@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ec">
+<title>Half &amp; Half</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f7f3ec;
+    --ink: #21182e;
+    --accent: #593aa7;
+    --muted: #625870;
+    --error: #9d233d;
+    --lilac: #e3d7ff;
+    --peach: #ffcaac;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.4 system-ui, sans-serif;
+    padding: max(1.5rem, env(safe-area-inset-top))
+      max(1rem, env(safe-area-inset-right))
+      max(1.5rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+  }
+  main { max-inline-size: 26rem; margin-inline: auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  h1 {
+    margin: 0;
+    font: 700 clamp(2.35rem, 10vw, 3.25rem)/1 Georgia, serif;
+    letter-spacing: -.055em;
+    text-wrap: balance;
+  }
+  .coin {
+    flex: 0 0 3rem;
+    aspect-ratio: 1;
+    border: 1px solid var(--ink);
+    border-radius: 50%;
+    background: linear-gradient(90deg, transparent 49%, var(--ink) 49% 52%, transparent 52%),
+      repeating-linear-gradient(0deg, transparent 0 4px, #21182e33 4px 5px) right / 50% 100% no-repeat,
+      linear-gradient(90deg, var(--lilac) 50%, var(--peach) 50%);
+    transform: rotate(22deg);
+  }
+  form { margin-block: 1.75rem 1.25rem; }
+  label { display: block; font-weight: 700; margin-block-end: .5rem; }
+  .field {
+    display: flex;
+    align-items: center;
+    min-block-size: 4rem;
+    padding-inline: .875rem;
+    gap: .5rem;
+    border: 1px solid var(--muted);
+    border-radius: .75rem;
+    background: #fffdf9;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+  .field span { color: var(--muted); }
+  .field:focus-within, :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  input {
+    min-inline-size: 0;
+    inline-size: 100%;
+    min-block-size: 3.875rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .field input:focus-visible { outline: 0; }
+  .field:has([aria-invalid="true"]) { border: 2px solid var(--error); }
+  input, dd { font-variant-numeric: tabular-nums; }
+  #error { margin: .5rem 0 0; color: var(--error); font-size: .875rem; }
+  #error:empty { margin: 0; }
+  .actions { display: flex; gap: .625rem; margin-block-start: .875rem; }
+  button {
+    min-block-size: max(44px, 3rem);
+    padding: .5rem .875rem;
+    border: 1px solid var(--accent);
+    border-radius: .625rem;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  [type="submit"] { flex: 1; background: var(--accent); color: white; }
+  [type="submit"]:hover { background: #472887; }
+  [type="submit"]:active { background: #321d62; }
+  [type="reset"]:hover { background: var(--lilac); }
+  [type="reset"]:active { background: #d1bdfc; }
+  section {
+    padding: 1rem 1.125rem;
+    border-radius: 1rem;
+    background: var(--ink);
+    color: #fffdf9;
+  }
+  h2 { margin: 0; font-size: .9375rem; font-weight: 650; color: var(--lilac); }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .875rem 0; }
+  dl div { padding-inline-end: .625rem; overflow-wrap: anywhere; }
+  dl div + div { border-inline-start: 1px dashed #a797bd; padding-inline: .75rem 0; }
+  dt { font-size: .9375rem; }
+  dd { margin: .125rem 0 0; font-size: clamp(1.5rem, 6.5vw, 2rem); font-weight: 750; }
+  dl div:first-child dd { color: var(--peach); }
+  section p {
+    border-block-start: 1px dashed #a797bd;
+    padding-block-start: .75rem;
+    margin: 0;
+    font-size: .875rem;
+    color: var(--lilac);
+  }
+  .sr {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .skip:not(:focus) { position: absolute; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" tabindex="-1">
+  <header>
+    <h1>Half &amp; Half</h1>
+    <span class="coin" aria-hidden="true"></span>
+  </header>
+  <form novalidate>
+    <label for="total">Receipt Total (USD)</label>
+    <div class="field">
+      <span aria-hidden="true">$</span>
+      <input id="total" name="total" value="12.51" inputmode="decimal"
+        autocomplete="off" spellcheck="false" aria-describedby="error">
+    </div>
+    <p id="error" aria-live="polite"></p>
+    <div class="actions">
+      <button type="submit">Split</button>
+      <button type="reset">Reset</button>
+    </div>
+  </form>
+  <section aria-labelledby="split-heading">
+    <h2 id="split-heading">Your Split</h2>
+    <dl>
+      <div><dt>Alex</dt><dd id="alex"><span aria-hidden="true">—</span><span class="sr">Pending</span></dd></div>
+      <div><dt>Sam</dt><dd id="sam"><span aria-hidden="true">—</span><span class="sr">Pending</span></dd></div>
+    </dl>
+    <p>Alex gets any extra cent.</p>
+  </section>
+  <p class="sr" id="status" role="status"></p>
+</main>
+<script>
+  const form = document.querySelector('form');
+  const total = document.querySelector('#total');
+  const error = document.querySelector('#error');
+  const alex = document.querySelector('#alex');
+  const sam = document.querySelector('#sam');
+  const status = document.querySelector('#status');
+  const pending = alex.innerHTML;
+  const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+  function formatCents(cents) {
+    const fraction = String(cents % 100n).padStart(2, '0');
+    return usd.formatToParts(cents / 100n)
+      .map(part => part.type === 'fraction' ? fraction : part.value).join('');
+  }
+
+  function clearPreview() {
+    total.removeAttribute('aria-invalid');
+    error.textContent = '';
+    if (alex.innerHTML !== pending) {
+      alex.innerHTML = pending;
+      sam.innerHTML = pending;
+    }
+    status.textContent = '';
+  }
+
+  function showError(message) {
+    total.setAttribute('aria-invalid', 'true');
+    error.textContent = message;
+    total.focus();
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    clearPreview();
+    const amount = total.value.trim();
+    const match = /^(\d+)(?:\.(\d{0,2}))?$|^\.(\d{1,2})$/.exec(amount);
+    if (!match) {
+      showError(/^\s*$|^-/.test(amount)
+        ? 'Enter an amount greater than $0.00.'
+        : 'Enter a dollar amount with up to two decimal places.');
+      return;
+    }
+    const [, dollars = '0', fraction, centsOnly] = match;
+    const cents = BigInt(dollars) * 100n + BigInt((fraction ?? centsOnly ?? '').padEnd(2, '0'));
+    if (cents === 0n) {
+      showError('Enter an amount greater than $0.00.');
+      return;
+    }
+    const half = cents / 2n;
+    alex.textContent = formatCents(cents - half);
+    sam.textContent = formatCents(half);
+    status.textContent = `Alex gets ${alex.textContent}. Sam gets ${sam.textContent}.`;
+  });
+
+  total.addEventListener('input', clearPreview);
+  form.addEventListener('reset', () => {
+    clearPreview();
+    status.textContent = 'Receipt total reset to $12.51.';
+  });
+</script>
+</body>
+</html>

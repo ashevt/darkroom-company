@@ -9,12 +9,12 @@ from factory.ledger import dollars
 from factory.paperclip import PaperclipClient
 
 PLAN = json.loads(Path(__file__).with_name("pilot.json").read_text())
-PLAN["environment"]["config"]["setupScript"] = Path(__file__).with_name("sandbox-setup.sh").read_text().strip()
 
 
-def lab_guide():
-    role = Path(__file__).resolve().parents[2] / "roles/developer.md"
-    return role.read_text().rstrip() + "\n\n" + Path(__file__).with_name("lab.md").read_text()
+def lab_guide(role_id="developer"):
+    role = Path(__file__).resolve().parents[2] / "roles" / (role_id + ".md")
+    supplement = "design-lab.md" if role_id == "designer" else "lab.md"
+    return role.read_text().rstrip() + "\n\n" + Path(__file__).with_name(supplement).read_text()
 
 
 def usage(request, db, company):
@@ -54,7 +54,7 @@ SKILLS = {
 }
 
 
-def stage(request):
+def stage(request, *, stock=False):
     """Operator-only, single writer. Leave an interrupted setup on hold."""
     def require(condition, reason):
         if not condition:
@@ -99,6 +99,9 @@ def stage(request):
         skills[folder] = skill["key"]
 
     template = PLAN["environment"]
+    if stock:
+        bootstrap = Path(__file__).with_name("sandbox-setup.sh").read_text().strip()
+        template = dict(template, config=dict(template["config"], image=None, setupScript=bootstrap))
     environments = [e for e in request("GET", base + "environments") if e["name"] == template["name"]]
     require(len(environments) <= 1, "Ambiguous environment")
     if not environments:
@@ -117,7 +120,7 @@ def stage(request):
     environment = str(UUID(env["id"]))
     # The official validator materializes omitted defaults on save.
     defaults = {"apiUrl": "https://exe.dev/exec", "sshPort": 22, "timeoutMs": 300000,
-                "sourceVm": None, "image": None, "command": None, "disk": None, "comment": None,
+                "sourceVm": None, "command": None, "disk": None, "comment": None,
                 "env": {}, "integrations": [], "prompt": None, "sshIdentityFile": None}
     allowed = set(template["config"]) | {"apiKey", "sshPrivateKey"} | set(defaults)
     require(env["driver"] == "sandbox" and env["status"] == "active" and not env.get("envVars")
@@ -129,31 +132,53 @@ def stage(request):
     require(len(refs) == 2 and {r["configPath"] for r in refs} == {"apiKey", "sshPrivateKey"}
             and all(r["companyId"] == company and r["status"] == "active" for r in refs),
             "Missing or foreign environment credentials")
-    ident = str(uuid5(UUID(company), "darkroom-native-pilot-developer"))
-    agents = request("GET", base + "agents")
-    require(all(a["id"] == ident for a in agents), "Unexpected team in pilot")
-    guide = lab_guide()
+    assignments = {"developer": skills["react-best-practices"], "designer": skills["web-design-guidelines"]}
+    ids = {role: str(uuid5(UUID(company), "darkroom-native-pilot-" + role)) for role in assignments}
+    existing = {a["id"] for a in request("GET", base + "agents")}
+    require(existing <= set(ids.values()), "Unexpected team in pilot")
+    path = f"projects/{project}/access-members"
+
+    def members():
+        return {m["subjectId"] for m in request("GET", path) if m["subjectType"] == "agent"}
+
+    require(members() <= existing, "Check private project access")
+    states = {}
+    for role, skill in assignments.items():
+        states[role] = stage_role(request, require, base, company, project, environment,
+                                  role, ids[role], skill, ids[role] not in existing)
+    require(members() == set(ids.values()), "Check private project access")
+    return dict(result, **ids, environment=environment, roles=states, image=template["config"]["image"],
+                wakeOnDemand=states["developer"]["wakeOnDemand"], timerEnabled=False,
+                status="setup" if any(r["held"] for r in states.values()) else "installed")
+
+
+def stage_role(request, require, base, company, project, environment, role, ident, skill, creating):
+    template = {**PLAN["developer"], **PLAN[role]}
+    label = role.title()
+    guide = lab_guide(role)
     boundary = dict(mode="low_trust_review", companyId=company, projectIds=[project])
-    permissions = dict(PLAN["developer"]["permissions"], authorizationPolicy={"trustBoundary": boundary})
-    if not agents:
-        request("POST", base + "agents", {**PLAN["developer"], "setupId": ident, "permissions": permissions,
-                "desiredSkills": [skills["react-best-practices"]],
-                "defaultEnvironmentId": environment, "metadata": {"darkroomPilot": project}})
+    permissions = dict(template["permissions"], authorizationPolicy={"trustBoundary": boundary})
+    if creating:
+        request("POST", base + "agents", {**template, "setupId": ident, "permissions": permissions,
+                "desiredSkills": [skill], "defaultEnvironmentId": environment,
+                "metadata": {"darkroomPilot": project}})
     agent = request("GET", "agents/" + ident)
-    require(agent["companyId"] == company and agent["adapterType"] == "codex_local"
+    require(agent["companyId"] == company and agent["role"] == template["role"]
+            and agent["name"] == template["name"] and agent["adapterType"] == "codex_local"
             and agent.get("defaultEnvironmentId") == environment
             and agent.get("metadata", {}).get("darkroomPilot") == project, "Check pilot binding")
     held = "setup" in agent["lifecycleHolds"]
-    if held and not agents and agent.get("permissions") != permissions:
+    require(not creating or held, "Missing setup hold")
+    if held and creating and agent.get("permissions") != permissions:
         # This server may discard permissions during setup creation.
         request("PATCH", f"agents/{ident}/permissions", permissions)
         agent = request("GET", "agents/" + ident)
-    require(agent.get("permissions") == permissions, "Check Developer permissions")
+    require(agent.get("permissions") == permissions, f"Check {label} permissions")
     require(not agent["runtimeConfig"].get("env") and not agent["adapterConfig"].get("env")
             and not agent["adapterConfig"].get("extraArgs") and not agent["adapterConfig"].get("command"),
-            "Unexpected Developer command or credentials")
+            "Unexpected role command or credentials")
     if not held:
-        require(agent.get("lifecycleState") == "ready" and not agent["lifecycleHolds"], "Check Developer state")
+        require(agent.get("lifecycleState") == "ready" and not agent["lifecycleHolds"], f"Check {label} state")
         binding = agent["runtimeConfig"].get("aiConnection")
         connections = request("GET", base + "ai-connections")["connections"]
         require(any(c["companyId"] == company and c["provider"] == "openai"
@@ -163,7 +188,7 @@ def stage(request):
                                         connectionId=c["id"], grantId=c["grantId"])
                     for c in connections), "Check lab subscription")
     for section in ("adapterConfig", "runtimeConfig"):
-        actual, expected = agent[section], PLAN["developer"][section]
+        actual, expected = agent[section], template[section]
         if section == "runtimeConfig":
             actual, expected = actual["heartbeat"], expected["heartbeat"]
             # Paperclip routes comments and assignments through the same demand switch.
@@ -174,10 +199,10 @@ def stage(request):
             if interactive and not held:
                 require(request("GET", base + "routines") == [], "Check interactive lab routines")
                 expected = dict(expected, wakeOnDemand=True)
-            result.update(wakeOnDemand=interactive, timerEnabled=actual["enabled"])
+
         require(all(actual.get(k) == v for k, v in expected.items()), "Check " + section)
     require(agent["adapterConfig"]["paperclipSkillSync"]["desiredSkills"] ==
-            [skills["react-best-practices"]], "Check Developer skill assignment")
+            [skill], f"Check {label} skill assignment")
     # A setup-only creation can silently discard the inline guide.
     path = f"agents/{ident}/instructions-bundle"
     bundle = request("GET", path)
@@ -192,11 +217,9 @@ def stage(request):
     grant = {"subjectType": "agent", "subjectId": ident}
     if held and not any(m["subjectType"] == "agent" and m["subjectId"] == ident for m in request("GET", path)):
         request("POST", path, grant)
-    require([m["subjectId"] for m in request("GET", path) if m["subjectType"] == "agent"] == [ident],
-            "Check private project access")
     require(request("GET", f"agents/{ident}/project-access")["projectIds"] == [project],
-            "Check Developer project grants")
-    return dict(result, developer=ident, environment=environment, status="setup" if held else "installed")
+            f"Check {label} project grants")
+    return dict(held=held, wakeOnDemand=interactive, timerEnabled=False)
 
 
 if __name__ == "__main__":
@@ -204,10 +227,11 @@ if __name__ == "__main__":
     commands = parser.add_mutually_exclusive_group(required=True)
     commands.add_argument("--stage", action="store_true")
     commands.add_argument("--usage", metavar="PAPERCLIP_COMPANY_UUID")
+    parser.add_argument("--stock", action="store_true", help="Explicitly target the previous stock VM bootstrap")
     args = parser.parse_args()
     client = PaperclipClient.from_env()
     if args.stage:
-        result = stage(client._request)
+        result = stage(client._request, stock=args.stock)
     else:
         from factory.db import root
         with sqlite3.connect((root() / "factory.sqlite3").as_uri() + "?mode=ro", uri=True) as conn:

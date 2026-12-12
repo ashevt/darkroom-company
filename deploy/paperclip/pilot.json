@@ -16,6 +16,8 @@
     "status": "active",
     "config": {
       "provider": "exe-dev",
+      "image": "darkroom-images.exe.xyz/engineering@sha256:5f1f0c989945276bf1f155b2c22bf970078b05d9dd04c4966549d83daba4a61d",
+      "setupScript": "true",
       "cpu": 1,
       "memory": "2GB",
       "tags": ["darkroom-sandbox"],
@@ -35,6 +37,10 @@
       "workspaceStrategy": {"type": "cloud_sandbox"}
     },
     "description": "Synthetic examples only. No customer repository, deployment or billing connection."
+  },
+  "designer": {
+    "name": "Product Designer",
+    "role": "designer"
   },
   "developer": {
     "name": "Developer",

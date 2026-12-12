@@ -684,6 +684,8 @@ class PilotFixture:
         from uuid import uuid4
         from deploy.paperclip.pilot import SKILLS, REVISION, VERCEL
         resource = path.split("/")[-1]
+        who = path.split("/")[1] if path.startswith("agents/") else None
+        files = [f for f in self.rows["file"] if f["agentId"] == who]
         if method == "GET":
             if path == "instance/settings/experimental":
                 return {"enableIsolatedWorkspaces": self.isolated}
@@ -691,12 +693,12 @@ class PilotFixture:
                 return {"connections": [dict(provider="openai", method="subscription", ownership="shared",
                                              status="connected" if self.connected else "revoked", companyId=self.cid, id="lab", grantId="grant")]}
             if resource == "project-access":
-                grants = [self.rows["projects"][0]["id"]] if self.rows["access-members"] else []
+                grants = [self.rows["projects"][0]["id"] for m in self.rows["access-members"] if m["subjectId"] == who]
                 return {"projectIds": grants + (["extra"] if self.extra else [])}
             if resource == "instructions-bundle":
-                return dict(mode="managed", entryFile="AGENTS.md", files=self.rows["file"])
+                return dict(mode="managed", entryFile="AGENTS.md", files=files)
             if resource.startswith("file?"):
-                return dict(isEntryFile=True, content=self.rows["file"][0]["content"])
+                return dict(isEntryFile=True, content=files[0]["content"])
             if resource == "capabilities":
                 return {"sandboxProviders": {"exe-dev": {}}}
             if resource == "secrets":
@@ -708,11 +710,14 @@ class PilotFixture:
                 return {"refs": [dict(configPath=key, status="active", companyId="foreign" if self.foreign_key and key == "sshPrivateKey" else self.cid)
                                  for key in ("apiKey", "sshPrivateKey")]}
             if path.startswith("agents/"):
-                return self.rows["agents"][0]
+                return next(r for r in self.rows["agents"] if r["id"] == who)
             return self.rows[resource]
         assert method == ("PUT" if resource == "file" else "POST")
         self.actions.append(resource)
-        row = dict(body, id=str(uuid4()))
+        from copy import deepcopy
+        row = dict(deepcopy(body), id=str(uuid4()))
+        if resource == "file":
+            row["agentId"] = who
         if resource == "install":
             resource = "plugins"
             row.update(pluginKey="paperclip.exe-dev-sandbox-provider", status="ready")
@@ -749,7 +754,7 @@ def pilot_held(w):
     assert w.first == w.second and not w.second["qualified"]
     project, = w.instance.rows["projects"]
     env, = w.instance.rows["environments"]
-    agent, = w.instance.rows["agents"]
+    agent = w.instance.rows["agents"][0]
     assert project["visibility"] == "private"
     assert env["config"]["provider"] == "exe-dev" and env["config"]["reuseLease"] is False
     assert agent["defaultEnvironmentId"] == env["id"] and agent["lifecycleHolds"] == ["setup"]
@@ -761,11 +766,11 @@ def pilot_held(w):
 
 @then("the native adapter selects the CLI without reinstalling the VM toolchain")
 def pilot_cli(w):
-    agent, = w.instance.rows["agents"]
+    agent = w.instance.rows["agents"][0]
     environment, = w.instance.rows["environments"]
     assert agent["runner"] == "legacy" and agent["adapterConfig"]["engine"] == "cli"
     setup = environment["config"]["setupScript"]
-    assert "sha256sum -c" in setup and "codex --version" in setup and "npm install" not in setup
+    assert setup == "true" and "@sha256:" in environment["config"]["image"]
 
 
 @then("the lab guide requires offline evidence in the final answer")
@@ -776,7 +781,7 @@ def pilot_offline(w):
 
 @then("the Developer is confined to the private project with isolated workspaces enabled")
 def pilot_scope(w):
-    agent, = w.instance.rows["agents"]
+    agent = w.instance.rows["agents"][0]
     project, = w.instance.rows["projects"]
     assert agent["permissions"]["authorizationPolicy"]["trustBoundary"] == dict(
         mode="low_trust_review", companyId=w.first["company"], projectIds=[project["id"]])
@@ -788,7 +793,7 @@ def pilot_scope(w):
 def pilot_unchanged(w):
     assert w.instance.rows["companies"][0] == {"name": "Active team"}
     assert sorted(w.instance.actions) == sorted(["install", "companies", "projects", "import",
-                                                  "import", "environments", "agents", "file", "access-members"])
+                                                  "import", "environments"] + ["agents", "file", "access-members"] * 2)
 
 
 @given("the pilot has no sandbox credentials")
@@ -861,10 +866,13 @@ def pilot_drift_rejected(w):
 def approved_pilot(w):
     from deploy.paperclip.pilot import stage
     stage(w.instance)
-    agent, = w.instance.rows["agents"]
+    agent = w.instance.rows["agents"][0]
+    designer = w.instance.rows["agents"][1]
+    designer.update(lifecycleState="ready", lifecycleHolds=[])
     agent.update(lifecycleState="ready", lifecycleHolds=[])
     agent["runtimeConfig"] = dict(agent["runtimeConfig"], aiConnection=dict(
         provider="openai", method="subscription", mode="shared", connectionId="lab", grantId="grant"))
+    designer["runtimeConfig"] = dict(agent["runtimeConfig"])
     w.instance.actions.clear()
 
 
@@ -876,7 +884,7 @@ def installed_pilot(w):
 @given("the operator enabled demand wakes for the lab")
 def pilot_demand(w):
     from copy import deepcopy
-    agent, = w.instance.rows["agents"]
+    agent = w.instance.rows["agents"][0]
     agent["runtimeConfig"] = deepcopy(agent["runtimeConfig"])
     agent["runtimeConfig"]["heartbeat"]["wakeOnDemand"] = True
 
@@ -886,3 +894,54 @@ def demand_report(w):
     assert w.report["wakeOnDemand"] is True and w.report["timerEnabled"] is False
     assert w.instance.rows["agents"][0]["runtimeConfig"]["heartbeat"] == {
         "enabled": False, "wakeOnDemand": True, "maxConcurrentRuns": 1}
+
+@then("the lab binds both roles to the pinned engineering image")
+def verify_engineering_image(w):
+    import re
+    env, = w.instance.rows["environments"]
+    config = env["config"]
+    assert re.fullmatch(r"darkroom-images\.exe\.xyz/engineering@sha256:[a-f0-9]{64}", config["image"])
+    assert config["tags"] == ["darkroom-sandbox"] and config["reuseLease"] is False
+    assert config["setupScript"] == "true"
+    assert len(w.instance.rows["agents"]) == 2
+    for agent in w.instance.rows["agents"]:
+        assert agent["defaultEnvironmentId"] == env["id"]
+
+
+@then("the mobile designer has an independent guide and design skill under the same restrictions")
+def verify_designer(w):
+    developer, designer = w.instance.rows["agents"]
+    assert developer["id"] != designer["id"] == w.second["designer"]
+    assert designer["role"] == "designer" and designer["desiredSkills"] == ["web-design-guidelines"]
+    assert designer["permissions"] == developer["permissions"]
+    assert designer["lifecycleHolds"] == ["setup"]
+    assert designer["runtimeConfig"]["heartbeat"] == developer["runtimeConfig"]["heartbeat"]
+    assert designer["adapterConfig"]["dangerouslyBypassApprovalsAndSandbox"] is False
+    guide = w.instance.rows["file"][1]["content"]
+    assert "Product Designer" in guide and "Given" in guide and "safe area" in guide
+    assert "Product Designer" not in w.instance.rows["file"][0]["content"]
+
+
+@given(r"the engineering lab has (an unapproved image|an external designer project|a designer with coding skills|an unexpected team member)", pattern=True)
+def change_lab(w, fault):
+    from copy import deepcopy
+    from deploy.paperclip.pilot import stage
+    stage(w.instance)
+    rows = w.instance.rows
+    if fault == "an unapproved image":
+        rows["environments"][0]["config"]["image"] = "different:latest"
+    elif fault == "an external designer project":
+        rows["agents"][1]["permissions"]["authorizationPolicy"]["trustBoundary"]["projectIds"] = ["foreign"]
+    elif fault == "a designer with coding skills":
+        rows["agents"][1]["adapterConfig"]["paperclipSkillSync"]["desiredSkills"] = ["vercel-react-best-practices"]
+    else:
+        rows["agents"].append({"id": "new-agent"})
+    w.before = deepcopy(rows)
+    w.instance.actions.clear()
+
+
+@then("the engineering mismatch is rejected without a new grant or run")
+def reject_lab(w):
+    assert w.pilot_error in {"Unexpected environment settings", "Check Designer permissions",
+                             "Check Designer skill assignment", "Unexpected team in pilot"}
+    assert not w.instance.actions and w.instance.rows == w.before

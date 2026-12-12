@@ -1,5 +1,5 @@
 {
-  "code_and_features_sha256": "8f84281794f3d348395565b8ced25afab7491fa95d4b69c2fcbf853c6e16720c",
+  "code_and_features_sha256": "5ccbcdfdd97c72ce3ca3357a2b543184741d8a84350b6e53911225a00d20d5ea",
   "inputs_changed_during_run": false,
   "mode": "isolated_local",
   "results": [
@@ -955,6 +955,56 @@
       "case": "Check interactive follow-ups separately from scheduled work",
       "clauses": [
         "DR-2.12"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Add mobile design to the isolated engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
+      ],
+      "status": "passed",
+      "evidence": "provider_fixture"
+    },
+    {
+      "feature": "native.feature",
+      "case": "Refuse a mismatched engineering lab",
+      "clauses": [
+        "DR-2.13",
+        "DR-2.14"
       ],
       "status": "passed",
       "evidence": "provider_fixture"

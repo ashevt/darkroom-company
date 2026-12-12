@@ -46,6 +46,12 @@ def input_digest():
     extensions = {".py", ".feature", ".js", ".mjs", ".sql", ".html", ".css", ".json", ".tsx", ".ts"}
     files = set(ROOT.glob("requirements*.txt"))
     files.update((ROOT / "docs" / "contract").glob("*.md"))
+    pilot = ROOT / "deploy" / "paperclip"
+    for directory, names in (
+        (pilot, ("pilot.py", "pilot.json", "lab.md", "design-lab.md", "sandbox-setup.sh")),
+        (pilot / "image", ("Dockerfile", ".dockerignore", "check.sh", "registry.yml")),
+    ):
+        files.update(directory / name for name in names if (directory / name).is_file())
     for folder in ("specs", "factory", "templates", "roles"):
         for base, dirs, names in os.walk(ROOT / folder):
             if Path(base) == ROOT / "templates/next":

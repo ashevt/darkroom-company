@@ -56,3 +56,20 @@ class GherkinBehaviorTests(unittest.TestCase):
             before = self.runner.input_digest()
             contract.write_text("Different promise")
             self.assertNotEqual(before, self.runner.input_digest())
+
+    def test_evidence_includes_the_lab_toolchain_and_instructions(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as folder, patch.object(self.runner, "ROOT", Path(folder)):
+            pilot = Path(folder) / "deploy" / "paperclip"
+            (pilot / "image").mkdir(parents=True)
+            for filename in ("pilot.json", "design-lab.md", "image/Dockerfile", "image/check.sh"):
+                with self.subTest(filename=filename):
+                    path = pilot / filename
+                    path.write_text("first")
+                    before = self.runner.input_digest()
+                    path.write_text("updated")
+                    self.assertNotEqual(before, self.runner.input_digest())
+                    path.unlink()
+                    self.assertNotEqual(before, self.runner.input_digest())

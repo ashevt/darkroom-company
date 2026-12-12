@@ -4,6 +4,12 @@ Open the private host and sign in with Google. Owners and invited members use Pa
 
 **Codex Lab** is a separate operator rehearsal. Its [staging procedure](../deploy/paperclip/README.md#codex-lab) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
 
+## Try a mobile design in Codex Lab
+
+Choose **Codex Lab → New task → Native delivery rehearsal** and assign **Product Designer**. Use synthetic data. For example, ask for one self-contained mobile HTML screen that splits a receipt, preserves bad input, and shows who gets the odd cent. Request the source, one Given/When/Then example and the checks run. Read the final task comment after the machine is removed. See [Half & Half](../examples/mobile/README.md) for the result.
+
+The operator copies the accepted source and example into the Developer task when implementation is needed. Neither agent can assign work. Each starts from a clean VM on demand. The lab has no shared checkout, automatic PM handoff or production deployment. Keep the exercise in its private project. Verify layout and taps independently in Chromium. The operator records evidence and closes the issue to avoid repeated attempts to resolve its status.
+
 ## Talk to an agent
 
 Open **Chat** and choose PM, Developer or Reviewer. In the hosted pilot the installation owner can discuss an idea, ask for implementation advice or request a critique without selecting a project. A reply uses up to ten messages from the current conversation, with up to 2,000 characters per message. The Studio worker opens the same product role guide used in delivery. It can request paths from the current project snapshot. A delivery branch may differ from the default branch. Chat does not grant project access or authorize delivery. Paid model access remains limited to the installation owner.

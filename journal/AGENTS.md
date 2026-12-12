@@ -1,5 +1,6 @@
 # Factory development journal
 
+- [December 12, 2026. A mobile designer on a disposable machine](2026-12-12-mobile-design.md)
 - [December 11, 2026. Holding the first native Codex team](2026-12-11-exe-pilot.md)
 - [December 11, 2026. Native account, skill and server-build checks](2026-12-11-native-codex.md)
 - [December 11, 2026. Paperclip adapter tradeoffs and the new project starter](2026-12-11-starters.md)
