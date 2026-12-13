@@ -103,7 +103,7 @@ ACCEPTANCE = obj(accepted={"type": "boolean"}, observed=TEXT, limitations=TEXT)
 # https://developers.openai.com/api/docs/models/gpt-4.1-mini and /gpt-4.1.
 # Standard API pricing verified at https://developers.openai.com/api/docs/pricing/
 TEAM = {
-    "Designer": "gpt-6.2-sol",
+    "Designer": "gpt-6.3-astra",
     "PM": "gpt-6.3-astra",
     "Developer": "gpt-6.2-sol",
     "Reviewer": "gpt-6.2-sol",

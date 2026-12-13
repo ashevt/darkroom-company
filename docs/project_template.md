@@ -1,4 +1,6 @@
-# What a new company receives
+# What a new product receives
+
+Create a separate [Paperclip project and private repository](applications.md#bind-one-repository-to-each-product) for each product. The portable company import provides agent instructions and skills. The following files belong to the product starter.
 
 The [starter guide](../templates/AGENTS.md) distinguishes the factory’s Next.js source from the static files seeded into a product. Vercel currently serves the latter without running a project build.
 
@@ -17,7 +19,7 @@ Add a guide when a subject acquires content. Identify its owner, questions it an
 
 ## Install and verify roles
 
-During setup the factory copies a version of the [role instructions](../roles/AGENTS.md) to the product's `roles/` directory and links it from the root guide. The Paperclip start instruction names the assigned role, its file (`roles/pm.md`, `roles/developer.md` or `roles/reviewer.md`) and product root. At start or handoff the agent reads the bound version and follows the relevant project branch. Teams can use the installed template without access to the factory repository.
+The product starter includes a version of the [role instructions](../roles/AGENTS.md) in the product's `roles/` directory. Link it from the root guide. The Paperclip start instruction names the assigned role, its file (`roles/pm.md`, `roles/designer.md`, `roles/developer.md` or `roles/reviewer.md`) and product root. At start or handoff the agent reads the bound version and follows the relevant project branch. Teams can use the installed template without access to the factory repository.
 
 A role definition specifies its task, recipient, permitted tools and resources, context, model and supported settings, completion condition, handoff format, limits and escalation route. Installing a role in another company binds credentials, repository, memory and budget afresh.
 

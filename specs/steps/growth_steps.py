@@ -235,13 +235,15 @@ def portable_build(w):
     w.exports = [archive(), archive()]
 
 
-@then("both archives contain exactly the same nine reviewed files at the package root and below")
+@then("both archives contain exactly the reviewed files including the frontend design license")
 def portable_check(w):
     from io import BytesIO
     from zipfile import ZipFile
     assert w.exports[0] == w.exports[1]
     with ZipFile(BytesIO(w.exports[0])) as z:
-        assert len(z.namelist()) == 9 and "COMPANY.md" in z.namelist()
+        assert sorted(z.namelist()) == sorted(w.sources)
+        assert "COMPANY.md" in w.sources
+        assert "skills/frontend-design/LICENSE.txt" in w.sources
         extension = z.read(".paperclip.yaml").decode()
         assert extension.count("type: codex_local") == 4
         assert extension.count("runner: legacy") == 4

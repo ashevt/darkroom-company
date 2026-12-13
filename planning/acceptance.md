@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The [current report](acceptance-native-passwords.json) covers 82 clauses and 201 passing cases. Of these, 85 exercise local behavior and 116 use controlled external responses. Five cases cover the internal listener. The [board login record](../journal/2026-12-12-native-passwords.md) documents the separate browser, real Paperclip and hosted checks.
+The [design report](acceptance-design.json) covers 82 clauses and 202 passing cases. Of these, 85 exercise local behavior and 117 use controlled external responses. The [design record](../journal/2026-12-13-design.md) distinguishes company import and model connectivity from a paid image job.
+
+The [native login report](acceptance-native-passwords.json) covers 82 clauses and 201 passing cases. Of these, 85 exercise local behavior and 116 use controlled external responses. Five cases cover the internal listener. The [board login record](../journal/2026-12-12-native-passwords.md) documents the separate browser, real Paperclip and hosted checks.
 
 The [earlier invitation report](acceptance-invitations.json) covers 82 clauses and 200 passing cases. Eighty exercise local behavior and 120 use simulated external responses. The [invitation record](../journal/2026-12-12-invitations.md) describes the separate real Paperclip test and the hosted journal checks.
 

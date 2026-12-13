@@ -123,6 +123,7 @@ Feature: Private Paperclip projections
     Examples:
       | role      | model         |
       | PM        | gpt-6.3-astra |
+      | Designer  | gpt-6.3-astra |
       | Developer | gpt-6.2-sol   |
       | Reviewer  | gpt-6.2-sol   |
 
@@ -221,6 +222,7 @@ Feature: Private Paperclip projections
     When the operator stages the Codex pilot twice
     Then the lab binds all four roles to the pinned engineering image
     And the mobile designer has an independent guide and design skill under the same restrictions
+    And only Product Designer receives frontend-design and the image approval instructions
 
   @covers_DR-2.13 @covers_DR-2.14
   Scenario Outline: Refuse a mismatched engineering lab

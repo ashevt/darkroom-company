@@ -535,7 +535,7 @@ def missing_control(w):
     assert "docs/user-guide.md" in feedback and "Download CSV" in feedback
 
 
-@given(r"a hosted (PM|Developer|Reviewer) using the approved medium profile", pattern=True)
+@given(r"a hosted (PM|Designer|Developer|Reviewer) using the approved medium profile", pattern=True)
 def hosted_role(w, role):
     import os
     from unittest.mock import patch
@@ -570,7 +570,7 @@ def send_medium(w):
 def check_price(w, model):
     assert len(w.requests) == 1 and w.requests[0]["model"] == model
     assert w.requests[0]["reasoning"]["effort"] == "medium"
-    assert [row[0] for row in w.db.execute("SELECT estimate FROM dr_calls")] == [11240 if w.role == "PM" else 2810]
+    assert [row[0] for row in w.db.execute("SELECT estimate FROM dr_calls")] == [11240 if model == "gpt-6.3-astra" else 2810]
 
 
 @given("the bound project has a revision with a private role guide")
@@ -703,6 +703,14 @@ class PilotFixture:
         resource = path.split("/")[-1]
         who = path.split("/")[1] if path.startswith("agents/") else None
         files = [f for f in self.rows["file"] if f["agentId"] == who]
+        if method == "PATCH" and resource == "files":
+            skill = next(s for s in self.rows["skills"] if s["id"] == path.split("/")[-2])
+            assert body["expectedVersionId"] == skill["currentVersionId"]
+            assert body["path"] == "LICENSE.txt" and body["executable"] is False
+            skill["license"] = body["content"]
+            skill["currentVersionId"] = str(uuid4())
+            self.actions.append("license")
+            return skill
         if method == "GET":
             if path == "instance/settings/experimental":
                 return {"enableIsolatedWorkspaces": self.isolated}
@@ -743,7 +751,7 @@ class PilotFixture:
         elif resource == "companies":
             self.cid = row["id"]
         elif resource == "skills":
-            row.update(key="company/"+self.cid+"/"+row["slug"],companyId=self.cid)
+            row.update(key="company/"+self.cid+"/"+row["slug"],companyId=self.cid,currentVersionId=str(uuid4()))
         elif resource == "import":
             resource = "skills"
             slug, support = SKILLS[body["source"].split()[-1]]
@@ -814,7 +822,7 @@ def pilot_scope(w):
 def pilot_unchanged(w):
     assert w.instance.rows["companies"][0] == {"name": "Active team"}
     assert sorted(w.instance.actions) == sorted(["install", "companies", "projects", "import",
-                                                  "import", "environments"] + ["skills"] * 3 + ["agents", "file", "access-members"] * 4)
+                                                  "import", "environments", "license"] + ["skills"] * 4 + ["agents", "file", "access-members"] * 4)
 
 
 @given("the pilot has no sandbox credentials")
@@ -953,6 +961,19 @@ def verify_designer(w):
     guide = w.instance.rows["file"][1]["content"]
     assert "Product Designer" in guide and "Given" in guide and "safe area" in guide
     assert "Product Designer" not in w.instance.rows["file"][0]["content"]
+
+
+@then("only Product Designer receives frontend-design and the image approval instructions")
+def designer_art_direction(w):
+    key = f"company/{w.instance.cid}/frontend-design"
+    skill = next(s for s in w.instance.rows["skills"] if s["key"] == key)
+    assert "Apache License" in skill["license"]
+    for agent in w.instance.rows["agents"]:
+        is_designer = agent["role"] == "designer"
+        assert agent["desiredSkills"].count(key) == int(is_designer)
+        assert any(k.endswith("/darkroom-interface-review") for k in agent["desiredSkills"])
+    guide = w.instance.rows["file"][1]["content"]
+    assert all(term in guide for term in ("frontend-design", "Higgsfield", "approved budget", "placeholder"))
 
 
 @given(r"the engineering lab has (an unapproved image|an external designer project|a designer with coding skills|an unexpected team member)", pattern=True)
@@ -1119,7 +1140,7 @@ def team_staged(w):
     assert len({a["id"] for a in agents})==4
     assert len(w.instance.rows["access-members"])==4
     for a in agents:
-        model="gpt-6.3-astra" if a["role"]=="pm" else "gpt-6.2-sol"
+        model="gpt-6.3-astra" if a["role"] in ("pm", "designer") else "gpt-6.2-sol"
         assert a["adapterConfig"]["model"]==model
         assert a["adapterConfig"]["modelReasoningEffort"]=="medium"
         assert not a["runtimeConfig"]["heartbeat"]["wakeOnDemand"]

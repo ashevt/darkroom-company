@@ -10,7 +10,7 @@
 
 Give the PM a product idea. Agree on one example that would convince you it works. Follow that example through design, implementation, independent review and acceptance on the same revision.
 
-Darkroom packages **four roles, three skills and a way of working**. [Paperclip](https://github.com/paperclipai/paperclip) provides the board, assignments, approvals and budgets. The default harness is [Codex](https://github.com/openai/codex). Paperclip also provides the [native harness and account selectors](docs/applications.md). The product repository keeps the decisions and executable examples that survive the next session.
+Darkroom packages **four roles, four skills and a way of working**. [Paperclip](https://github.com/paperclipai/paperclip) provides the board, assignments, approvals and budgets. The default harness is [Codex](https://github.com/openai/codex). Paperclip also provides the [native harness and account selectors](docs/applications.md). The product repository keeps the decisions and executable examples that survive the next session.
 
 <p align="center">
   <img src="docs/team.png" width="530" alt="An imported Paperclip organization with PM managing Developer, Product Designer and Reviewer">
@@ -39,7 +39,7 @@ use the pinned loopback quickstart. Verify the generated package and preview
 the import from company/ only. Stop if the name exists, the server is remote,
 the preview requests credentials or it differs from the four expected roles.
 Import once, paused. Verify PM has three reports, all adapters are Codex,
-the three packaged skills are assigned as documented, and no runs started.
+the four packaged skills are assigned as documented, and no runs started.
 Return the board URL, the checks and any remaining setup. Do not start work,
 copy secrets, approve hires, expose the board or provision paid services.
 ```
@@ -52,7 +52,7 @@ From a checkout of this repository, with Python 3.11 or newer, run
 python3 -m deploy.paperclip.company --zip
 ```
 
-On your signed-in board open `/<company-prefix>/company/import`. Choose **Local zip** → **darkroom-team.zip** → **Create new organization**. Give it a unique name. Select **Preview import**, check all four adapters say **Codex**, leave **Start imported agents and routines paused** checked, then import all nine files.
+On your signed-in board open `/<company-prefix>/company/import`. Choose **Local zip** → **darkroom-team.zip** → **Create new organization**. Give it a unique name. Select **Preview import**, check all four adapters say **Codex**, leave **Start imported agents and routines paused** checked, then import all files shown in the preview.
 
 For Claude Code, run `python3 -m deploy.paperclip.company --adapter claude_local --zip` and import `darkroom-team-claude_local.zip`. Check the selected harnesses before confirming. See [provider choices, workspaces and Git previews](docs/applications.md).
 
@@ -90,7 +90,7 @@ If the name is unused and the plan matches the team above, apply **once**. A sec
 ### Before the first run
 
 1. In **Agents → Org chart**, check PM has three reports. Verify the [skill assignments](docs/releases.md) and the paused state.
-2. Create a private project, attach a test repository and grant access only to this team. Check the selected provider login and filesystem boundary in the destination. A local adapter can use local machine credentials.
+2. Create [one project per product](docs/applications.md#bind-one-repository-to-each-product), attach its private repository and grant access only to this team. Check the selected provider login and filesystem boundary in the destination. A local adapter can use local machine credentials.
 3. Choose the payer and spending limits. Set up isolated workspaces before allowing parallel writes. Enable on-demand work for the configured roles, resume them and leave recurring runs off. Follow the [operator checklist](docs/native_operations.md) for review and watchdog settings.
 
 Importing the team does not set up a deployment account, a browser, hosting, a subscription or a production repository. The [hosted pilot](deploy/host/README.md) is a separate installation.
@@ -135,4 +135,4 @@ This example uses a disposable organization. Opening the configuration leaves th
 
 [Contributing](CONTRIBUTING.md) · [Acceptance evidence](planning/acceptance.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The portable team is version **1.4.0**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.
+The portable team is version **1.5.0**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.

@@ -43,7 +43,7 @@ Feature: Growing a company after the pilot
   Scenario: Carry only the reviewed team to another organization
     Given the checked Darkroom company sources
     When the operator builds the native import archive twice
-    Then both archives contain exactly the same nine reviewed files at the package root and below
+    Then both archives contain exactly the reviewed files including the frontend design license
 
   @covers_DR-7.6
   Scenario: Read a pending hire in a narrow review panel

@@ -11,6 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from deploy.paperclip.company import NAMES, SKILLS, archive, files
 from factory.paperclip import PaperclipClient
+from factory.skill_pack import provision_skills
 from specs.steps.hire_layout import CSS, EDGES, MEASURE
 
 
@@ -20,6 +21,13 @@ def check(root, url, _):
     )
     api = PaperclipClient(url, config["PAPERCLIP_BOARD_TOKEN"])._request
     source = api("POST", "companies", {"name": "Workshop"})
+    team = {"company_id": source["id"], "agents": {}}
+    provision_skills(api, team)
+    provision_skills(api, team)
+    catalog = f"companies/{source['id']}/skills"
+    design, = (s for s in api("GET", catalog) if s["slug"] == "frontend-design")
+    license_file = api("GET", f"{catalog}/{design['id']}/files?path=LICENSE.txt")
+    assert license_file["content"] == files()["skills/frontend-design/LICENSE.txt"]
     for adapter in ("claude_local", "codex_local"):
         package = files(adapter=adapter)
         preview = api("POST", "companies/import/preview", dict(
@@ -49,7 +57,7 @@ def check(root, url, _):
         })
         page.get_by_placeholder("Imported Organization").fill(target)
         page.get_by_text("Preview import", exact=True).click()
-        button = page.get_by_text("Import 9 files", exact=True)
+        button = page.get_by_text(f"Import {len(package)} files", exact=True)
         expect(button).to_be_enabled(timeout=20000)
         expect(page.locator("label").filter(
             has_text="Start imported agents and routines paused"

@@ -50,6 +50,8 @@ def input_digest():
     files.update((ROOT / "company").rglob("*.md"))
     files.update((ROOT / "company").rglob(".paperclip.yaml"))
     files.update((ROOT / "deploy/paperclip/skills").rglob("SKILL.md"))
+    files.update((ROOT / "deploy/paperclip/skills").rglob("LICENSE.txt"))
+    files.update((ROOT / "company/skills").rglob("LICENSE.txt"))
     files.update((ROOT / "examples/mobile").glob("*.py"))
     files.update((ROOT / "examples/mobile").glob("*.html"))
     files.update((ROOT / "examples/mobile").glob("*.md"))

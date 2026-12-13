@@ -4,7 +4,7 @@
 
 **DR-2.2.** A public demo URL lets a new tester sign in with Google. First sign-in creates a product user record and subsequent visits recover it.
 
-**DR-2.3.** Before the first run the owner sees the project's private repository, isolated runtime, test deployment, database and storage, file-based knowledge base, budget and PM / Developer / Reviewer team. Readiness requires successful access checks under the relevant roles.
+**DR-2.3.** Each new product gets one Paperclip project with its own private repository. Before the first run the owner sees the repository, isolated runtime, test deployment, database and storage, file-based knowledge base, budget and PM / Developer / Reviewer team. Check the Git identity used for tasks separately from background provisioning. When the background connection would expose other projects, disclose its scope and obtain the owner's decision. Readiness requires successful access checks under the relevant roles.
 
 **DR-2.4.** When an external permission is missing, the owner sees the service, required action and connection link. After one-time authorization, subsequent tasks reuse the permitted binding. Secret values are entered in the designated secret store.
 
@@ -14,7 +14,7 @@
 
 **DR-2.7.** Preview acceptance and production release have separate permissions. Production receives only a revision explicitly authorized for the project. Paperclip preview acceptance leaves the product default branch unchanged. The pull request remains available for an explicit merge.
 
-**DR-2.8.** The owner sees each role's selected model, supported reasoning settings and allowed tools. Unsupported configurations are visible before the first paid call. Fallback models follow explicit company policy. Hosted PM uses GPT-6.3 Astra and engineering and review use GPT-6.2 Sol, each with medium effort. The worker accounts for reasoning inside output tokens.
+**DR-2.8.** The owner sees each role's selected model, supported reasoning settings and allowed tools. Unsupported configurations are visible before the first paid call. Fallback models follow explicit company policy. Hosted PM and Product Designer use GPT-6.3 Astra. Developer and Reviewer use GPT-6.2 Sol. All four use medium effort. The worker accounts for reasoning inside output tokens.
 
 **DR-2.9.** In a fresh session each provisioned delivery or design role receives its role instructions and product root guide. The team can identify the instruction version used by a run. If that version is inaccessible, setup identifies the role and missing file before paid execution.
 
@@ -29,6 +29,8 @@
 **DR-2.13.** An approved lab uses a digest-pinned engineering image on a fresh, tagged exe.dev lease per run. Start without reinstalling tools or carrying a checkout, credentials or browser history. Verify Node, Codex, package tooling and a phone-sized browser render on the image. Compare acquisition and readiness with the previous setup. A failed probe cannot switch the live project. Keep the previous setup available for rollback.
 
 **DR-2.14.** A lab operator can provision Product Designer alongside Developer. Give each a distinct managed guide and assigned skill within the same private project, disposable environment, low-trust policy and cost controls. Stage new roles on hold. Only an operator-approved subscription can enable demand wakes. For mobile UI work the designer hands off an observable example, layout, interaction states, accessibility criteria and testable evidence. Label unverified behavior. No autonomous scheduling, deployments or changes to other teams.
+
+Assign Anthropic's frontend-design skill to Product Designer only. Keep the shared interface review. A connected designer can request an image through Higgsfield after checking the price against the approved allowance. With no authorization, budget or connection, return an art brief and a labeled placeholder. Offline tests must stay offline.
 
 **DR-2.15.** A finished design with a standalone HTML mock shows its rendered mobile screenshot in Paperclip with the source retained separately. Render only in the offline browser sandbox. Reuse the issue attachment on retry. If rendering fails, report that the preview is unavailable and preserve the answer. Never embed active HTML on the board.
 

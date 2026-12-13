@@ -10,11 +10,17 @@ PINS = {
     "create-prd": "d3f840431886c2158fab9e40fd77434fbba12001e2fadf5bfeb54677a10bfeb0",
     "interview-script": "1e2bf5f243ac92c19b897b15e17a79f30c2fd6cf3cf84a009bbe0df1fc0045d1",
     "darkroom-interface-review": "a16910db4d6d0329b7a94c1f52c8bd94b0056f49430c3dfd4890caf23e3dcb36",
+    "frontend-design": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3",
 }
+FRONTEND_LICENSE_SHA256 = "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
 
 
 def role_skills(role):
-    return list(PINS) if role == "pm" else ["darkroom-interface-review"]
+    if role == "pm":
+        return ["create-prd", "interview-script", "darkroom-interface-review"]
+    if role == "designer":
+        return ["frontend-design", "darkroom-interface-review"]
+    return ["darkroom-interface-review"]
 
 
 VERCEL = "https://github.com/vercel-labs/agent-skills"
@@ -110,6 +116,9 @@ def provision_skills(api, team):
     from .paperclip import PaperclipError
 
     root = Path(__file__).resolve().parents[1] / "deploy" / "paperclip" / "skills"
+    license_text = (root / "frontend-design/LICENSE.txt").read_text()
+    if hashlib.sha256(license_text.encode()).hexdigest() != FRONTEND_LICENSE_SHA256:
+        raise PaperclipError("Review the frontend-design license")
     cid = team["company_id"]
     base = "companies/" + cid + "/skills"
     known = {s["key"] for s in api("GET", base)}
@@ -136,6 +145,17 @@ def provision_skills(api, team):
         if skill["key"] != key:
             raise PaperclipError(
                 "Skill was installed outside the expected company path."
+            )
+        if slug == "frontend-design":
+            api(
+                "PATCH",
+                f"{base}/{skill['id']}/files",
+                {
+                    "path": "LICENSE.txt",
+                    "content": license_text,
+                    "executable": False,
+                    "expectedVersionId": skill["currentVersionId"],
+                },
             )
     for role, aid in team["agents"].items():
         wanted = [keys[s] for s in role_skills(role)]

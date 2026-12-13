@@ -1,5 +1,5 @@
 #!/bin/bash
-# The connected PM has a separate CLI. Leave the host default intact.
+# The connected PM and Designer use this CLI. Leave the host default intact.
 set -euo pipefail
 test "$(uname -sm)" = "Linux x86_64"
 version=0.177.4

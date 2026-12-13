@@ -88,6 +88,11 @@ class StudioSettings(unittest.TestCase):
         p = profile(project, "pm", "subscription")
         self.assertEqual(p["model"], "gpt-6.3-astra")
         self.assertEqual(profile(project, "pm")["model"], "gpt-6.3-astra")
+        designer = profile(project, "designer", "subscription")
+        self.assertEqual(designer["model"], "gpt-6.3-astra")
+        self.assertEqual(designer["modelReasoningEffort"], "medium")
+        self.assertEqual(designer["command"], p["command"])
+        self.assertEqual(designer["networkAllowlist"], p["networkAllowlist"])
         self.assertEqual(
             profile(project, "developer", "subscription")["model"], "gpt-6.2-sol"
         )

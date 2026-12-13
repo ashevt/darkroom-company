@@ -1,6 +1,25 @@
 # Build an application with Paperclip
 
-Start with a private repository and an owner who can authorize its preview. Use [the team import](../README.md#quickstart) for a new organization. Give each company a separate workspace, Git grant, Vercel project and set of provider connections. A personal connection should stay inside its owner's company and account.
+Use [the team import](../README.md#quickstart) for a new organization. Keep provider connections within their owner's company and account.
+
+## Bind one repository to each product
+
+Use one Paperclip project, one private GitHub repository, one isolated workspace and one deployment target per product. Paperclip supports multiple repositories in a project. This narrower convention is a team decision.
+
+1. Create the project. Set its visibility and members in Paperclip. Private GitHub visibility alone does not hide project details from other company members.
+2. In the GitHub App installation choose the intended repository. Check the actual connection scope in Paperclip. Attach the repository in the project's workspace settings. Keep other products out of its checkout and secrets.
+3. During setup, review **Background GitHub authorization** under project permissions. Authorize the workspace provider for provisioning and maintenance when the grant is scoped appropriately. This is a separate opt-in from signing in for tasks. If the connection covers other repositories, the provider inherits that scope and project editors can add covered repositories. Narrow the connection or get explicit consent for the listed scope first.
+4. Before handing off, verify the workspace can fetch the intended revision and a task runs under the intended user's connection. Separately confirm a restricted test identity cannot read another product's private repository. Record which checks actually ran.
+
+Start a fresh issue in the target project. Paperclip selects its workspace for the run. Explicit references can add other authorized projects. A resumed chat can carry prior turns and a chat without a project can fall back to the adapter's working directory. Keep product-specific paths out of shared agent defaults. A separate repository helps organize context. It cannot revoke a broad credential.
+
+## Give Product Designer an image tool
+
+The hosted Codex profile uses GPT-6.3 Astra with medium reasoning. The portable package leaves model selection to the destination. Assign `frontend-design` for art direction and `darkroom-interface-review` for acceptance.
+
+In **Plugins**, connect `https://mcp.higgsfield.ai/mcp` as an MCP app with personal OAuth. Confirm the account, grant access only to Product Designer and review the exposed tools. Prefer model discovery, cost estimation, image generation and result lookup. Test discovery in the assigned runtime before requesting a paid asset. Each company and responsible user needs its own authorization.
+
+Agree on a credit limit and a brief. Use synthetic inputs. Keep the returned job ID and check it before any retry. Save an approved asset in the product and show it in the rendered screen. If the service or budget is unavailable, use a labeled placeholder. The designer's instructions are a spending procedure. Enforce hard limits at the provider when available.
 
 ## Choose the payer before resuming
 

@@ -9,10 +9,10 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 from factory.paperclip import PAPERCLIP_ROLES, TEAM_NAMES
-from factory.skill_pack import PINS, role_skills
+from factory.skill_pack import FRONTEND_LICENSE_SHA256, PINS, role_skills
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 NAMES = TEAM_NAMES
 SKILLS = {role: role_skills(role) for role in NAMES}
 
@@ -68,11 +68,12 @@ skills:
             + "\n"
             + (root / "roles/application.md").read_text()
         )
-    for slug, pin in PINS.items():
-        path = f"skills/{slug}/SKILL.md"
+    reviewed = {f"skills/{slug}/SKILL.md": pin for slug, pin in PINS.items()}
+    reviewed["skills/frontend-design/LICENSE.txt"] = FRONTEND_LICENSE_SHA256
+    for path, pin in reviewed.items():
         body = (root / "deploy/paperclip" / path).read_text()
         if hashlib.sha256(body.encode()).hexdigest() != pin:
-            raise ValueError("Unreviewed skill " + slug)
+            raise ValueError("Unreviewed skill file " + path)
         out[path] = body
     return out
 

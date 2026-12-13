@@ -97,22 +97,37 @@ class StudioTest(unittest.TestCase):
         def api(method, path, data=None):
             if method == "GET":
                 return []
+            if method == "PATCH":
+                self.assertEqual(path, "companies/c/skills/frontend-design/files")
+                self.assertEqual(data["path"], "LICENSE.txt")
+                self.assertIn("Apache License", data["content"])
+                self.assertFalse(data["executable"])
+                self.assertEqual(data["expectedVersionId"], "v1")
+                return {}
             calls.append((path, data))
-            return {"key": "company/c/" + data.get("name", "")}
+            slug = data.get("name", "")
+            return {"key": "company/c/" + slug, "id": slug, "currentVersionId": "v1"}
 
         skill_pack.provision_skills(
             api,
             {
                 "company_id": "c",
-                "agents": {"pm": "p", "developer": "d", "reviewer": "r"},
+                "agents": {"pm": "p", "designer": "ui", "developer": "d", "reviewer": "r"},
             },
         )
-        self.assertEqual(len(calls), 6)
-        for _, payload in calls[:3]:
+        self.assertEqual(len(calls), 8)
+        for _, payload in calls[:4]:
             self.assertEqual(payload["sharingScope"], "company")
-        for path, payload in calls[3:]:
+        expected = {
+            "p": ["create-prd", "interview-script", "darkroom-interface-review"],
+            "ui": ["frontend-design", "darkroom-interface-review"],
+            "d": ["darkroom-interface-review"],
+            "r": ["darkroom-interface-review"],
+        }
+        for path, payload in calls[4:]:
             self.assertEqual(payload["mode"], "add")
             self.assertEqual(
-                len(payload["desiredSkills"]),
-                3 if path == "agents/p/skills/sync" else 1,
+                payload["desiredSkills"],
+                ["company/c/" + slug for slug in expected.pop(path.split("/")[1])],
             )
+        self.assertFalse(expected)

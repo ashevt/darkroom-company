@@ -9,7 +9,7 @@ from factory.organization import review_issue
 from factory.paperclip import PaperclipClient, reference_agent_ids
 from factory.paperclip_accounts import checked_choice
 from factory.paperclip_codex import (
-    PM_CODEX,
+    ASTRA_CODEX,
     check_project,
     heartbeat,
     matches_config,
@@ -262,7 +262,7 @@ if __name__ == "__main__":
             not folder.is_symlink() and (folder / ".git" / "HEAD").is_file(),
             "Run prepare-workspace first",
         )
-        require(PM_CODEX.is_file(), "Run prepare-pm first")
+        require(ASTRA_CODEX.is_file(), "Run prepare-pm first")
         configure(client, cid, pid)
     else:
         audit(client._request, cid, pid)

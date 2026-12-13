@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 13, 2026. One product per repository and a design brief before generation](2026-12-13-design.md)
+
 - [December 12, 2026. Let Paperclip own the board session](2026-12-12-native-passwords.md)
 
 - [December 12, 2026. When host access loses a company invitation](2026-12-12-invitations.md)

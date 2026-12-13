@@ -13,7 +13,7 @@ def workspace(pid):
     return "/var/lib/darkroom-paperclip/projects/" + str(UUID(pid))
 
 
-PM_CODEX = Path("/usr/local/lib/codex/releases/darkroom-0.177.4/bin/codex")
+ASTRA_CODEX = Path("/usr/local/lib/codex/releases/darkroom-0.177.4/bin/codex")
 
 TIMEOUTS = {
     "pm": 1200,
@@ -51,8 +51,8 @@ def profile(pid, role, method="api_key"):
         "engine": "cli",
         "cwd": workspace(pid),
         **(
-            {"command": str(PM_CODEX)}
-            if role == "pm" and method == "subscription"
+            {"command": str(ASTRA_CODEX)}
+            if role in {"pm", "designer"} and method == "subscription"
             else {}
         ),
         "model": TEAM[
