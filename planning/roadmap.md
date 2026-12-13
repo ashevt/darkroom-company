@@ -4,7 +4,7 @@ Build the factory first. Two fictitious companies A and B, a synthetic document 
 
 | Stage | Work | Exit evidence |
 | --- | --- | --- |
-| 1. Identity and access | Authenticated Paperclip, Google sign-in, invitations and project memberships | Two people see only their projects. A shared member can switch, and direct links enforce isolation |
+| 1. Identity and access | Authenticated Paperclip, native email and password, invitations and project memberships | Two people see only their projects. A shared member can switch, and direct links enforce isolation |
 | 2. Workspace | Connect the product template, GitHub, isolated runtime, Vercel, Supabase, roles and limits | Interrupt after repo creation, retry and recover one resource set. Agents can exercise their tools. A tester signs in at the public demo |
 | 3. Context and discovery | Local guides, clauses, examples, original request and PM agreement | A fresh agent finds the current decision. Developer receives an agreed example |
 | 4. On-demand execution and budget | Reserve before dispatch, handle duplicate events and receipts, inherit review policy and persist waits | Competing reservations, duplicate receipt, provider failure and restart all have observable outcomes. Use provider doubles for paid calls until this stage |

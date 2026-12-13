@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The [current report](acceptance-invitations.json) covers 82 clauses and 200 passing cases. Eighty exercise local behavior and 120 use simulated external responses. The [invitation record](../journal/2026-12-12-invitations.md) describes the separate real Paperclip test and the hosted journal checks.
+The [current report](acceptance-native-passwords.json) covers 82 clauses and 201 passing cases. Of these, 85 exercise local behavior and 116 use controlled external responses. Five cases cover the internal listener. The [board login record](../journal/2026-12-12-native-passwords.md) documents the separate browser, real Paperclip and hosted checks.
+
+The [earlier invitation report](acceptance-invitations.json) covers 82 clauses and 200 passing cases. Eighty exercise local behavior and 120 use simulated external responses. The [invitation record](../journal/2026-12-12-invitations.md) describes the separate real Paperclip test and the hosted journal checks.
 
 The [Git delivery report](acceptance-git-delivery.json) covers 82 clauses and 198 passing cases. Eighty use local behavior including real Git repositories. The other 118 use simulated external responses. The [Git delivery record](../journal/2026-12-12-isolated-git.md) distinguishes the deployed guest preview from local account verification.
 
@@ -29,12 +31,12 @@ Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 
 | Discovery | 5 | 3 | 0 |
 | Growth | 8 | 1 | 0 |
 | Knowledge | 11 | 4 | 0 |
-| Native Paperclip | 7 | 73 | 0 |
+| Native Paperclip | 12 | 69 | 0 |
 | Operations | 13 | 4 | 0 |
 | Organization | 4 | 0 | 0 |
 | Pilot | 0 | 3 | 0 |
 | Workspace | 0 | 24 | 0 |
-| **Total** | **80** | **120** | **0** |
+| **Total** | **85** | **116** | **0** |
 
 Run the structural audit and the [behavior runner](../specs/acceptance.py) separately. Every behavior case starts with a fresh factory and temporary product storage. The sessions exercise the actual authorization and CSRF checks. Git operations use a real, isolated local product. The runner blocks outbound Python network connections. Amounts in Then steps are independent expected values from the contract. For example, changing the expected cached-input charge from 2.20 to 3.20 makes the scenario fail on the same metered call. The [runner regressions](../tests/test_gherkin_behavior.py) exercise both this failure and selection of an unbound case.
 
@@ -59,7 +61,7 @@ The knowledge scenarios pin a decision to the source version and date actually u
 
 | Release question | Evidence to retain |
 | --- | --- |
-| Can an invited founder and an external tester complete Google sign-in? | Two distinct accounts with the authorized callback configured. Capture the factory route, product route and results of negative access checks without retaining tokens. |
+| Can an invited teammate and an external tester sign in independently? | Check a native Paperclip invitation and subsequent email login. Verify product Google consent and the callback separately. |
 | Did a particular GitHub, Supabase or Vercel binding work? | Selected project and assigned role, exact product SHA, provider resource or deployment ID, response from the intended route, and any failed binding. |
 | Did the company pay the estimated amount? | Provider billing project, matching UTC interval, statement total, estimate and unexplained difference. Receipt arithmetic alone cannot establish the amount billed. |
 | Did the complete product satisfy its founder? | Founder-approved example, independently observed result at the deployed revision, link to the outcome, and limitations. A terminal status alone cannot establish the user's experience. |

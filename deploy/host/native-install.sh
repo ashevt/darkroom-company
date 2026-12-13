@@ -1,22 +1,12 @@
 #!/bin/bash
 set -eu
 cd /opt/darkroom/current
-owner=$(python3 - <<'PY'
-import sqlite3,uuid
-db=sqlite3.connect("file:/var/lib/darkroom/factory.sqlite3?mode=ro",uri=True)
-[(owner,)]=db.execute("select id from people where operator=1").fetchall()
-print(uuid.UUID(owner))
-PY
-)
+# Keep the standalone service on loopback for deployment health checks only.
 mkdir -p /etc/systemd/system/{darkroom-api,darkroom-worker,darkroom-paperclip}.service.d
-if [[ ! -s /etc/darkroom/paperclip/member-key ]]; then
-    (umask 077; head -c 32 /dev/urandom > /etc/darkroom/paperclip/member-key)
-fi
 cat >/etc/systemd/system/darkroom-api.service.d/95-native.conf <<UNIT
 [Service]
-Environment=DARKROOM_BOARD_OWNER=$owner
-LoadCredential=member-key:/etc/darkroom/paperclip/member-key
-LoadCredential=board-password:/etc/darkroom/paperclip/operator-password
+Environment=DARKROOM_NATIVE_BOARD=1
+UnsetEnvironment=DARKROOM_GOOGLE_CLIENT_ID DARKROOM_GOOGLE_CLIENT_SECRET DARKROOM_BOARD_OWNER
 ExecStart=
 ExecStart=/opt/darkroom/current/.venv/bin/python -m uvicorn factory.app:app --host 127.0.0.1 --port 8100 --no-access-log
 UNIT
@@ -37,7 +27,7 @@ Environment=PAPERCLIP_AUTH_PUBLIC_BASE_URL=https://darkroom-factory.exe.xyz
 Environment=PAPERCLIP_API_URL=http://127.0.0.1:3100
 EnvironmentFile=/etc/darkroom/paperclip/board.env
 UNIT
-# The proxy denies external password and registration routes before loopback enrollment opens.
+# Private HTTPS gate required. Paperclip handles account creation and company invitations.
 (umask 077; echo PAPERCLIP_AUTH_DISABLE_SIGN_UP=false > /etc/darkroom/paperclip/board.env)
 .venv/bin/python -m deploy.paperclip.company --zip
 chmod 644 darkroom-team.zip

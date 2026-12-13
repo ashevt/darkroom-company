@@ -36,15 +36,6 @@ def initialize():
             csrf TEXT NOT NULL, expires REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS oauth_states (
             digest TEXT PRIMARY KEY, nonce TEXT NOT NULL, verifier TEXT NOT NULL, expires REAL NOT NULL);
-        CREATE TABLE IF NOT EXISTS board_joins (
-            digest TEXT PRIMARY KEY, email TEXT NOT NULL, subject TEXT NOT NULL,
-            name TEXT NOT NULL, expires REAL NOT NULL);
-        CREATE TABLE IF NOT EXISTS board_routes (
-            state TEXT PRIMARY KEY REFERENCES oauth_states(digest) ON DELETE CASCADE, path TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS board_identities (
-            person TEXT PRIMARY KEY REFERENCES people(id), native_id TEXT NOT NULL UNIQUE);
-        CREATE TABLE IF NOT EXISTS board_sessions (
-            session TEXT PRIMARY KEY REFERENCES sessions(digest) ON DELETE CASCADE, cookie_digest TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS tickets (
             digest TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES people(id), expires REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS companies (

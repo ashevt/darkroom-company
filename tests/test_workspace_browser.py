@@ -406,8 +406,13 @@ class FactoryBrowser(unittest.TestCase):
         self.assertEqual(read(x).status, 200)
         self.assertEqual(read(y).status, 404)
         self.assertEqual(read(z).status, 200)
+        # A standalone ticket never creates a Paperclip session. The old
+        # paired-session endpoint has been removed entirely.
         self.assertEqual(
-            member.request.get(self.origin + "/auth/board-access").status, 403
+            member.request.get(self.origin + "/auth/board-access").status, 404
+        )
+        self.assertFalse(
+            any(c["name"].startswith("paperclip-") for c in member.context.cookies())
         )
         founder.get_by_role("button", name="Invite to company").click()
         founder.locator("dialog [name=email]").fill(email)

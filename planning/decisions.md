@@ -5,7 +5,7 @@
 - Darkroom supports independent companies and invited project collaborators. This repository holds the factory's own work.
 - Project knowledge lives in files with short guides at each level, progressive disclosure, a contract and checkable examples. Zep is outside the target architecture.
 - PM, Developer and Reviewer are the initial roles. The PM interviews the founder and accepts the product. Project resources are provisioned automatically. Role templates can also be transferred manually.
-- Invited members use Google sign-in for the factory. A public demo accepts Google sign-in and creates a product-specific user. Supabase can be connected through Vercel.
+- Invited members use the native Paperclip email and password forms for the hosted factory. A public demo accepts Google sign-in and creates a product-specific user. Supabase can be connected through Vercel.
 - Work starts on request and continues through handoffs under that authorization. Schedules are off by default. The current stage is planning. The founder chooses the real pilot and its first assignment later.
 
 ## Proposed settings

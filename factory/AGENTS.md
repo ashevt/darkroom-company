@@ -5,7 +5,7 @@ Start with the relevant clause in [the contract](../docs/behavior.md). Run the m
 | Question | Follow |
 | --- | --- |
 | Who can see a company, a project, an invitation or a transcript? | [Identity](identity.py), [membership](access.py), [project activity and search](activity.py), then [project memory](knowledge.py) |
-| Where do people work? | [Hosted Paperclip](../docs/paperclip.md), [personal sessions](board_auth.py), [proxy](../deploy/host/paperclip.nginx). The [legacy workspace](static/AGENTS.md) runs only in standalone mode. |
+| Where do people work? | [Hosted Paperclip](../docs/paperclip.md), [proxy](../deploy/host/paperclip.nginx). The [legacy workspace](static/AGENTS.md) runs only in standalone mode. |
 | How do roles read files, use company skills, run Codex and inspect the UI? | [Shared assignments](skill_pack.py), [Studio bridge](studio.py) and [disposable workspace](../deploy/studio/README.md) |
 | How does a reviewed repository change leave its sandbox? | [Native review evidence](../deploy/paperclip/git_delivery.py), [bare Git transport](git_preview.py) and [protected Vercel Preview](vercel_preview.py) |
 | Who can publish a native prototype? | [Board approval and handoffs](native_preview.py), [deployment and verification](static_deploy.py) |

@@ -16,65 +16,39 @@ server {
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $connection_upgrade;
     proxy_read_timeout 1h;
-    location = /_board_access {
+    # Paperclip owns the session, including sign-up, invitations and sign-out.
+    # The private host still controls who can reach this installation.
+    location = /_native_profile {
         internal;
         proxy_pass_request_body off;
         proxy_set_header Content-Length "";
-        proxy_pass http://127.0.0.1:8100/auth/board-access;
+        proxy_pass http://127.0.0.1:3100/api/auth/profile;
     }
-    # Retired user interface. Never expose the legacy project API through this host.
     location = /factory { return 303 /; }
     location ^~ /factory/api/ { return 404; }
     location ^~ /factory/ { return 303 /; }
-    location = /auth/board-access { return 404; }
-    location /auth/ {
-        proxy_pass http://127.0.0.1:8100;
-    }
     location = /static/approvals.css {
-        auth_request /_board_access;
         alias /opt/darkroom/current/factory/static/approvals.css;
         add_header Cache-Control "private, no-cache";
     }
     location = /static/darkroom-team.zip {
-        auth_request /_board_access;
+        auth_request /_native_profile;
         alias /opt/darkroom/current/darkroom-team.zip;
         add_header Cache-Control "private, no-cache";
         add_header Content-Disposition 'attachment; filename="darkroom-team.zip"';
     }
     location = /static/board.js {
-        auth_request /_board_access;
-        proxy_pass http://127.0.0.1:8100;
+        alias /opt/darkroom/current/factory/static/board.js;
+        add_header Cache-Control "private, no-cache";
     }
     location /static/ { return 404; }
-    location = /api/health {
-        proxy_pass http://127.0.0.1:3100;
-    }
-    location = /api/auth/sign-out {
-        add_header Set-Cookie "darkroom_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax" always;
-        proxy_pass http://127.0.0.1:3100;
-    }
-    # Only the Google callback may enroll or sign in native identities on loopback.
-    location = /api/auth/get-session {
-        auth_request /_board_access;
-        proxy_pass http://127.0.0.1:3100;
-    }
-    location = /api/auth/profile {
-        auth_request /_board_access;
-        proxy_pass http://127.0.0.1:3100;
-    }
-    location ~* ^/api/auth(?:/|$) { return 404; }
-    location @login {
-        return 302 /auth/board?next=$uri;
-    }
     location /api/ {
-        auth_request /_board_access;
         proxy_pass http://127.0.0.1:3100;
         proxy_buffering off;
     }
     # Paperclip 2026.1207.0 starts the invite mutation before its query resolves.
     # Guard only this asset. Retire when the upstream effect checks for invite data.
     location = /assets/InviteLanding-DCGqqvqK.js {
-        auth_request /_board_access;
         proxy_set_header Accept-Encoding "";
         proxy_hide_header Cache-Control;
         add_header Cache-Control "private, no-cache";
@@ -83,8 +57,6 @@ server {
         proxy_pass http://127.0.0.1:3100;
     }
     location / {
-        auth_request /_board_access;
-        error_page 401 403 = @login;
         proxy_set_header Host darkroom-factory.exe.xyz;
         proxy_set_header X-Forwarded-Host darkroom-factory.exe.xyz;
         proxy_set_header X-Forwarded-Proto https;

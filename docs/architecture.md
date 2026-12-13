@@ -1,6 +1,6 @@
 # How Darkroom works
 
-Everyone uses the upstream Paperclip board. One Paperclip organization represents one company. People who work on multiple products can join several organizations with the same Google account. Paperclip owns that membership and the company switcher. Darkroom runs the delivery process behind the board for explicitly provisioned projects.
+Everyone uses the upstream Paperclip board. One Paperclip organization represents one company. People who work on multiple products can join several organizations with the same Paperclip account. Paperclip owns that membership and the company switcher. Darkroom runs the delivery process behind the board for explicitly provisioned projects.
 
 ## Current setup
 
@@ -8,7 +8,7 @@ Darkroom is the hosted reference organization. Its existing private project is D
 
 Paperclip owns the interface, organizations, memberships, tasks, pending decisions, wakeups, review stages and budgets. [The portable package](releases.md) supplies the role guides, skills and native Codex defaults. A destination operator chooses the repository, identity, model, permissions and spending limits. Studio uses the direct Codex adapter with project-scoped worktrees. Darkroom uses a [private project workspace](native_preview.md) with native Codex and a separate preview publisher. The offline exe.dev profile is retained for isolated exercises.
 
-The hosted installation adds a verified Google session bridge, operator provisioning, scoped [approval styles](../factory/static/approvals.css), compatibility for older receipts, and optional evidence and release jobs. The signed-in ZIP download serves the same generated files as the CLI. No extra approval handler or custom hire form is involved. See [native operations](native_operations.md) and [the import rehearsal](../journal/2026-12-12-team-import.md).
+The hosted installation adds operator provisioning, scoped [approval styles](../factory/static/approvals.css), compatibility for older receipts, and optional evidence and release jobs. The signed-in ZIP download serves the same generated files as the CLI. No extra approval handler or custom hire form is involved. See [native operations](native_operations.md) and [the import rehearsal](../journal/2026-12-12-team-import.md).
 
 ## One public prototype on the connected team
 
@@ -39,12 +39,10 @@ flowchart TD
   Owner["Installation owner"] --> Edge["Private exe.dev host · nginx"]
   Member["Invited teammate"] --> Edge
   Edge -->|"Board and API"| Board["Paperclip · Node.js"]
-  Edge -->|"Google login and session checks"| API["Darkroom · FastAPI"]
-  API -->|"Personal session on loopback"| Board
   Board --> PG[("Paperclip PostgreSQL")]
   Board -->|"Assignment starts process"| Adapter["Process adapter"]
   Adapter -->|"Run ID over local socket"| Worker["Darkroom supervisor and delivery engine"]
-  API --> DB[("Factory SQLite")]
+  DB[("Factory SQLite")]
   DB <-->|"Runs, decisions, reservations"| Worker
   Worker -->|"Verify assignment, publish results"| Board
   Worker -->|"Structured role requests"| Model["OpenAI Responses API"]
@@ -54,7 +52,7 @@ flowchart TD
   Preview -.->|"If configured"| Store["Product Supabase project"]
 ```
 
-The [proxy](../deploy/host/paperclip.nginx) checks a pair of session cookies on each new board request. The [login bridge](../factory/board_auth.py) connects a verified Google subject to an individual Paperclip identity. Only the installation operator maps to the existing administrator. Paperclip checks company roles and private project access. The old portal redirects to the board and its API is disabled in hosted mode. The original portal code remains for local regression testing.
+The [proxy](../deploy/host/paperclip.nginx) forwards sign-up, sign-in, sign-out, invitation and board requests directly to Paperclip. Its Better Auth instance owns sessions and Paperclip checks project and company access. The old portal redirects to the board. The private factory listener exposes only health. Standalone portal code remains available for local regression testing.
 
 The private exe.dev host has its own access check. Product sign-in and prototype visibility are independent of both systems. The receipt demo is static and does not exercise Supabase or product sign-in.
 
@@ -75,8 +73,8 @@ Paperclip represents a direct chat as an issue with a conversation agent and a u
 
 | Area | Existing component | Darkroom responsibility and boundary |
 | --- | --- | --- |
-| Board | [Paperclip 2026.1207.0](../deploy/paperclip/package.json), embedded PostgreSQL, org chart, agents, projects, assignments, interactions and documents | [Provisioning and API client](../factory/paperclip.py), identity mapping and synchronization. The [small browser script](../factory/static/board.js) handles the chart entry and old approval links. Its DOM selectors depend on the upstream UI. |
-| Access | Google OAuth, JWT verification library, Paperclip invitations, roles, memberships and private projects | [Sign-in](../factory/identity.py) and personal session pairing. [Internal grants](../factory/access.py) still govern delivery resources. Distinct companies cannot bind to the same native organization. |
+| Board | [Paperclip 2026.1207.0](../deploy/paperclip/package.json), embedded PostgreSQL, org chart, agents, projects, assignments, interactions and documents | [Provisioning and API client](../factory/paperclip.py), project synchronization. The [small browser script](../factory/static/board.js) handles the chart entry and old approval links. Its DOM selectors depend on the upstream UI. |
+| Access | Paperclip email and password, invitations, roles, memberships and private projects | [Internal grants](../factory/access.py) govern delivery resources. Distinct companies cannot bind to the same native organization. |
 | Work and agents | Paperclip process adapter, assignment wakes and task history. OpenAI Responses API for PM and chat, Codex CLI for Studio engineering and review | Darkroom chooses the stage, model requests, allowed actions, retries, reviews and checkpoints. The product's versioned role files determine the prompt. Native instruction bundles show templates. Editing a template in Paperclip alone does not change the product prompt. |
 | Spend | Provider usage and native budget enforcement | [Ledger](../factory/ledger.py) reserves before a model call and prices actual usage. The native bridge adjusts matched unpriced events. Estimated spend needs a matching provider statement for reconciliation. Never add both representations of the same call. |
 | Code and deployments | Git, GitHub, Vercel and optional Supabase through Marketplace | [Provisioner](../factory/provision.py) records grants, resource IDs, recovery and verified revisions. A product needs explicit resource grants. A static exception can omit storage. |
@@ -90,7 +88,7 @@ The [baseline audit](../journal/2026-12-11-architecture-audit.md) found two inde
 
 | Priority | Overlap | Replacement and proof required before retiring code |
 | --- | --- | --- |
-| 1 | Internal resource grants and board permissions | Decide who may commission paid work. Test separate Google accounts, private project admission and removal during a running delivery before delegating operator authority. |
+| 1 | Internal resource grants and board permissions | Decide who may commission paid work. Test separate Paperclip accounts, private project admission and removal during a running delivery before delegating operator authority. |
 | 2 | Workflow state in both systems | Compare native execution policies and interactions with the worker. Replay approval, restart the worker, return a defective revision and cancel work. Require one continuation, no duplicate charge and the same visible evidence. Retire remaining legacy code after replacing local test dependencies and setup tools. |
 | 3 | Native budgets and a custom ledger | Compare Paperclip reservations with per-call caps, uncertain responses and cached-token pricing using one billing window. Retain the pre-call guard until the native path can reject the same overspend. |
 | 4 | Template copies and fragile UI workarounds | Keep versioned product prompts in Git, link the exact revision from the board, and remove compatibility code when upstream navigation and historical receipts pass the same tests. |

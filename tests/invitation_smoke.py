@@ -1,59 +1,31 @@
-"""Exercise a verified visitor on the disposable stock board with slow invite data."""
+"""Use the real email forms and permissions on a disposable stock Paperclip server."""
 
-import os
 import re
 import secrets
-from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
 
-from fastapi.testclient import TestClient
 from playwright.sync_api import expect
 
-from factory import board_auth, db, identity
-from factory.app import app
 
-
-def check_invitation(root, url, api, browser, company):
+def check_invitation(url, api, browser, company):
     route = f"companies/{company['id']}/"
     invitation = api(
         "POST", route + "invites", dict(allowedJoinTypes="human", humanRole="viewer")
     )
     path = invitation["invitePath"]
-    (root / "member-key").write_bytes(secrets.token_bytes(32))
-    env = dict(
-        DARKROOM_ORIGIN=url,
-        DARKROOM_DATA=str(root / "visitor"),
-        DARKROOM_BOARD_OWNER="owner",
-        DARKROOM_GOOGLE_CLIENT_ID="test",
-        DARKROOM_GOOGLE_CLIENT_SECRET="test",
-        CREDENTIALS_DIRECTORY=str(root),
+    email = "viewer@example.org"
+    password = secrets.token_urlsafe(30)
+    # The disposable server lacks nginx. Let Playwright apply its exact asset
+    # filter, including on repeat visits where a service worker can bypass routes.
+    context = browser.new_context(
+        service_workers="block", viewport={"width": 390, "height": 844}
     )
-    with (
-        patch.dict(os.environ, env),
-        patch.object(board_auth, "BASE", url),
-        TestClient(app, base_url=url, follow_redirects=False) as client,
-        closing(db.connect()) as conn,
-    ):
-        # The signed Google callback is covered separately. Start with verified claims.
-        response = identity.complete_sign_in(
-            conn, dict(email="viewer@example.org", sub="fixture", name="Viewer"), "/"
-        )
-        assert response.headers["location"] == "/auth/join"
-        token = response.headers["set-cookie"].split(";", 1)[0].split("=", 1)[1]
-        client.cookies.set(identity.join_cookie, token)
-        assert client.get("/auth/join").status_code == 200
-        result = client.post(
-            "/auth/join", headers={"Origin": url}, data={"invitation": url + path}
-        )
-        assert result.status_code == 303 and result.headers["location"] == path
-        assert client.get("/auth/board-access").status_code == 200
-        cookie = client.cookies[board_auth.COOKIE]
-
-    context = browser.new_context(viewport={"width": 390, "height": 844})
-    context.add_cookies([dict(name=board_auth.COOKIE, value=cookie, url=url)])
-    assert context.request.get(url + "/api/companies").json() == []
     page = context.new_page()
+    page.set_default_timeout(14000)
+    page.route(
+        "**/*",
+        lambda r: r.continue_() if r.request.url.startswith(url + "/") else r.abort(),
+    )
     config = Path(__file__).resolve().parents[1] / "deploy/host/paperclip.nginx"
     asset, before, after = re.search(
         r"location = (/assets/InviteLanding-[\w-]+\.js) [^}]*sub_filter '([^']+)' '([^']+)'",
@@ -67,18 +39,26 @@ def check_invitation(root, url, api, browser, company):
         route.fulfill(response=response, body=source.replace(before, after, 1))
 
     page.route(url + asset, apply_guard)
-    waiting = []
-    page.route(url + "/api/invites/" + invitation["token"], lambda r: waiting.append(r))
-    with page.expect_response("**/api/auth/get-session") as session:
-        page.goto(url + path, wait_until="domcontentloaded")
-    assert session.value.ok
-    page.wait_for_timeout(500)
-    assert waiting
-    page.unroute(url + "/api/invites/" + invitation["token"])
-    with page.expect_response("**/accept", timeout=12000) as accepted:
-        waiting[0].continue_()
+
+    def credentials(form):
+        form.locator('input[type="email"]').fill(email)
+        form.locator('input[type="password"]').fill(password)
+        form.locator('button[type="submit"]').click()
+
+    def sign_out():
+        assert context.request.post(
+            url + "/api/auth/sign-out", headers={"Origin": url}, data={}
+        ).ok
+        assert context.request.get(url + "/api/companies").status in (401, 403)
+
+    # Registration must work directly from a human invitation in a clean browser.
+    page.goto(url + path)
+    form = page.get_by_test_id("invite-inline-auth")
+    form.locator('input[autocomplete="name"]').fill("Viewer")
+    with page.expect_response("**/accept") as accepted:
+        credentials(form)
     assert accepted.value.ok
-    expect(page.get_by_text("Invite not found", exact=True)).to_have_count(0)
+    assert not any(c["name"].startswith("darkroom_") for c in context.cookies())
     visible = context.request.get(url + "/api/companies").json()
     assert [row["id"] for row in visible] == [company["id"]]
     member = context.request.get(url + "/api/auth/get-session").json()["user"]
@@ -88,10 +68,82 @@ def check_invitation(root, url, api, browser, company):
         if m["principalId"] == member["id"]
     ]
     assert roles == ["viewer"]
-    with patch.object(board_auth, "BASE", url):
-        assert not board_auth.human_invitation(path)
-    context.close()
+    sign_out()
+    # Paperclip keeps an accepted summary. A different account cannot reuse the link.
+    outsider = browser.new_context()
+    assert outsider.request.post(
+        url + "/api/auth/sign-up/email",
+        headers={"Origin": url},
+        data=dict(
+            name="Other", email="other@example.org", password=secrets.token_urlsafe(30)
+        ),
+    ).ok
+    assert (
+        outsider.request.post(
+            url + "/api/invites/" + invitation["token"] + "/accept",
+            headers={"Origin": url},
+            data={"requestType": "human"},
+        ).status
+        == 404
+    )
+    assert outsider.request.get(url + "/api/companies").json() == []
+    outsider.close()
+    page.goto(url + "/")
+    expect(page.locator('input[type="email"]')).to_be_visible()
+    with page.expect_response("**/api/auth/sign-in/email") as signed_in:
+        credentials(page)
+    assert signed_in.value.ok
+    assert (
+        context.request.get(url + "/api/auth/get-session").json()["user"]["id"]
+        == member["id"]
+    )
+    assert [c["id"] for c in context.request.get(url + "/api/companies").json()] == [
+        company["id"]
+    ]
     print(
-        "Slow invite resolved to exactly one Viewer membership on the native board.",
+        "Native registration, Viewer membership, sign-out and return passed.",
         flush=True,
     )
+
+    # An existing account must wait for a second invitation even on a slow connection.
+    other = api("POST", "companies", {"name": "Second workshop"})
+    other_path = f"companies/{other['id']}/"
+    assert context.request.get(url + "/api/" + other_path + "members").status in (
+        403,
+        404,
+    )
+    agent = api("POST", other_path + "invites", dict(allowedJoinTypes="agent"))
+    refused = context.request.post(
+        url + "/api/invites/" + agent["token"] + "/accept",
+        headers={"Origin": url},
+        data={"requestType": "human"},
+    )
+    assert refused.status == 400
+    assert [c["id"] for c in context.request.get(url + "/api/companies").json()] == [
+        company["id"]
+    ]
+    invitation = api(
+        "POST",
+        other_path + "invites",
+        dict(allowedJoinTypes="human", humanRole="viewer"),
+    )
+    path = invitation["invitePath"]
+    waiting = []
+    page.route(url + "/api/invites/" + invitation["token"], lambda r: waiting.append(r))
+    with page.expect_response("**/api/auth/get-session") as session:
+        page.goto(url + path, wait_until="domcontentloaded")
+    assert session.value.ok
+    page.wait_for_timeout(500)
+    assert waiting
+    page.unroute(url + "/api/invites/" + invitation["token"])
+    with page.expect_response("**/accept", timeout=12000) as accepted:
+        for pending in waiting:
+            pending.continue_()
+    assert accepted.value.ok
+    expect(page.get_by_text("Invite not found", exact=True)).to_have_count(0)
+    assert {c["id"] for c in context.request.get(url + "/api/companies").json()} == {
+        company["id"],
+        other["id"],
+    }
+    context.close()
+    print("Agent-only refusal and delayed second company invite passed.", flush=True)

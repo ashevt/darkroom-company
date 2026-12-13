@@ -2,7 +2,7 @@
 
 [Install, fork or check the four-role Paperclip company package](releases.md).
 
-Open the private host and sign in with Google. Owners and invited members use Paperclip. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu for a blank setup. For a preconfigured team use [native import](releases.md#try-before-installing). In a provisioned Studio project Developer, Reviewer and Product Designer report to PM. The old Factory URL returns to Paperclip.
+Open the private host and sign in with your Paperclip email and password. For first access, open the invitation from your teammate. Select the organization name at the upper left to switch companies. The installation owner can use **Create organization** in the same menu for a blank setup. For a preconfigured team use [native import](releases.md#try-before-installing). In a provisioned Studio project Developer, Reviewer and Product Designer report to PM. The old Factory URL returns to Paperclip.
 
 ## Choose a company
 
@@ -20,9 +20,9 @@ For an earlier supervised example, open the **Pocket Tip breakdown** scope task 
 
 For the 1.1 rollout, see [Tasks and execution](native_operations.md#tasks-and-execution). Check the installed version before assuming these settings.
 
-## Why the owner sees an internal email
+## Installation owner
 
-The hosted gateway verifies Google first. The [board bridge](../factory/board_auth.py) maps the configured installation owner to the original Paperclip supervisor. Its login address `supervisor@darkroom.invalid` is a local identifier. It cannot receive mail. The native profile name can be changed without changing the login. The session check requires the paired Google and Paperclip sessions. A teammate receives a distinct identity. Never share the operator password or give a member the supervisor binding.
+For installations created with the pilot bootstrap, the original Paperclip login is `supervisor@darkroom.invalid`. This local alias cannot receive email. The operator can retrieve the initial password in a private SSH terminal with `sudo cat /etc/darkroom/paperclip/operator-password`. Keep it in a private password manager. Never give the owner password to teammates. Registering a new address creates a different identity without the owner's existing permissions.
 
 ## Whose subscription does a task use?
 
@@ -89,9 +89,9 @@ Open Approved in the task history to read the reviewed requirements. The saved d
 3. Generate one link per person and send it privately. A link is single-use and transferable. It is not bound to the intended email. Check the role before sharing. Paperclip can accept a human invitation immediately when a signed-in visitor opens it. If the role is wrong, revoke the unused invitation and issue a replacement.
 4. Check **Members** and private project access separately. Repeat for each additional organization. Remove the member in the organization that should lose access. Membership elsewhere survives. To revoke access to the whole VM, also remove host access.
 
-**If a teammate lands on the home page** after host authentication, have them open the original company link in the same browser. They can also paste the link into **Join a company** within ten minutes of Google verification. Only a current human invitation from this host works. An expired sign-in requires opening the original link again.
+**First visit.** Once exe.dev allows access, open the full Paperclip invitation in the same browser. If the host opens the home page, reopen the original link. Choose **Create account**, enter a name, email and new password and select **Create account and continue**. Returning members can sign in with an existing Paperclip account. The host's email and the product's Google login do not create board accounts. This installation does not verify email ownership. Treat invitations as private, transferable credentials.
 
-A request for host access appears at the hosting provider. Paperclip sees no join until the visitor opens the company invitation. Check **Members** before looking for a pending request. [What we verified](../journal/2026-12-12-invitations.md).
+A request for host access appears at the hosting provider. Paperclip sees no join until the visitor opens the company invitation. Check **Members** before looking for a pending request. [What we verified](../journal/2026-12-12-native-passwords.md).
 
 An organization invitation alone does not provision a project or allow paid delivery. A product preview has its own visibility policy.
 

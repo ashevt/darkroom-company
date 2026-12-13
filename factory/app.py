@@ -46,9 +46,8 @@ static = Path(__file__).parent / "static"
 
 @app.middleware("http")
 async def response_policy(req: Request, call_next):
-    if os.getenv("DARKROOM_BOARD_OWNER") and not (
-        req.url.path.startswith("/auth/") or req.url.path in {"/api/health", "/static/board.js"}
-    ):
+    # An older service override may still carry BOARD_OWNER during upgrades.
+    if (os.getenv("DARKROOM_NATIVE_BOARD") == "1" or os.getenv("DARKROOM_BOARD_OWNER")) and req.url.path != "/api/health":
         return JSONResponse({"detail": "Not found"}, status_code=404)
     if req.headers.get("content-length", "").isdigit() and int(req.headers["content-length"]) > 2_000_000:
         return JSONResponse({"detail": "Request exceeds the two megabyte limit."}, status_code=413)

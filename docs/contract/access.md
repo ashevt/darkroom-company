@@ -1,6 +1,6 @@
 # DR-4. Membership and isolation
 
-**DR-4.1.** A person invited to a company signs in through Google with the verified address on the invitation. Returning with the same identity restores the account and membership.
+**DR-4.1.** In the standalone reference portal, a person invited to a company signs in through Google with the verified address on the invitation. Returning with the same identity restores the account and membership.
 
 **DR-4.2.** Members see the companies and projects they can access. Search, direct links, APIs, Decisions and internal evidence links enforce the same boundary.
 
@@ -14,4 +14,4 @@
 
 ## Native board
 
-**DR-4.7.** On the hosted board the operator and teammates use Paperclip. The old portal address returns to the board. A valid native human invitation lets a verified Google identity reach Paperclip's invitation screen. Paperclip assigns the selected company role when the invitation is accepted. The link is single-use and transferable. If host sign-in loses the invitation, a new user can paste the original same-site link for ten minutes after Google verification. This one-use continuation grants no membership or session on its own. The board waits for invitation details before starting acceptance. This route is distinct from the email-bound legacy invitation in DR-4.1. A member's login cannot open the operator session. Removing native membership withdraws access to that company on the next request.
+**DR-4.7.** The hosted board uses Paperclip email and password registration, sign-in, sign-out and sessions. The private host checks HTTPS access separately. A person can create an account from a current human invitation or sign in with an existing account. Paperclip waits for the invitation details and grants the selected role only in the invited company. A link is single-use and transferable. An agent invitation cannot grant human membership. Returning with the same account restores its memberships. Removal takes effect on the next request. The legacy portal address returns to the board and the internal Darkroom listener exposes only health. No factory Google login or second session is required. Product accounts remain independent under DR-4.6.

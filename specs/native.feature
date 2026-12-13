@@ -56,32 +56,19 @@ Feature: Private Paperclip projections
     Then the setup check returns a native binding error
 
   @covers_DR-4.7 @covers_DR-4.2
-  Scenario: Open the native invitation after Google sign-in
-    Given an unused Paperclip invitation for a person
-    When a new teammate signs in through Google from the invitation
-    Then the teammate returns to the native invitation with a personal session
-    And the internal service does not serve the legacy workspace
-    And the operator cookie cannot replace that session
+  Scenario Outline: Only Paperclip handles board identity and company access
+    Given the factory listener is running alongside the native board
+    When a visitor requests <method> <path> from the factory listener
+    Then the legacy endpoint is unavailable and no factory session is issued
+    And the internal health check still succeeds
 
-  @covers_DR-4.7
-  Scenario: Recover a missing invitation after host sign-in
-    Given a teammate reached the board home without the link after Google verification
-    When the teammate pastes the original invitation from this host
-    Then the teammate returns to the native invitation with a personal session
-    And the continuation cannot be used a second time
-
-  @covers_DR-4.7
-  Scenario: Keep a foreign invitation out of registration
-    Given a teammate reached the board home without the link after Google verification
-    When the teammate pastes a link from a different host
-    Then no personal board session is issued
-    And no invitation was looked up
-
-  @covers_DR-4.7
-  Scenario: Refuse agent invitations during human registration
-    Given a Paperclip invitation limited to agents
-    When a new teammate signs in through Google from the invitation
-    Then no personal board session is issued
+    Examples:
+      | method | path               |
+      | GET    | /auth/login        |
+      | GET    | /auth/board        |
+      | POST   | /auth/join         |
+      | POST   | /auth/ticket       |
+      | GET    | /api/companies     |
 
   @covers_DR-1.7 @covers_DR-4.3 @covers_DR-2.16 @covers_DR-2.17
   Scenario Outline: Discuss work in a personal chat without launching delivery

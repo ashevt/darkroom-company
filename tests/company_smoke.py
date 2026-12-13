@@ -31,7 +31,7 @@ def check(root, url, _):
     target = "Example Studio"
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-        check_invitation(root, url, api, browser, source)
+        check_invitation(url, api, browser, source)
         page = browser.new_page(viewport={"width": 1440, "height": 820})
         page.route("**/*", lambda route: route.continue_()
                    if route.request.url.startswith(url + "/") else route.abort())

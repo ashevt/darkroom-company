@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 12, 2026. Let Paperclip own the board session](2026-12-12-native-passwords.md)
+
 - [December 12, 2026. When host access loses a company invitation](2026-12-12-invitations.md)
 
 - [December 12, 2026. A reviewed Git bundle, a blocked deployment and PM recovery](2026-12-12-isolated-git.md)

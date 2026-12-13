@@ -1,5 +1,7 @@
 # When host access loses a company invitation
 
+The [later switch to native email and password](2026-12-12-native-passwords.md) retired this recovery page. The delayed invitation check remains in the hosted proxy.
+
 A visitor reached the host, signed in with Google and saw an instruction to open a Paperclip invitation as raw JSON. The company had an active invitation and no join request. The host access email points to the home page. Only a native link carries the token that identifies the company and the role. The callback had a verified person but no usable destination. An absent request in Paperclip is expected at that point.
 
 ## Reproduce the missing path

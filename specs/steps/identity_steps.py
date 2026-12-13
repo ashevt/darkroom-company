@@ -47,8 +47,8 @@ def _invite(w):
     )
 
 
-def _sign_in(w, email, destination="/"):
-    redirect = w.google.get("/auth/login", params={"next": destination})
+def _sign_in(w, email):
+    redirect = w.google.get("/auth/login")
     params = parse_qs(urlsplit(redirect.headers["location"]).query)
     assert params["scope"] == ["openid email profile"]
     now = int(time.time())
@@ -135,123 +135,25 @@ def return_to_run(w):
     assert detail["owner_id"] == w.original_person and detail["status"] == "queued"
 
 
-def native_invitation(w, allowed):
-    _invite(w)
-    w.stack.enter_context(patch.dict(os.environ, {"DARKROOM_BOARD_OWNER": "founder"}))
-    w.invite = "/invite/pcp_invite_" + "a" * 43
-    w.invite_type = allowed
+@given("the factory listener is running alongside the native board")
+def hosted_listener(w):
+    w.stack.enter_context(patch.dict(os.environ, {"DARKROOM_NATIVE_BOARD": "1"}))
+    w.listener = TestClient(app, follow_redirects=False)
+    w.stack.callback(w.listener.close)
 
 
-@given("an unused Paperclip invitation for a person")
-def native_human(w):
-    native_invitation(w, "human")
+@when(r"a visitor requests (GET|POST) (/[^ ]+) from the factory listener", pattern=True)
+def request_internal(w, method, path):
+    w.internal_reply = w.listener.request(method, path)
 
 
-@given("a Paperclip invitation limited to agents")
-def native_agent(w):
-    native_invitation(w, "agent")
+@then("the legacy endpoint is unavailable and no factory session is issued")
+def internal_refused(w):
+    assert w.internal_reply.status_code == 404
+    assert "set-cookie" not in w.internal_reply.headers
+    assert "location" not in w.internal_reply.headers
 
 
-@when("a new teammate signs in through Google from the invitation")
-def sign_in_native(w):
-    _native_responses(w)
-    _sign_in(w, "peer@example.invalid", w.invite)
-
-
-def _native_responses(w):
-    w.lookup = w.stack.enter_context(
-        patch(
-            "factory.board_auth.invitation",
-            return_value={
-                "inviteType": "company_join",
-                "allowedJoinTypes": w.invite_type,
-                "companyId": "first",
-            },
-        )
-    )
-    w.personal = w.stack.enter_context(
-        patch(
-            "factory.board_auth.sign_in",
-            return_value=("personal-id", "personal-session"),
-        )
-    )
-
-
-@given("a teammate reached the board home without the link after Google verification")
-def board_home(w):
-    native_invitation(w, "human")
-    _native_responses(w)
-    _sign_in(w, "peer@example.invalid")
-    assert w.google_reply.status_code == 303
-    assert w.google_reply.headers["location"] == "/auth/join"
-    screen = w.google.get("/auth/join")
-    assert (
-        "Paperclip invitation" in screen.text and 'action="/auth/join"' in screen.text
-    )
-    assert screen.headers["cache-control"] == "no-store"
-    assert w.google.get("/auth/board-access").status_code == 401
-    w.personal.assert_not_called()
-    w.lookup.assert_not_called()
-    w.resume = w.google.cookies["darkroom_join"]
-
-
-def _paste(w, host="https://factory.invalid"):
-    return w.google.post(
-        "/auth/join",
-        headers={"Origin": "https://factory.invalid"},
-        data={"invitation": host + w.invite},
-    )
-
-
-@when("the teammate pastes the original invitation from this host")
-def resume(w):
-    w.google_reply = _paste(w)
-    w.lookup.assert_called_once_with(w.invite)
-
-
-@when("the teammate pastes a link from a different host")
-def wrong_host(w):
-    w.google_reply = _paste(w, "https://factory.invalid.other.invalid")
-
-
-@then("no invitation was looked up")
-def no_lookup(w):
-    w.lookup.assert_not_called()
-
-
-@then("the continuation cannot be used a second time")
-def cannot_replay(w):
-    w.google.cookies.clear()
-    w.google.cookies.set("darkroom_join", w.resume)
-    assert _paste(w).status_code == 403
-    assert w.google.get("/auth/board-access").status_code == 401
-    w.personal.assert_called_once()
-
-
-@then("the teammate returns to the native invitation with a personal session")
-def native_session(w):
-    assert w.google_reply.status_code == 303
-    assert w.google_reply.headers["location"] == w.invite
-    assert w.personal.call_args.args[0]["email"] == "peer@example.invalid"
-    assert w.google.get("/auth/board-access").status_code == 200
-
-
-@then("the operator cookie cannot replace that session")
-def wrong_cookie(w):
-    w.google.cookies.delete("paperclip-default.session_token")
-    w.google.cookies.set("paperclip-default.session_token", "operator-session")
-    assert w.google.get("/auth/board-access").status_code == 403
-
-
-@then("no personal board session is issued")
-def no_native(w):
-    assert w.google_reply.status_code == 403
-    w.personal.assert_not_called()
-    assert w.google.get("/auth/board-access").status_code == 401
-
-
-@then("the internal service does not serve the legacy workspace")
-def no_legacy_workspace(w):
-    for path in ("/", "/static/index.html", "/api/companies"):
-        assert w.google.get(path).status_code == 404, path
-    assert w.google.get("/api/health").status_code == 200
+@then("the internal health check still succeeds")
+def internal_health(w):
+    assert w.listener.get("/api/health").status_code == 200
