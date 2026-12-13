@@ -57,7 +57,7 @@ def _copy_db(source, target, *, remove_sessions=False):
         if remove_sessions:
             dst.execute("PRAGMA secure_delete=ON")
             with dst:
-                for tab in ("sessions", "oauth_states", "tickets"):
+                for tab in ("sessions", "oauth_states", "board_routes", "board_joins", "tickets"):
                     if _table(dst, tab):
                         dst.execute(f"DELETE FROM {tab}")
             dst.execute("VACUUM")

@@ -71,6 +71,17 @@ server {
         proxy_pass http://127.0.0.1:3100;
         proxy_buffering off;
     }
+    # Paperclip 2026.1207.0 starts the invite mutation before its query resolves.
+    # Guard only this asset. Retire when the upstream effect checks for invite data.
+    location = /assets/InviteLanding-DCGqqvqK.js {
+        auth_request /_board_access;
+        proxy_set_header Accept-Encoding "";
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "private, no-cache";
+        sub_filter_types text/javascript application/javascript;
+        sub_filter 'S=!!p.data&&!y&&n?.inviteType' 'S=!!n&&!!p.data&&!y&&n?.inviteType';
+        proxy_pass http://127.0.0.1:3100;
+    }
     location / {
         auth_request /_board_access;
         error_page 401 403 = @login;

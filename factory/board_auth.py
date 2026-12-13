@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import html
 import json
 import os
 import re
@@ -10,13 +11,29 @@ from pathlib import Path
 from urllib import error, request
 
 from fastapi import HTTPException
+from fastapi.responses import HTMLResponse
 
 BASE = "http://127.0.0.1:3100"
 COOKIE = "paperclip-default.session_token"
 INVITE = re.compile(r"/invite/pcp_invite_[A-Za-z0-9_-]{43}")
 
 
+def join_page(message, status=403, *, retry=True):
+    template = Path(__file__).with_name("join.html").read_text(encoding="utf-8")
+    template = template.replace("{{hidden}}", "" if retry else "hidden")
+    return HTMLResponse(
+        template.replace("{{message}}", html.escape(message)), status_code=status
+    )
+
+
+def invitation_path(value, origin):
+    path = value.strip().removeprefix(origin).removesuffix("/")
+    return path if INVITE.fullmatch(path) else ""
+
+
 def destination(path):
+    if INVITE.fullmatch(path.removesuffix("/")):
+        return path.removesuffix("/")
     if re.fullmatch(
         r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?", path
     ) and not path.startswith(("/api/", "/auth/", "/factory/", "/static/")):
@@ -30,8 +47,12 @@ def invitation(path):
             BASE + "/api/invites/" + path.split("/")[-1], timeout=6
         ) as res:
             return json.load(res)
+    except error.HTTPError as exc:
+        if exc.code in (400, 403, 404, 410):
+            return {}
     except (OSError, ValueError):
-        raise HTTPException(403, "Open a current Paperclip invitation.") from None
+        pass
+    raise HTTPException(503, "Paperclip could not check the link. Try again shortly.")
 
 
 def human_invitation(path):

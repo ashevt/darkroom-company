@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 12, 2026. When host access loses a company invitation](2026-12-12-invitations.md)
+
 - [December 12, 2026. A reviewed Git bundle, a blocked deployment and PM recovery](2026-12-12-isolated-git.md)
 
 - [December 12, 2026. From an isolated worktree to a Git preview](2026-12-12-applications.md)

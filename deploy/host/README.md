@@ -8,6 +8,8 @@ The base rollout below installs standalone mode on a fresh VM. For the existing 
 
 Back up `/etc/darkroom/paperclip/member-key` securely with the operator credentials and both databases. The bridge uses this persistent secret and a Google subject to derive a unique local credential. Regenerating it breaks returning member logins. Preserve the systemd overrides and nginx configuration. The hosted mode disables the standalone UI and project API even on loopback.
 
+The invitation recovery page ships with the API. Deploy [the host configuration](paperclip.nginx) with it. Its version-specific invitation rule waits for native invitation data in Paperclip 2026.1207.0. The [disposable browser test](../../tests/invitation_smoke.py) checks that exact asset. On upstream upgrades, test the slow response without the rule and remove the workaround if the upstream UI handles it correctly.
+
 ## Before rollout
 
 Use the dedicated `darkroom`-tagged exe.dev token with VM list and SSH permissions and an explicitly allocated, dedicated **linux/amd64** shared VM. The optional creation path needs the `new` permission as well. A token that can list VMs does not prove that a new disk or network transfer is included. If allocating a VM, first verify the remaining subscription pool, storage and egress allowance. The installer does not change an existing VM's visibility or billing plan.

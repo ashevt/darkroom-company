@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The [current report](acceptance-git-delivery.json) covers 82 clauses and 198 passing cases. Eighty use local behavior including real Git repositories. The other 118 use simulated external responses. The [Git delivery record](../journal/2026-12-12-isolated-git.md) distinguishes the deployed guest preview from local account verification.
+The [current report](acceptance-invitations.json) covers 82 clauses and 200 passing cases. Eighty exercise local behavior and 120 use simulated external responses. The [invitation record](../journal/2026-12-12-invitations.md) describes the separate real Paperclip test and the hosted journal checks.
+
+The [Git delivery report](acceptance-git-delivery.json) covers 82 clauses and 198 passing cases. Eighty use local behavior including real Git repositories. The other 118 use simulated external responses. The [Git delivery record](../journal/2026-12-12-isolated-git.md) distinguishes the deployed guest preview from local account verification.
 
 The [previous report](acceptance-native-apps.json) covers 79 clauses and 191 examples. All passed. There were 74 local checks and 117 with simulated external responses. The [live rehearsal](../journal/2026-12-12-applications.md) separates the paid provider run from synthetic account tests.
 
@@ -23,16 +25,16 @@ Previously the strict local runner [passed all 121](acceptance-6d1e6c5.json) at 
 | Feature | Local factory | With provider fixtures | Unbound |
 | --- | ---: | ---: | ---: |
 | Access | 8 | 4 | 0 |
-| Delivery | 16 | 3 | 0 |
+| Delivery | 24 | 4 | 0 |
 | Discovery | 5 | 3 | 0 |
 | Growth | 8 | 1 | 0 |
 | Knowledge | 11 | 4 | 0 |
-| Native Paperclip | 7 | 71 | 0 |
+| Native Paperclip | 7 | 73 | 0 |
 | Operations | 13 | 4 | 0 |
 | Organization | 4 | 0 | 0 |
 | Pilot | 0 | 3 | 0 |
 | Workspace | 0 | 24 | 0 |
-| **Total** | **72** | **117** | **0** |
+| **Total** | **80** | **120** | **0** |
 
 Run the structural audit and the [behavior runner](../specs/acceptance.py) separately. Every behavior case starts with a fresh factory and temporary product storage. The sessions exercise the actual authorization and CSRF checks. Git operations use a real, isolated local product. The runner blocks outbound Python network connections. Amounts in Then steps are independent expected values from the contract. For example, changing the expected cached-input charge from 2.20 to 3.20 makes the scenario fail on the same metered call. The [runner regressions](../tests/test_gherkin_behavior.py) exercise both this failure and selection of an unbound case.
 

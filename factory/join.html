@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join a company · Darkroom</title>
+<style>
+  :root { color-scheme:light dark; font:16px/1.55 system-ui,sans-serif }
+  body { margin:0; display:grid; min-height:100svh; place-items:center }
+  main { width:min(27rem,100% - 3rem); padding-block:2rem }
+  header { font-weight:600; letter-spacing:.02em }
+  h1 { font-size:1.75rem; line-height:1.2; letter-spacing:-.03em; margin:1.6rem 0 .6rem }
+  p { margin:.6rem 0 1.4rem; color:light-dark(#505055,#c4c4cd) }
+  label { font-weight:550 }
+  input, button { box-sizing:border-box; font:inherit; width:100%; padding:.72rem; border-radius:.6rem }
+  input { background:Canvas; margin:.4rem 0 .9rem; border:1px solid GrayText }
+  button { background:CanvasText; color:Canvas; border:0; font-weight:600; cursor:pointer }
+  footer { font-size:.88rem; margin-top:1.6rem }
+  a { color:inherit; text-underline-offset:.2em }
+</style>
+<main>
+  <header>Darkroom</header>
+  <h1>Join a company</h1>
+  <p>{{message}}</p>
+  <form {{hidden}} action="/auth/join" method="post" autocomplete="off">
+    <label for="link">Paperclip invitation link</label>
+    <input id="link" name="invitation" required maxlength="512" inputmode="url"
+           placeholder="https://…/invite/pcp_invite_…" autocapitalize="none" spellcheck="false">
+    <button>Continue to Paperclip</button>
+  </form>
+  <footer>Use the link your teammate sent you. The host access email only opens this site.
+    Continuing can join the company immediately with the role on the invitation.</footer>
+  <footer><a href="/auth/login">Sign in again with Google</a></footer>
+</main>
+</html>

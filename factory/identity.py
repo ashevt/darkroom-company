@@ -20,6 +20,9 @@ from .db import connect, uid, write
 routes = APIRouter()
 session_cookie = "darkroom_session"
 state_cookie = "darkroom_oauth_state"
+join_cookie = "darkroom_join"
+join_path = "/auth/join"
+join_ttl = 600
 google_keys = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", timeout=10)
 
 
@@ -207,6 +210,7 @@ def login(next: str = "/", db=Depends(db_dependency)):
     )
     with write(db):
         db.execute("DELETE FROM oauth_states WHERE expires<=?", (time.time(),))
+        db.execute("DELETE FROM board_joins WHERE expires<=?", (time.time(),))
         db.execute(
             "INSERT INTO oauth_states VALUES(?,?,?,?)",
             (digest(state), nonce, verifier, time.time() + 600),
@@ -229,6 +233,7 @@ def login(next: str = "/", db=Depends(db_dependency)):
         }
     )
     response = RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + query)
+    response.delete_cookie(join_cookie, path=join_path)
     set_cookie(response, state_cookie, state, 600, "/auth/callback")
     return response
 
@@ -285,6 +290,12 @@ def callback(req: Request, state: str = "", code: str = "", db=Depends(db_depend
         raise HTTPException(401, "Google sign-in could not be verified.") from None
     if claims.get("email_verified") is not True or claims["nonce"] != row["nonce"]:
         raise HTTPException(403, "A verified Google email is required.")
+    response = complete_sign_in(db, claims, path)
+    response.delete_cookie(state_cookie, path="/auth/callback")
+    return response
+
+
+def complete_sign_in(db, claims, path, *, pending=None):
     board = bool(os.getenv("DARKROOM_BOARD_OWNER"))
     address = email_address(claims["email"])
     person = db.execute("SELECT * FROM people WHERE email=?", (address,)).fetchone()
@@ -302,15 +313,27 @@ def callback(req: Request, state: str = "", code: str = "", db=Depends(db_depend
         and person["id"] == os.getenv("DARKROOM_BOARD_OWNER")
     )
     if board:
-        if not owner and not known and not board_auth.human_invitation(path):
-            raise HTTPException(
-                403, "Open your Paperclip invitation to join a company."
+        if pending and (owner or known):
+            return board_auth.join_page(
+                "Your account changed. Sign in again.", retry=False
             )
+        if not owner and not known and not board_auth.human_invitation(path):
+            if pending:
+                return board_auth.join_page(invalid_invite)
+            return start_join(db, address, claims, path)
     elif not allows_login(db, person):
         raise HTTPException(
             403, "This Google account has no invitation to this factory."
         )
     with write(db):
+        if (
+            pending
+            and not db.execute(
+                "DELETE FROM board_joins WHERE digest=? AND expires>?",
+                (pending["digest"], time.time()),
+            ).rowcount
+        ):
+            return board_auth.join_page(expired_join, retry=False)
         person = invited_person(db, address)
         if person["subject"] not in (None, claims["sub"]):
             raise HTTPException(403, "Google identity mismatch.")
@@ -330,7 +353,85 @@ def callback(req: Request, state: str = "", code: str = "", db=Depends(db_depend
     else:
         with write(db):
             response = logged_in(db, person["id"])
-    response.delete_cookie(state_cookie, path="/auth/callback")
+    return response
+
+
+invalid_invite = "Use a current invitation for a person on this site. If yours has expired or was used, ask your teammate for a new one."
+expired_join = (
+    "Your sign-in has expired. Open the original invitation link and sign in again."
+)
+
+
+def start_join(db, address, claims, path):
+    """Keep verified identity briefly, without creating a person or a board session."""
+    token = secrets.token_urlsafe(40)
+    name = str(claims.get("name") or "")[:120]
+    with write(db):
+        db.execute(
+            "INSERT INTO board_joins VALUES(?,?,?,?,?)",
+            (digest(token), address, claims["sub"], name, time.time() + join_ttl),
+        )
+    response = (
+        board_auth.join_page(invalid_invite)
+        if path.startswith("/invite/")
+        else RedirectResponse(join_path, status_code=303)
+    )
+    set_cookie(response, join_cookie, token, join_ttl, join_path)
+    return response
+
+
+def pending_join(req, db):
+    if not os.getenv("DARKROOM_BOARD_OWNER") or not oauth_ready():
+        raise HTTPException(404, "Not found")
+    token = req.cookies.get(join_cookie)
+    if not token or session(db, req):
+        return None
+    return db.execute(
+        "SELECT * FROM board_joins WHERE digest=? AND expires>?",
+        (digest(token), time.time()),
+    ).fetchone()
+
+
+@routes.get(join_path)
+def join_screen(req: Request, db=Depends(db_dependency)):
+    if not pending_join(req, db):
+        return board_auth.join_page(expired_join, retry=False)
+    return board_auth.join_page(
+        "Google sign-in worked. Paste your invitation within ten minutes to continue.",
+        200,
+    )
+
+
+async def pasted_invitation(req: Request):
+    if req.headers.get("origin") != public_origin():
+        return ""
+    if (
+        req.headers.get("content-type", "").split(";")[0]
+        != "application/x-www-form-urlencoded"
+    ):
+        return ""
+    body = await req.body()
+    if len(body) > 2048:
+        return ""
+    fields = parse.parse_qs(body.decode("ascii", "replace"), keep_blank_values=True)
+    if set(fields) != {"invitation"} or len(fields["invitation"]) != 1:
+        return ""
+    return board_auth.invitation_path(fields["invitation"][0], public_origin())
+
+
+@routes.post(join_path)
+def join_board(
+    req: Request, path=Depends(pasted_invitation), db=Depends(db_dependency)
+):
+    pending = pending_join(req, db)
+    if not pending:
+        return board_auth.join_page(expired_join, retry=False)
+    if not path:
+        return board_auth.join_page(invalid_invite)
+    claims = dict(email=pending["email"], sub=pending["subject"], name=pending["name"])
+    response = complete_sign_in(db, claims, path, pending=pending)
+    if response.status_code == 303:
+        response.delete_cookie(join_cookie, path=join_path)
     return response
 
 

@@ -64,6 +64,20 @@ Feature: Private Paperclip projections
     And the operator cookie cannot replace that session
 
   @covers_DR-4.7
+  Scenario: Recover a missing invitation after host sign-in
+    Given a teammate reached the board home without the link after Google verification
+    When the teammate pastes the original invitation from this host
+    Then the teammate returns to the native invitation with a personal session
+    And the continuation cannot be used a second time
+
+  @covers_DR-4.7
+  Scenario: Keep a foreign invitation out of registration
+    Given a teammate reached the board home without the link after Google verification
+    When the teammate pastes a link from a different host
+    Then no personal board session is issued
+    And no invitation was looked up
+
+  @covers_DR-4.7
   Scenario: Refuse agent invitations during human registration
     Given a Paperclip invitation limited to agents
     When a new teammate signs in through Google from the invitation

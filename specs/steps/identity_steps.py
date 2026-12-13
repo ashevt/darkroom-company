@@ -154,7 +154,12 @@ def native_agent(w):
 
 @when("a new teammate signs in through Google from the invitation")
 def sign_in_native(w):
-    w.stack.enter_context(
+    _native_responses(w)
+    _sign_in(w, "peer@example.invalid", w.invite)
+
+
+def _native_responses(w):
+    w.lookup = w.stack.enter_context(
         patch(
             "factory.board_auth.invitation",
             return_value={
@@ -170,7 +175,57 @@ def sign_in_native(w):
             return_value=("personal-id", "personal-session"),
         )
     )
-    _sign_in(w, "peer@example.invalid", w.invite)
+
+
+@given("a teammate reached the board home without the link after Google verification")
+def board_home(w):
+    native_invitation(w, "human")
+    _native_responses(w)
+    _sign_in(w, "peer@example.invalid")
+    assert w.google_reply.status_code == 303
+    assert w.google_reply.headers["location"] == "/auth/join"
+    screen = w.google.get("/auth/join")
+    assert (
+        "Paperclip invitation" in screen.text and 'action="/auth/join"' in screen.text
+    )
+    assert screen.headers["cache-control"] == "no-store"
+    assert w.google.get("/auth/board-access").status_code == 401
+    w.personal.assert_not_called()
+    w.lookup.assert_not_called()
+    w.resume = w.google.cookies["darkroom_join"]
+
+
+def _paste(w, host="https://factory.invalid"):
+    return w.google.post(
+        "/auth/join",
+        headers={"Origin": "https://factory.invalid"},
+        data={"invitation": host + w.invite},
+    )
+
+
+@when("the teammate pastes the original invitation from this host")
+def resume(w):
+    w.google_reply = _paste(w)
+    w.lookup.assert_called_once_with(w.invite)
+
+
+@when("the teammate pastes a link from a different host")
+def wrong_host(w):
+    w.google_reply = _paste(w, "https://factory.invalid.other.invalid")
+
+
+@then("no invitation was looked up")
+def no_lookup(w):
+    w.lookup.assert_not_called()
+
+
+@then("the continuation cannot be used a second time")
+def cannot_replay(w):
+    w.google.cookies.clear()
+    w.google.cookies.set("darkroom_join", w.resume)
+    assert _paste(w).status_code == 403
+    assert w.google.get("/auth/board-access").status_code == 401
+    w.personal.assert_called_once()
 
 
 @then("the teammate returns to the native invitation with a personal session")

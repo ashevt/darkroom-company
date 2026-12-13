@@ -86,8 +86,12 @@ Open Approved in the task history to read the reviewed requirements. The saved d
 
 1. Give the person HTTPS access to the private host through exe.dev. They do not need shell access.
 2. Select the intended organization. Open **Settings → Members → Invites** or use **Invite people** in the organization menu. Choose Viewer for reading or Operator for editing and invitations. Reserve Admin and Owner for trusted administrators.
-3. Generate one link per person and send it privately. A link is single-use and transferable. It is not bound to the intended email. A new teammate must open the link first, sign in with Google and accept the native invitation. If a host login loses the path, reopen the original link.
+3. Generate one link per person and send it privately. A link is single-use and transferable. It is not bound to the intended email. Check the role before sharing. Paperclip can accept a human invitation immediately when a signed-in visitor opens it. If the role is wrong, revoke the unused invitation and issue a replacement.
 4. Check **Members** and private project access separately. Repeat for each additional organization. Remove the member in the organization that should lose access. Membership elsewhere survives. To revoke access to the whole VM, also remove host access.
+
+**If a teammate lands on the home page** after host authentication, have them open the original company link in the same browser. They can also paste the link into **Join a company** within ten minutes of Google verification. Only a current human invitation from this host works. An expired sign-in requires opening the original link again.
+
+A request for host access appears at the hosting provider. Paperclip sees no join until the visitor opens the company invitation. Check **Members** before looking for a pending request. [What we verified](../journal/2026-12-12-invitations.md).
 
 An organization invitation alone does not provision a project or allow paid delivery. A product preview has its own visibility policy.
 
