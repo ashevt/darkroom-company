@@ -30,7 +30,9 @@
 
 **DR-2.14.** A lab operator can provision Product Designer alongside Developer. Give each a distinct managed guide and assigned skill within the same private project, disposable environment, low-trust policy and cost controls. Stage new roles on hold. Only an operator-approved subscription can enable demand wakes. For mobile UI work the designer hands off an observable example, layout, interaction states, accessibility criteria and testable evidence. Label unverified behavior. No autonomous scheduling, deployments or changes to other teams.
 
-Assign Anthropic's frontend-design skill to Product Designer only. Keep the shared interface review. A connected designer can request an image through Higgsfield after checking the price against the approved allowance. With no authorization, budget or connection, return an art brief and a labeled placeholder. Offline tests must stay offline.
+Assign frontend-design, darkroom-mobile-design and darkroom-art-direction to Product Designer only. Keep the shared interface review. The designer selects guidance by surface, compares compositions using real copy and documents a change after inspecting the rendered screen. Web handoffs include keyboard recovery and responsive states. Mobile handoffs distinguish native checks from browser evidence and preserve input across layout changes. Artwork must read at its final crop.
+
+Use Higgsfield MCP through the assigned Composio connection. First confirm the model and obtain a cost-only quote for the proposed settings. Require approval covering the quoted cost before generation. With no authorization, budget or connection, return an art brief and a labeled placeholder. Recover the original job by ID after interruption. Offline tests must stay offline.
 
 Discover existing Paperclip tools in the current company first. Check Higgsfield through Composio when assigned. Missing access requires an owner decision before introducing a different integration. Keep a new connection out of the design workflow.
 

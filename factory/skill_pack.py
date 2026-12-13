@@ -11,6 +11,8 @@ PINS = {
     "interview-script": "1e2bf5f243ac92c19b897b15e17a79f30c2fd6cf3cf84a009bbe0df1fc0045d1",
     "darkroom-interface-review": "a16910db4d6d0329b7a94c1f52c8bd94b0056f49430c3dfd4890caf23e3dcb36",
     "frontend-design": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3",
+    "darkroom-mobile-design": "6cc89018cb56e7dfe5f09b44e75584de463450e12ca5b8ca45a56a63a3851cd7",
+    "darkroom-art-direction": "dd649bf6ffc9154d21670dae51f582746b32492fcf6fb9fe2b51dfeaf2c57328",
 }
 FRONTEND_LICENSE_SHA256 = "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
 
@@ -19,7 +21,12 @@ def role_skills(role):
     if role == "pm":
         return ["create-prd", "interview-script", "darkroom-interface-review"]
     if role == "designer":
-        return ["frontend-design", "darkroom-interface-review"]
+        return [
+            "frontend-design",
+            "darkroom-interface-review",
+            "darkroom-mobile-design",
+            "darkroom-art-direction",
+        ]
     return ["darkroom-interface-review"]
 
 

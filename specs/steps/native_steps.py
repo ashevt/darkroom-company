@@ -822,7 +822,7 @@ def pilot_scope(w):
 def pilot_unchanged(w):
     assert w.instance.rows["companies"][0] == {"name": "Active team"}
     assert sorted(w.instance.actions) == sorted(["install", "companies", "projects", "import",
-                                                  "import", "environments", "license"] + ["skills"] * 4 + ["agents", "file", "access-members"] * 4)
+                                                  "import", "environments", "license"] + ["skills"] * 6 + ["agents", "file", "access-members"] * 4)
 
 
 @given("the pilot has no sandbox credentials")
@@ -980,10 +980,46 @@ def designer_art_direction(w):
 def designer_discovers_tools(w):
     guide = w.instance.rows["file"][1]["content"]
     assert "current company" in guide and "owner decision" in guide
-    assert guide.index("COMPOSIO_SEARCH_TOOLS") < guide.index("COMPOSIO_GET_TOOL_SCHEMAS")
-    assert "HIGGSFIELD_ESTIMATE_SOUL_V2_COST" in guide
-    assert "HIGGSFIELD_GET_REQUEST_STATUS" in guide
+    assert "COMPOSIO_SEARCH_TOOLS" in guide and "COMPOSIO_GET_TOOL_SCHEMAS" in guide
     assert "mcp.higgsfield.ai" not in guide
+
+
+@then("the assigned design guides cover responsive web, mobile adaptation and art continuity")
+def designer_surface_guides(w):
+    guide = w.instance.rows["file"][1]["content"]
+    for slug in ("darkroom-mobile-design", "darkroom-art-direction"):
+        assert slug in guide
+        key = f"company/{w.instance.cid}/{slug}"
+        owners = [a["role"] for a in w.instance.rows["agents"] if key in a["desiredSkills"]]
+        assert owners == ["designer"]
+    skills = {s["slug"]: s["markdown"] for s in w.instance.rows["skills"] if "markdown" in s}
+    assert all(term in guide for term in ("web-design-guidelines", "keyboard", "390", "1280"))
+    assert all(term in skills["darkroom-mobile-design"] for term in (
+        "Dynamic Type", "48 dp", "44 pt", "safe area", "Back", "Given", "Then"
+    ))
+    assert all(term in skills["darkroom-art-direction"] for term in (
+        "reference", "crop", "alt text", "jobId", "approved budget"
+    ))
+
+
+@then("the first image example quotes one Higgsfield MCP image without submitting a job")
+def designer_quote(w):
+    import json
+
+    guide = w.instance.rows["file"][1]["content"]
+    art = next(s["markdown"] for s in w.instance.rows["skills"] if s["slug"] == "darkroom-art-direction")
+    for text in (guide, art):
+        assert "HIGGSFIELD_ESTIMATE_SOUL_V2_COST" not in text
+        assert "HIGGSFIELD_GET_REQUEST_STATUS" not in text
+    assert art.index("HIGGSFIELD_MCP_MODELS_EXPLORE") < art.index("HIGGSFIELD_MCP_GENERATE_IMAGE")
+    assert "HIGGSFIELD_MCP_JOB_STATUS" in art
+    example = json.loads(art.split("```json\n", 1)[1].split("```", 1)[0])
+    tool, = example["tools"]
+    assert tool["tool_slug"] == "HIGGSFIELD_MCP_GENERATE_IMAGE"
+    params = tool["arguments"]["params"]
+    assert params["get_cost"] is True and params["count"] == 1
+    assert params["prompt"] and params["model"] and "use_unlim" not in params
+    assert example["sync_response_to_workbench"] is False
 
 
 @given(r"the engineering lab has (an unapproved image|an external designer project|a designer with coding skills|an unexpected team member)", pattern=True)

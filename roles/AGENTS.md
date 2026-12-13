@@ -3,7 +3,7 @@
 Open your instructions, then follow the product's root guide to the relevant local clause and check.
 
 - [PM](pm.md) agrees on the promise, maintains documentation and accepts the version as a user.
-- [Product Designer](designer.md) specifies mobile interactions and gives Developer and Reviewer observable UI criteria.
+- [Product Designer](designer.md) selects mobile, web and art guidance by task and gives Developer and Reviewer observable UI criteria.
 - [Developer](developer.md) makes the example executable and delivers a verified revision.
 - [Reviewer](reviewer.md) independently reproduces the promise and issues a technical verdict.
 

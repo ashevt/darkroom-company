@@ -224,6 +224,8 @@ Feature: Private Paperclip projections
     And the mobile designer has an independent guide and design skill under the same restrictions
     And only Product Designer receives frontend-design and the image approval instructions
     And the designer checks existing Composio tools before escalating missing access
+    And the assigned design guides cover responsive web, mobile adaptation and art continuity
+    And the first image example quotes one Higgsfield MCP image without submitting a job
 
   @covers_DR-2.13 @covers_DR-2.14
   Scenario Outline: Refuse a mismatched engineering lab

@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 13, 2026. Teaching the designer when to change the composition](2026-12-13-design-practice.md)
+
 - [December 13, 2026. One product per repository and a design brief before generation](2026-12-13-design.md)
 
 - [December 12, 2026. Let Paperclip own the board session](2026-12-12-native-passwords.md)

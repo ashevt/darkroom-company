@@ -3,7 +3,7 @@ schema: agentcompanies/v1
 name: Darkroom
 slug: darkroom
 description: A software team delivering observable product changes.
-version: 1.5.1
+version: 1.6.0
 ---
 
 Start with PM. Agree on a clause and an example. For UI work include Product Designer.

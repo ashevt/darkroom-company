@@ -15,11 +15,11 @@ Start a fresh issue in the target project. Paperclip selects its workspace for t
 
 ## Give Product Designer an image tool
 
-The hosted Codex profile uses GPT-6.3 Astra with medium reasoning. The portable package leaves model selection to the destination. Assign `frontend-design` for art direction and `darkroom-interface-review` for acceptance.
+The hosted Codex profile uses GPT-6.3 Astra with medium reasoning. The portable package leaves model selection to the destination. Review the [designer's skill assignments and examples](design.md).
 
-In **Plugins**, inspect active connections in the target company. Check aggregators even if the service has no separate card. With Composio, use Paperclip's test call as Product Designer. Run `COMPOSIO_SEARCH_TOOLS` for Higgsfield and check for an active connection. Use `COMPOSIO_GET_TOOL_SCHEMAS` to confirm the current style, cost, image and status actions. These read-only checks do not submit an image job.
+In **Plugins**, inspect active connections in the target company. With Composio, use Paperclip's test call as Product Designer. Run `COMPOSIO_SEARCH_TOOLS` for **Higgsfield MCP** and verify the active account. Check `COMPOSIO_GET_TOOL_SCHEMAS` for the `HIGGSFIELD_MCP_` actions. The similarly named API-key toolkit has a different contract.
 
-Verify an actual read such as listing styles, then request a cost estimate with synthetic input. Check the provider response even if the connection is active and the permission decision is allowed. If a read fails, report the integration, operation and sanitized error to the owner. Do not start generation or create a replacement connection.
+Read the model catalog with `HIGGSFIELD_MCP_MODELS_EXPLORE`. Verify a specific image model's parameters. Only when the live schema guarantees a quote without submission, run the [cost-only example](../deploy/paperclip/skills/darkroom-art-direction/SKILL.md) using `params.get_cost` set to boolean `true`. Check for a provider price and absence of a job. If discovery or the quote fails, report a sanitized error. Do not start generation or create a replacement connection.
 
 If access is missing, identify the company and missing permission. Get the owner's decision before adding a different integration. Keep accounts and credentials in their original company. A shared aggregator can expose other applications to the team. Check its audience and action policies separately.
 

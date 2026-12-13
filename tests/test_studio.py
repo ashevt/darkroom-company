@@ -115,16 +115,17 @@ class StudioTest(unittest.TestCase):
                 "agents": {"pm": "p", "designer": "ui", "developer": "d", "reviewer": "r"},
             },
         )
-        self.assertEqual(len(calls), 8)
-        for _, payload in calls[:4]:
+        installs = len(skill_pack.PINS)
+        self.assertEqual(len(calls), installs + 4)
+        for _, payload in calls[:installs]:
             self.assertEqual(payload["sharingScope"], "company")
         expected = {
             "p": ["create-prd", "interview-script", "darkroom-interface-review"],
-            "ui": ["frontend-design", "darkroom-interface-review"],
+            "ui": ["frontend-design", "darkroom-interface-review", "darkroom-mobile-design", "darkroom-art-direction"],
             "d": ["darkroom-interface-review"],
             "r": ["darkroom-interface-review"],
         }
-        for path, payload in calls[4:]:
+        for path, payload in calls[installs:]:
             self.assertEqual(payload["mode"], "add")
             self.assertEqual(
                 payload["desiredSkills"],

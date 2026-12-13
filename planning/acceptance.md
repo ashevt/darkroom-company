@@ -1,6 +1,6 @@
 # Acceptance evidence
 
-The [design report](acceptance-design.json) covers 82 clauses and 202 passing cases. Of these, 85 exercise local behavior and 117 use controlled external responses. The [design record](../journal/2026-12-13-design.md) distinguishes company import and model connectivity from a paid image job.
+The [design report](acceptance-design.json) covers 82 clauses and 202 passing cases. Of these, 85 exercise local behavior and 117 use controlled external responses. The [design practice record](../journal/2026-12-13-design-practice.md) separates the live Higgsfield MCP quote from the offline checks of the designer guides and examples.
 
 The [native login report](acceptance-native-passwords.json) covers 82 clauses and 201 passing cases. Of these, 85 exercise local behavior and 116 use controlled external responses. Five cases cover the internal listener. The [board login record](../journal/2026-12-12-native-passwords.md) documents the separate browser, real Paperclip and hosted checks.
 
