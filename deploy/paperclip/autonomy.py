@@ -22,6 +22,17 @@ from .pilot import PLAN, lab_guide, require, role_template
 HERE = Path(__file__).parent
 
 
+PM_CODEX = Path("/usr/local/lib/codex/releases/darkroom-0.177.4/bin/codex")
+
+
+def connected_profile(pid, role):
+    config = profile(pid, role, "subscription")
+    if role == "pm":
+        # The older host CLI rejects this model on a ChatGPT subscription.
+        config.update(model="gpt-6.3-astra", command=str(PM_CODEX))
+    return config
+
+
 def guide(role, cid, pid):
     text = (HERE.parents[1] / "roles" / (role + ".md")).read_text().strip()
     text += "\n\n" + (HERE / "preview-team.md").read_text().strip()
@@ -134,7 +145,7 @@ def audit(api, cid, pid, *, demand=True):
     )
     for role, (_, agent, entry) in rows.items():
         require(
-            matches_config(agent["adapterConfig"], profile(pid, role, "subscription"))
+            matches_config(agent["adapterConfig"], connected_profile(pid, role))
             and not agent.get("defaultEnvironmentId")
             and agent["permissions"] == dict(permissions(role), authorizationPolicy={})
             and agent["runtimeConfig"]["heartbeat"]
@@ -213,7 +224,7 @@ def configure(client, cid, pid):
             "PATCH",
             path,
             {
-                "adapterConfig": profile(pid, role, "subscription"),
+                "adapterConfig": connected_profile(pid, role),
                 "defaultEnvironmentId": None,
             },
         )
@@ -253,6 +264,7 @@ if __name__ == "__main__":
             not folder.is_symlink() and (folder / ".git" / "HEAD").is_file(),
             "Run prepare-workspace first",
         )
+        require(PM_CODEX.is_file(), "Run prepare-pm first")
         configure(client, cid, pid)
     else:
         audit(client._request, cid, pid)

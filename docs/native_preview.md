@@ -25,9 +25,10 @@ Authentication, hosted databases, package installation, native builds and server
 This is an optional installation profile for the [staged reference team](../deploy/paperclip/README.md#darkroom). Importing the portable zip alone leaves the agents paused. IDs, supervisor credentials, host configuration, customer data and publishing permissions stay with each installation.
 
 1. Verify the private project, all four roles, the company ChatGPT grant, a hard-stop budget, on-demand work and disabled timers. Ensure the host supports Paperclip workspace isolation and its allowlist proxy. Save the existing managed instruction revisions and runtime settings before changing anything. Wait for all roles to be idle.
-2. As the service user create the private Git workspace. On the board host use the supervisor environment to apply the connected profile once. Substitute the IDs of the staged reference installation.
+2. Install the PM-only Codex CLI on the Linux x86-64 host. The installer verifies the pinned npm archive and leaves the system CLI untouched. As the service user create the private Git workspace. On the board host use the supervisor environment to apply the connected profile once. Substitute the IDs of the staged reference installation.
 
    ```sh
+   sudo ./deploy/paperclip/prepare-pm
    sudo ./deploy/paperclip/prepare-browser
    sudo -u darkroom-paperclip ./deploy/paperclip/prepare-workspace "$PROJECT_ID"
    python -m deploy.paperclip.autonomy "$COMPANY_ID" "$PROJECT_ID" --apply

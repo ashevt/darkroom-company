@@ -24,9 +24,19 @@ For the 1.1 rollout, see [Tasks and execution](native_operations.md#tasks-and-ex
 
 The hosted gateway verifies Google first. The [board bridge](../factory/board_auth.py) maps the configured installation owner to the original Paperclip supervisor. Its login address `supervisor@darkroom.invalid` is a local identifier. It cannot receive mail. The native profile name can be changed without changing the login. The session check requires the paired Google and Paperclip sessions. A teammate receives a distinct identity. Never share the operator password or give a member the supervisor binding.
 
+## Whose subscription does a task use?
+
+The hosted team binds each agent to a shared OpenAI connection in its own company. An active member who can start the agent and use that connection consumes its quota. An organization grant with no audience restriction permits all active members. Signing into Google, adding a personal subscription or changing the model in chat leaves the agent's shared payer in place. Two distinct company connections can point to the same underlying OpenAI account.
+
+Before inviting collaborators, review the grant audience, permissions to start work, scheduled runs and every role in the handoff. Subscription use may appear as zero billed dollars. A dollar budget cannot enforce a quota in included tokens.
+
+Paperclip also offers **Responsible user’s default**. A run in this mode uses the personal default of the user Paperclip resolves for it. Missing or incompatible credentials can block the run. A child task, a manual action and a routine can resolve different responsible users. The current Darkroom provisioning and audit expect shared bindings. For personal billing, update the intended company's profile and audit together and verify the whole chain with two separate accounts before inviting users.
+
 ## Which adapter is running?
 
 Check **Agents → PM → Harness / Runtime** in the selected company. With **Codex**, Paperclip runs the CLI, supplies assigned skills and records usage under **Runs**, **Costs** and **Budgets**. The Studio company reserve is $0.50 per run. Included ChatGPT subscription use can consume quota while billed cost is $0. The reserve cannot guarantee a maximum cost for a task. See the [operator checks](../deploy/paperclip/README.md#product-migration-check).
+
+The [connected Darkroom PM](native_preview.md) uses GPT-6.3 Astra at medium reasoning through a pinned Codex CLI 0.177.4. The other three agents use GPT-6.2 Sol at medium reasoning. [Model verification](../journal/2026-12-12-preview.md#pm-runtime-check).
 
 The [Studio rehearsal](../journal/2026-12-12-studio-native.md) uses ChatGPT with GPT-6.2 Astra for PM and GPT-6.2 Sol for the other roles. All use medium reasoning. If reassignment leaves a pending review with no queued or active run, check the latest wake and wait for workspace release. Use the native review action once after cleanup. Never rerun an already approved stage.
 

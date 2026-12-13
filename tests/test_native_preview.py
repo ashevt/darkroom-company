@@ -194,6 +194,27 @@ class NativePreview(unittest.TestCase):
 
 
 class PreviewSetup(unittest.TestCase):
+    def test_connected_pm_uses_astra_63_without_changing_studio_or_peers(self):
+        from deploy.paperclip.autonomy import connected_profile
+        from factory.paperclip_codex import profile
+
+        pid = str(uuid4())
+        studio = profile(pid, "pm", "subscription")
+        self.assertEqual(studio["model"], "gpt-6.2-astra")
+        pm = connected_profile(pid, "pm")
+        self.assertEqual(pm["modelReasoningEffort"], "medium")
+        self.assertEqual(
+            pm,
+            dict(
+                studio,
+                model="gpt-6.3-astra",
+                command="/usr/local/lib/codex/releases/darkroom-0.177.4/bin/codex",
+            ),
+        )
+        for role in ("designer", "developer", "reviewer"):
+            self.assertEqual(connected_profile(pid, role), profile(pid, role, "subscription"))
+
+
     def test_pm_payloads_defer_implementation_and_preserve_review(self):
         from deploy.paperclip.autonomy import guide
         from factory.paperclip import reference_agent_ids
