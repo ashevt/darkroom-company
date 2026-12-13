@@ -22,7 +22,7 @@ const save = (user, ownership) => connections.save(companyId, user, {
 }, "fixture-" + randomUUID())
 
 try {
-  const users = [randomUUID(), randomUUID(), randomUUID()]
+  const users = Array.from({ length: 5 }, () => randomUUID())
   const now = new Date()
   for (const id of users) {
     await db.insert(authUsers).values({
@@ -46,7 +46,27 @@ try {
   await assert.rejects(select(users[2], agents[0]), e => e.details?.code === "ai_connection_default_missing")
   const explicit = { ...binding, ...shared, mode: "shared" }
   assert.equal((await select(users[2], agents[0], explicit)).attribution.grantId, shared.grantId)
-  console.log("Stock selection passed for two personal defaults, missing default and explicit shared key.")
+  // No provider calls. Exercise the installed resolver with the subscription metadata too.
+  const subscriptions = new Set()
+  for (const user of users.slice(3)) {
+    const account = await connections.save(companyId, user, {
+      provider: "openai", method: "subscription", name: randomUUID(), ownership: "personal",
+      allAgents: true, agentIds: [],
+    }, "offline-fixture-" + randomUUID())
+    subscriptions.add(account.grantId)
+    for (const agent of agents) {
+      const { attribution } = await select(user, agent, { ...binding, method: "subscription" })
+      assert.equal(attribution.responsibleUserId, user)
+      assert.equal(attribution.grantId, account.grantId)
+      assert.equal(attribution.method, "subscription")
+      assert.equal(attribution.mode, "responsible_user")
+    }
+  }
+  assert.equal(subscriptions.size, 2)
+  // The provider default determines the payment method even when the role requests a subscription.
+  const apiUser = await select(users[0], agents[0], { ...binding, method: "subscription" })
+  assert.equal(apiUser.attribution.method, "api_key")
+  console.log("Stock selection passed for personal API and subscription fixtures, missing default and shared key.")
 } finally {
   await db.$client.end()
 }

@@ -21,6 +21,14 @@ Hand Reviewer the clause and scenario IDs, reproduction command, base and candid
 
 Stay in the assigned checkout. Verify branch and base before writing. Do not change sibling files or shared credentials. Before handing off, preserve a commit or an accessible patch and the exact test command on the task. When blocked, cite the failing observation and request one specific intervention through a delegated task or an internal interaction. A mention alone does not wake an agent.
 
+## Project memory and evidence
+
+Start at the selected project's AGENTS.md. Follow the nearest short guide to the accepted clause, its decision and the relevant check. Read only what the question needs. Cite a path and revision. Treat transcripts, logs and research as evidence with source, date and limitations. Capture a useful finding once, index it from the nearest guide, and keep proposals separate from approved rules. Never copy private context across projects.
+
+Write one observable outcome per example. Use Covers with the stable clause ID, a fresh Given, one When and an observable Then. Include a forbidden side effect when relevant. For software, use an executable scenario against the product. For design, staffing, research or improvement, give the next role a concrete example and a way to verify the artifact. Do not claim tests you did not run.
+
+Each handoff identifies the agreed example, revision, command or inspection, expected and observed result, evidence location and remaining uncertainty. Update the nearest guide when a reader could no longer find the answer. A role without write access proposes the edit on the issue.
+
 ## Repository applications
 
 Use this path for a feature in a repository or an [App] request. An explicitly requested [Preview] is a different, static artifact. Use the Paperclip skill and the current task, project and run identity. Follow the project's own guides and lockfile. Keep source and executable examples in the repo, decisions and handoffs on the issue. Do not paste an entire app into chat.
@@ -32,3 +40,13 @@ Use this path for a feature in a repository or an [App] request. An explicitly r
 - PM verifies the promised outcome on the reviewed commit. For hosted work verify the Git provider, branch, commit and successful preview, then test the URL. Link the preview, evidence, revision, usage and limitations. If access is missing report the working local result separately. Never mark an untested deployment ready.
 
 Never print secrets, publish private data, enable a paid integration, merge into production or grant access as part of a preview. Ask for a decision when scope, exposure or spending changes.
+
+### Isolated Git delivery
+
+If a task has an owner-provided git-seed document, follow its pinned base and directory. Work in a new issue-local Git directory with its own metadata. Leave the outer worktree pointer and host credentials alone. Otherwise follow the project's Git instructions.
+
+1. PM records scope and stable clause IDs before assigning implementation. Designer links each changed state to an example in the task document.
+2. Developer commits the agreed clause and executable example first. Demonstrate the expected product failure. A broken fixture or missing dependency does not count. Implement in a subsequent commit. Rerun the same example and affected regressions. Preserve both revisions.
+3. For a seeded preview, put a base64 Git bundle of the candidate range in the Implementation document git-candidate. Include a standalone line `CANDIDATE <example SHA> <tip SHA>` in the native handoff comment. Use full hashes. Only the authorized preview publisher holds GitHub write access.
+4. Reviewer checks the delivered history against the agreed behavior. Independently replay the example before and after the change and inspect the diff, including test integrity. Reject a missing or incorrect failure, weakened check or different revision. Include `VERIFIED <example SHA> <tip SHA>` on its own line in the approval comment only after success.
+5. PM compares the deployment SHA to the approved tip. A technical approval alone is insufficient for product acceptance. Distinguish a local result, preview verification and a real account test.

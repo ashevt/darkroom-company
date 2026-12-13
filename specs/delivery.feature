@@ -127,3 +127,35 @@ Feature: Delivery management
     Given the private engineering workspace
     When the owner requests personal connections for native providers
     Then the harness keeps its provider and drops the shared grant
+
+  @covers_DR-3.15 @covers_DR-3.7
+  Scenario: Deliver a reviewed Git history from an isolated directory
+    Given a developer has bundled a new example and a fix with a matching independent review
+    When the authorized preview delivery is retried
+    Then the preview points to the reviewed commit and the default branch is unchanged
+
+  @covers_DR-3.15
+  Scenario Outline: Refuse unsafe Git delivery
+    Given a developer has bundled a new example and a fix with a matching independent review
+    And the delivery has <defect>
+    When the authorized preview delivery is attempted
+    Then no remote reference changes
+
+    Examples:
+      | defect                |
+      | a different verdict   |
+      | a conflicting branch  |
+      | a changed test        |
+      | an out-of-scope file  |
+
+  @covers_DR-3.16
+  Scenario: Include evidence rules in every team guide
+    Given the private engineering workspace
+    When the operator prepares the software and optional department instructions
+    Then every guide connects a local source to an example and a handoff
+
+  @covers_DR-3.17 @covers_DR-3.7
+  Scenario: Request a protected preview of the reviewed agent commit
+    Given a protected Git integration blocked the reviewed commit for an unmapped author
+    When the pinned preview is requested twice
+    Then Vercel receives one preview request for the same branch and SHA and returns one verified URL

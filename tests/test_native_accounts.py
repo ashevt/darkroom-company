@@ -76,6 +76,7 @@ class Connections(unittest.TestCase):
             dict(ownership="shared"),
             dict(companyId="other"),
             dict(provider="openai"),
+            dict(method="api_key"),
             dict(status="expired"),
         ):
             self.connection = dict(original, **attrs)
@@ -91,3 +92,96 @@ class Connections(unittest.TestCase):
         self.assertEqual(default, claude)
         with self.assertRaises(ValueError):
             files(adapter="test\n  runner: process")
+
+
+class RunReceipts(unittest.TestCase):
+    def setUp(self):
+        self.data = {}
+        for request in ("a", "b"):
+            root = dict(
+                id=request,
+                companyId="team",
+                projectId="project",
+                status="done",
+                createdByUserId=request,
+            )
+            self.data["issues/" + request] = root
+            child = dict(root, id=request + "-child", parentId=request)
+            self.data[f"companies/team/issues?parentId={request}"] = [child]
+            self.data[f"companies/team/issues?parentId={child['id']}"] = []
+            for task, roles in ((root, "p"), (child, "der")):
+                runs = []
+                self.data["issues/" + task["id"] + "/runs"] = runs
+                for role in roles:
+                    rid = request + role
+                    runs.append(
+                        dict(runId=rid, agentId=role, contextIssueId=task["id"])
+                    )
+                    auth = dict(
+                        mode="responsible_user",
+                        method="subscription",
+                        provider="openai",
+                        responsibleUserId=request,
+                        grantId=request,
+                        connectionId=request,
+                    )
+                    self.data["heartbeat-runs/" + rid] = dict(
+                        id=rid,
+                        issueId=task["id"],
+                        agentId=role,
+                        companyId="team",
+                        responsibleUserId=request,
+                        status="succeeded",
+                        contextSnapshot=dict(aiConnection=auth),
+                    )
+
+    def verify(self):
+        from deploy.paperclip.check_subscriptions import verify
+
+        def read(method, path):
+            self.assertEqual(method, "GET")
+            return self.data[path]
+
+        return verify(read, "team", ["a", "b"], list("pder"))
+
+    def test_requires_all_receipts_including_the_reviewer(self):
+        self.assertEqual(self.verify(), 8)
+        auth = self.data["heartbeat-runs/br"]["contextSnapshot"]["aiConnection"]
+        for field, value in dict(
+            mode="shared",
+            method="api_key",
+            responsibleUserId="a",
+            grantId="a",
+            connectionId=None,
+        ).items():
+            old = auth[field]
+            auth[field] = value
+            with self.assertRaises(PaperclipError):
+                self.verify()
+            auth[field] = old
+
+    def test_child_watchdog_cannot_charge_another_owner_or_lack_a_receipt(self):
+        data = self.data
+        data["companies/team/issues?parentId=b-child"] = [
+            dict(
+                id="watch",
+                companyId="team",
+                projectId="project",
+                parentId="b-child",
+                status="done",
+            )
+        ]
+        data["companies/team/issues?parentId=watch"] = []
+        runs = data["issues/watch/runs"] = []
+        with self.assertRaises(PaperclipError):
+            self.verify()
+        runs.append(dict(runId="wp", agentId="p", contextIssueId="watch"))
+        data["heartbeat-runs/wp"] = dict(
+            data["heartbeat-runs/ap"], id="wp", issueId="watch"
+        )
+        with self.assertRaises(PaperclipError):
+            self.verify()
+        data["heartbeat-runs/wp"] = dict(
+            data["heartbeat-runs/bp"], id="wp", issueId="watch"
+        )
+        self.assertEqual(self.verify(), 9)

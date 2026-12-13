@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The [current report](acceptance-native-apps.json) covers 79 clauses and 191 examples. All passed. There were 74 local checks and 117 with simulated external responses. The [live rehearsal](../journal/2026-12-12-applications.md) separates the paid provider run from synthetic account tests.
+The [current report](acceptance-git-delivery.json) covers 82 clauses and 198 passing cases. Eighty use local behavior including real Git repositories. The other 118 use simulated external responses. The [Git delivery record](../journal/2026-12-12-isolated-git.md) distinguishes the deployed guest preview from local account verification.
+
+The [previous report](acceptance-native-apps.json) covers 79 clauses and 191 examples. All passed. There were 74 local checks and 117 with simulated external responses. The [live rehearsal](../journal/2026-12-12-applications.md) separates the paid provider run from synthetic account tests.
 
 The [previous report](acceptance-autonomy.json) covers 77 clauses and 189 examples. All passed. The new cases exercise Inbox alignment and publication of one approved revision. The [live delivery log](../journal/2026-12-12-preview.md) records the separate provider checks.
 

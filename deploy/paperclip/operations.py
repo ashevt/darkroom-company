@@ -50,8 +50,12 @@ def require(condition, message):
 def instructions(role):
     if role in ("research", "writer"):
         name, goal, task, check = MARKETING[0 if role == "research" else 1]
-        return f"# {name}\n\n{goal}\n\n{task}\n\n{check}\n\nOnly draft in this private project. Never publish or contact anyone. Submit to Reviewer."
-    return (ROOT / "roles" / f"{role}.md").read_text()
+        text = f"# {name}\n\n{goal}\n\n{task}\n\n{check}\n\nOnly draft in this private project. Never publish or contact anyone. Submit to Reviewer."
+    else:
+        text = (ROOT / "roles" / f"{role}.md").read_text()
+    if role in NAMES:
+        return text  # studio_guide adds the shared evidence and application guides.
+    return text.rstrip() + "\n\n" + (ROOT / "roles/evidence.md").read_text()
 
 
 def schedule(api, team, agent):

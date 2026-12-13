@@ -29,6 +29,7 @@ def connected_profile(pid, role):
 
 def guide(role, cid, pid):
     text = (HERE.parents[1] / "roles" / (role + ".md")).read_text().strip()
+    text += "\n\n" + (HERE.parents[1] / "roles/evidence.md").read_text().strip()
     text += "\n\n" + (HERE.parents[1] / "roles/application.md").read_text().strip()
     text += "\n\n" + (HERE / "preview-team.md").read_text().strip()
     if role == "pm":

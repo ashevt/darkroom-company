@@ -30,10 +30,11 @@ def plan(api, company, agent_ids):
             and a.get("isDefault")
             and a.get("status") == "connected"
             and a.get("provider") == choice["provider"]
+            and a.get("method") == choice["method"]
             for a in accounts
         ):
             raise PaperclipError(
-                "Connect a personal default in this company before migration."
+                "Connect a personal default matching the provider and billing method before migration."
             )
         if choice != current:
             changes.append((path, runtime, choice))

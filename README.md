@@ -19,6 +19,8 @@ Darkroom packages **four roles, three skills and a way of working**. [Paperclip]
 
 **Which company is the reference?** On our hosted installation, start in **Darkroom → Darkroom Engineering**. Studio is an independent company. For a new installation, use the versioned [team package](company/COMPANY.md). It contains the reviewed instructions and skills without either company's data or credentials. See [how the hosted profiles differ](docs/paperclip.md).
 
+**Application delivery.** A private team can [deliver a reviewed Git branch](docs/git-preview.md) from an isolated worktree. The optional publisher needs an explicit per-task grant. The repository tracks the executable example before the fix, and the Reviewer replays both versions. [Verify personal billing](docs/applications.md) separately.
+
 **Hosted prototype delivery.** In a configured private project the owner can [request a public prototype](docs/native_preview.md) in one Paperclip task. The worker verifies the reviewed HTML and returns a screenshot and a link. This optional profile supports self-contained web prototypes. A fresh team import has no publication rights.
 
 ## Quickstart
@@ -133,4 +135,4 @@ This example uses a disposable organization. Opening the configuration leaves th
 
 [Contributing](CONTRIBUTING.md) · [Acceptance evidence](planning/acceptance.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The portable team is version **1.3.0**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.
+The portable team is version **1.4.0**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.

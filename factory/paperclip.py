@@ -59,7 +59,8 @@ def studio_guide(role, guide):
     if role not in TEAM_NAMES:
         raise PaperclipError("Unknown delivery role.")
     application = Path(__file__).resolve().parents[1] / "roles/application.md"
-    return f"> Darkroom role source: roles/{role}.md\n\n" + guide.rstrip() + "\n\n" + application.read_text()
+    evidence = application.with_name("evidence.md").read_text()
+    return f"> Darkroom role source: roles/{role}.md\n\n{guide.rstrip()}\n\n{evidence}\n{application.read_text()}"
 
 
 def legacy_guide(role, guide):

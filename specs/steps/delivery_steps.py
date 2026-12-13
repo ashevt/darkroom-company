@@ -483,3 +483,23 @@ def select_personal(w):
 def verify_personal(w):
     for provider, binding in zip(w.providers, w.bindings, strict=True):
         assert binding == dict(mode="responsible_user", provider=provider, method="subscription")
+
+
+@when("the operator prepares the software and optional department instructions")
+def team_guides(w):
+    from deploy.paperclip.company import NAMES, files
+    from deploy.paperclip.operations import instructions
+    from factory.paperclip import studio_guide
+
+    w.studio = [studio_guide(role, instructions(role)) for role in NAMES]
+    w.guides = [s for k, s in files().items() if k.endswith("/AGENTS.md")]
+    w.guides.extend(instructions(role) for role in ("hr", "sia", "research", "writer"))
+
+
+@then("every guide connects a local source to an example and a handoff")
+def verify_team_guides(w):
+    assert len(w.guides) == 8 and len(w.studio) == 4
+    for doc in w.guides + w.studio:
+        assert doc.count("## Project memory and evidence") == 1
+        for term in ("AGENTS.md", "Covers", "Given", "When", "Then", "handoff", "evidence"):
+            assert term in doc, term
