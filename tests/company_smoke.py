@@ -1,4 +1,5 @@
 """Exercise native import and hire layout against a disposable stock npm server."""
+import os
 import shutil
 
 from organization_smoke import main
@@ -6,7 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from deploy.paperclip.company import NAMES, SKILLS, archive
 from factory.paperclip import PaperclipClient
-from specs.steps.hire_layout import CSS, MEASURE
+from specs.steps.hire_layout import CSS, EDGES, MEASURE
 
 
 def check(root, url, _):
@@ -65,22 +66,46 @@ def check(root, url, _):
             )
         assert not api("GET", base + "heartbeat-runs")
         name = "ResearchEditor" * 4
-        hire = api("POST", base + "agent-hires", {
-            "name": name, "role": "general", "reportsTo": pm,
-            "adapterType": "codex_local", "adapterConfig": {},
-            "runtimeConfig": {"heartbeat": {"enabled": False, "wakeOnDemand": False}},
-        })
+        def hire_agent(label):
+            return api("POST", base + "agent-hires", {
+                "name": label, "role": "general", "reportsTo": pm,
+                "adapterType": "codex_local", "adapterConfig": {},
+                "runtimeConfig": {"heartbeat": {"enabled": False, "wakeOnDemand": False}},
+            })
+
+        hires = [hire_agent(label) for label in (name, "HR", "Research Editor")]
+        page.emulate_media(color_scheme="dark")
         page.goto(url + "/" + company["issuePrefix"] + "/decisions")
         page.add_style_tag(path=CSS)
-        page.get_by_text("View configuration", exact=True).first.click()
+        inbox = page.locator(".coordinator-needs-you").first
+        cards = inbox.locator("[data-attention-card]")
+        expect(cards).to_have_count(3)
+        expect(cards.first).to_be_visible()
+
+        def assert_full_width():
+            edges = inbox.evaluate(EDGES)
+            assert edges["toolbar"] == edges["count"], edges
+            # Paperclip measures the inner card inside a one-pixel focus ring.
+            assert all(abs(a - b) <= 1 for a, b in zip(edges["toolbar"], edges["card"], strict=True)), edges
+
+        for width in (2048, 1440, 1024, 390):
+            page.set_viewport_size({"width": width, "height": 920})
+            assert_full_width()
+            if width == 2048 and os.getenv("DARKROOM_TEST_CAPTURE"):
+                page.screenshot(path=os.environ["DARKROOM_TEST_CAPTURE"])
+        page.set_viewport_size({"width": 2048, "height": 920})
+        cards.filter(has_text=name).get_by_text("View configuration", exact=True).click()
+        expect(page.locator('[data-artifact="approval"]:visible').first).to_be_visible()
+        assert_full_width()
         for width in [1440, 1200, 1024, 820, 390, 320]:
             page.set_viewport_size({"width": width, "height": 720})
             panel = page.locator('[data-coordinator-review-panel][data-artifact="approval"]:visible')
             expect(panel.get_by_text(name, exact=True)).to_be_visible()
             info = panel.evaluate(MEASURE)
             assert info["fits"] and info["distinct"] and info["gap"] >= 8, (width, info)
-        assert api("GET", "approvals/" + hire["approval"]["id"])["status"] == "pending"
-        print("Native import, assignments, paused state and six approval widths passed.")
+        for hire in hires:
+            assert api("GET", "approvals/" + hire["approval"]["id"])["status"] == "pending"
+        print("Native import, assignments, paused state and full-width inbox plus six approval widths passed.")
 
 
 if __name__ == "__main__":

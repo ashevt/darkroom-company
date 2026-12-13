@@ -265,3 +265,21 @@ def open_panel(w):
 def inspect_panel(w):
     assert w.panel["name"] == w.hire
     assert w.panel["fits"] and w.panel["gap"] >= 8 and w.panel["distinct"]
+
+
+@given("a wide Paperclip inbox with a pending decision")
+def inbox_layout(w):
+    from .hire_layout import measure_feed
+
+    w.measure_feed = measure_feed
+
+
+@when("the operator opens and closes the side pane")
+def pane_changed(w):
+    w.sizes = w.measure_feed()
+
+
+@then("the summary and cards follow both edges of the toolbar")
+def aligned_inbox(w):
+    for edges in w.sizes:
+        assert edges["toolbar"] == edges["count"] == edges["card"], edges

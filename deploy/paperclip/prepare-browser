@@ -1,0 +1,44 @@
+#!/bin/bash
+# Reuse the host's pinned image. No Docker access or internet needed by agents.
+set -euo pipefail
+source /etc/darkroom/browser.env
+[[ "$DARKROOM_BROWSER_IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]
+root=/usr/local/share/darkroom-browser
+if [[ -e "$root" ]]; then
+    cmp -s <(printf '%s\n' "$DARKROOM_BROWSER_IMAGE") "$root/image-id"
+    /usr/local/bin/playwright --version
+    /usr/local/bin/chromium --version
+    exit
+fi
+for tool in chromium playwright; do
+    test ! -e "/usr/local/bin/$tool" && test ! -L "/usr/local/bin/$tool" || exit 1
+done
+stage=$(mktemp -d /usr/local/share/.darkroom-browser-XXXXXXXX)
+id=$(docker create --network=none "$DARKROOM_BROWSER_IMAGE")
+trap 'docker rm "$id" >/dev/null' EXIT
+# Paths correspond to the pinned Playwright 1.58 Noble image in deploy/host.
+docker cp "$id:/ms-playwright/chromium_headless_shell-1208" "$stage/"
+docker cp "$id:/usr/local/lib/python3.12/dist-packages/playwright/driver" "$stage/"
+shell=chromium_headless_shell-1208/chrome-headless-shell-linux64/chrome-headless-shell
+"$stage/$shell" --version
+"$stage/driver/node" "$stage/driver/package/cli.js" --version
+printf '%s\n' "$DARKROOM_BROWSER_IMAGE" >"$stage/image-id"
+cat >"$stage/fonts.conf" <<'EOF'
+<?xml version="1.0"?>
+<fontconfig><dir>/usr/share/fonts</dir><cachedir>/tmp/fonts-cache</cachedir></fontconfig>
+EOF
+chmod 755 "$stage"
+chmod -R go-w "$stage"
+mv -T "$stage" "$root"
+cat >/usr/local/bin/playwright <<'EOF'
+#!/bin/sh
+export PLAYWRIGHT_BROWSERS_PATH=/usr/local/share/darkroom-browser
+export FONTCONFIG_FILE="$PLAYWRIGHT_BROWSERS_PATH/fonts.conf"
+exec "$PLAYWRIGHT_BROWSERS_PATH/driver/node" "$PLAYWRIGHT_BROWSERS_PATH/driver/package/cli.js" "$@"
+EOF
+cat >/usr/local/bin/chromium <<'EOF'
+#!/bin/sh
+export FONTCONFIG_FILE=/usr/local/share/darkroom-browser/fonts.conf
+exec /usr/local/share/darkroom-browser/chromium_headless_shell-1208/chrome-headless-shell-linux64/chrome-headless-shell "$@"
+EOF
+chmod 755 /usr/local/bin/{playwright,chromium}

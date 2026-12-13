@@ -1,0 +1,13 @@
+#!/bin/sh
+# Run as the Paperclip service user. Never invoke Git in an existing checkout.
+set -eu
+umask 077
+project=$(python3 -c 'import sys, uuid; print(uuid.UUID(sys.argv[1]))' "$1")
+cd /var/lib/darkroom-paperclip/projects
+if [ -e "$project" ]; then
+    test ! -L "$project" && test -d "$project/.git" && test ! -L "$project/.git" && test -s "$project/.git/HEAD"
+    exit
+fi
+mkdir "$project"
+git init -b main "$project"
+git -C "$project" -c user.name=Darkroom -c user.email=workspace@example.invalid commit --allow-empty -m 'Initialize private prototype workspace'

@@ -121,7 +121,26 @@ if __name__ == "__main__":
     if args.primary:
         if args.add_upstream:
             parser.error("Only valid with --studio")
-        t = check_lab(client)
+        from .autonomy import audit
+        from .pilot import PLAN
+
+        api = client._request
+        (primary,) = [
+            c for c in api("GET", "companies") if c["name"] == PLAN["company"]["name"]
+        ]
+        cid = primary["id"]
+        (project,) = [
+            p
+            for p in api("GET", f"companies/{cid}/projects")
+            if p["name"] == PLAN["project"]["name"]
+        ]
+        strategy = (project.get("executionWorkspacePolicy") or {}).get(
+            "workspaceStrategy"
+        )
+        if strategy == {"type": "project_primary"}:
+            t = audit(api, cid, project["id"])
+        else:
+            t = check_lab(client)
         changes = check_team(client, dict(company_id=t["company"], agents=t), lab=True)
     else:
         with sqlite3.connect(

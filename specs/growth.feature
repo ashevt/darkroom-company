@@ -50,3 +50,9 @@ Feature: Growing a company after the pilot
     Given a narrow Paperclip approval panel with an unbroken agent name
     When the operator opens the hire configuration
     Then the whole name fits and the decision controls have separate accessible bounds
+
+  @covers_DR-7.6
+  Scenario: Use the available decision column
+    Given a wide Paperclip inbox with a pending decision
+    When the operator opens and closes the side pane
+    Then the summary and cards follow both edges of the toolbar

@@ -108,3 +108,10 @@ Feature: Delivery management
     Given an attempt remains but Reviewer can name no new source or distinguishing check
     When the team concludes the current review
     Then the parent shows the partial evidence and missing fact, with no further paid search queued
+
+  @covers_DR-3.12
+  Scenario: Publish the exact prototype accepted by the team
+    Given a private project with a board request for a public prototype
+    When the designer, developer, independent reviewer and PM finish their native assignments
+    Then only the matching revision is sent to preview even after a restart
+    And a changed page or an agent-created request cannot use this grant

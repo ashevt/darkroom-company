@@ -12,4 +12,4 @@ A department groups roles and work in one company.
 
 **DR-7.5.** An operator can take one reviewed team archive to the native Paperclip import screen. Its root manifest, native Codex adapter defaults, four role files and three skill files must match the checked sources byte for byte. The archive is reproducible and excludes local credentials, executable commands, company history and pending hires. Ordinary organization creation remains independent.
 
-**DR-7.6.** A board member can inspect a hire with a long name, read its configuration and reach the revision, rejection and approval controls without text collisions or horizontal scrolling. Opening the configuration leaves the request pending.
+**DR-7.6.** A board member can inspect a hire with a long name, read its configuration and reach the revision, rejection and approval controls without text collisions or horizontal scrolling. Opening the configuration leaves the request pending. The Inbox count and decision cards align with both edges of the filter toolbar, including when the review pane takes part of the available width.

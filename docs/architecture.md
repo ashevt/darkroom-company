@@ -6,9 +6,27 @@ Everyone uses the upstream Paperclip board. One Paperclip organization represent
 
 Darkroom is the hosted reference organization. Its existing private project is Darkroom Engineering. Studio can be renamed independently. The durable source of team defaults is the reviewed Git release. Import that release into each new company and verify it there. A live company never supplies another company with agent identities, permissions, conversations, repository access or billing. Paperclip sidebar ordering is a per-user preference. It grants no authority over another organization.
 
-Paperclip owns the interface, organizations, memberships, tasks, pending decisions, wakeups, review stages and budgets. [The portable package](releases.md) supplies the role guides, skills and native Codex defaults. A destination operator chooses the repository, identity, model, permissions and spending limits. Studio uses the direct Codex adapter with project-scoped worktrees. Darkroom uses a separate [exe.dev sandbox profile](../deploy/paperclip/README.md#darkroom). The starter is independent of both hosts.
+Paperclip owns the interface, organizations, memberships, tasks, pending decisions, wakeups, review stages and budgets. [The portable package](releases.md) supplies the role guides, skills and native Codex defaults. A destination operator chooses the repository, identity, model, permissions and spending limits. Studio uses the direct Codex adapter with project-scoped worktrees. Darkroom uses a [private project workspace](native_preview.md) with native Codex and a separate preview publisher. The offline exe.dev profile is retained for isolated exercises.
 
 The hosted installation adds a verified Google session bridge, operator provisioning, scoped [approval styles](../factory/static/approvals.css), compatibility for older receipts, and optional evidence and release jobs. The signed-in ZIP download serves the same generated files as the CLI. No extra approval handler or custom hire form is involved. See [native operations](native_operations.md) and [the import rehearsal](../journal/2026-12-12-team-import.md).
+
+## One public prototype on the connected team
+
+```mermaid
+flowchart TD
+  Request["Owner creates a marked task in Paperclip"] --> PM["PM records a testable example"]
+  PM --> Design["Designer specifies states and layout"]
+  Design -->|Parent wakes| Plan["PM creates the implementation task"]
+  Plan --> Developer["Developer submits HTML and SHA-256"]
+  Developer -->|Native review stage| Reviewer["Reviewer checks the submitted bytes"]
+  Reviewer -->|Reproducible defect| Developer
+  Reviewer -->|Approved| Acceptance["PM repeats the example on the same revision"]
+  Acceptance -->|Completed parent| Publisher["Worker verifies identities, verdicts and revision"]
+  Publisher -->|Only the approved file| Public["Public Vercel preview"]
+  Public -->|Matching HTTPS response| Receipt["Link and screenshot on the parent task"]
+```
+
+The project agents can call the native Paperclip API with their run identities. Only the publisher needs access to Vercel. A completed parent can precede publication. Look for the **Open prototype** document to verify delivery. See [the setup and limits](native_preview.md) and [two observed runs](../journal/2026-12-12-preview.md).
 
 ## Historical process worker
 

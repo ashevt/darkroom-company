@@ -1,5 +1,6 @@
 # Documentation
 
+- Requesting a public prototype → [native delivery](native_preview.md).
 - Tasks and execution → [PM supervision, worktrees, audits and hiring](native_operations.md).
 - New to the project → [product, roles and vocabulary](product.md).
 - Changing behavior → [contract index](behavior.md), then one subject.

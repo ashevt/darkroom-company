@@ -29,9 +29,9 @@ Use one strategy per checkout. Keep the company boundary independent of Git.
 
 | Strategy | Use |
 | --- | --- |
-| project_primary | Existing serialized Studio path. One writer. |
+| project_primary | Studio and the [connected Darkroom project](native_preview.md) use a shared directory per project. Keep writes serialized and separate request directories. |
 | git_worktree | Target for a local private Git project with an actual main branch. Isolated workspaces are experimental in the pinned server. Worktrees share Git objects and host trust. |
-| cloud_sandbox | Keep the separate [Darkroom](../deploy/paperclip/README.md#darkroom) exe.dev project on disposable VMs. Preserve artifacts before teardown. |
+| cloud_sandbox | The earlier [offline rehearsal](../journal/2026-12-12-mobile-design.md) used disposable exe.dev VMs. Preserve artifacts before teardown. |
 | adapter_managed | Reserve for an adapter that provisions its own checkout. No additional runtime is needed for the Studio CLI. |
 
 ## Evidence and staffing

@@ -409,3 +409,36 @@ def conflict_visible(w):
     assert current["decision_id"] == w.card["id"] and current["scope"]["outcome"] == "Export C"
     assert len(current["events"]) == w.event_count
     assert "Export C" in w.conflict and "Export B" in w.conflict
+
+
+@given("a private project with a board request for a public prototype")
+def preview_owner(w):
+    from .preview_fixture import PreviewBoard
+
+    w.provider_fixture = True
+    w.board = PreviewBoard()
+
+
+@when(
+    "the designer, developer, independent reviewer and PM finish their native assignments"
+)
+def native_delivery_finished(w):
+    w.board.finish()
+
+
+@then("only the matching revision is sent to preview even after a restart")
+def published_once(w):
+    w.board.sync()
+    w.board.sync()
+    assert w.board.uploads == [w.board.source.encode()]
+    assert "https://one.vercel.app" in w.board.receipt["body"]
+
+
+@then("a changed page or an agent-created request cannot use this grant")
+def rejected_delivery(w):
+    for change in ("source", "creator"):
+        board = type(w.board)()
+        board.finish()
+        board.invalidate(change)
+        board.sync()
+        assert not board.uploads and not board.receipt

@@ -4,7 +4,10 @@ import logging
 import os
 from uuid import UUID
 
+from .native_preview import bound
+from .native_preview import publish as publish_preview
 from .paperclip import TEAM_NAMES, PaperclipClient, PaperclipError, reference_agent_ids
+from .product_providers import ProvisionError
 from .results import image, mock, usage_line
 from .workers import WorkerError
 
@@ -12,15 +15,6 @@ LOG = logging.getLogger(__name__)
 FINISHED = {"succeeded", "failed", "cancelled", "timed_out", "interrupted"}
 KEY = "run-results"
 TITLE = "Result and usage"
-
-
-def bound(issue, company, project):
-    return (
-        issue.get("companyId") == company
-        and issue.get("projectId") == project
-        and issue.get("scope") == "board"
-        and not issue.get("archivedAt")
-    )
 
 
 def publish(client, company, project, iid, agents):
@@ -148,10 +142,15 @@ def sync(client, company, project, seen):
         if seen.get(iid) == ids:
             continue
         try:
-            if publish(client, company, project, iid, agents):
-                seen[iid] = ids
+            if not publish(client, company, project, iid, agents):
+                continue
+            if os.getenv("DARKROOM_PUBLIC_PREVIEWS") == f"{company}/{project}":
+                if not publish_preview(client, company, project, iid):
+                    continue
+            seen[iid] = ids
         except (
-            PaperclipError,
+            RuntimeError,
+            ProvisionError,
             ValueError,
             KeyError,
             TypeError,
@@ -170,7 +169,8 @@ def follow(halt):
         try:
             sync(PaperclipClient.from_env(), company, project, seen)
         except (
-            PaperclipError,
+            RuntimeError,
+            ProvisionError,
             ValueError,
             KeyError,
             TypeError,

@@ -21,3 +21,5 @@
 **DR-3.10.** A user can request a correction from the same initiative. The earlier result and new revision remain accessible. A distinct new choice goes to Decisions. Ordinary comments and intermediate steps remain in history.
 
 **DR-3.11.** PM splits independent changes with agreed interfaces and separate acceptance examples into sibling issues in one private project. Up to two Developer runs may overlap in distinct Git worktrees. Shared checkouts remain serialized. Integration depends on both successful changes and requires independent review of the combined revision.
+
+**DR-3.12.** In a private, explicitly enabled preview project a board owner can request a self-contained public prototype in one task. Paperclip runs design, implementation, independent review and PM acceptance on demand. Only a successful Developer submission with matching Reviewer and PM verdicts for the same bytes can reach the existing preview target. A retry reuses the receipt. Production, other projects and unmarked tasks remain outside the grant.

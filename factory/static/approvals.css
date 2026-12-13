@@ -67,3 +67,13 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Keep the feed on the toolbar grid even when a review pane is open. */
+.coordinator-needs-you:not([data-coordinator-decision-history])
+  > :is([data-needs-you-summary], div:has([data-attention-card])),
+[data-coordinator-decision-history] > [data-decision-history]
+  > :not([role="toolbar"], [data-inbox-folders]) {
+  max-width: none;
+  min-width: 0;
+  margin-inline: 0;
+}

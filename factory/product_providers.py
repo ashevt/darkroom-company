@@ -857,6 +857,20 @@ class Vercel:
             )
         if any(asset["file"] == "account/account.js" for asset in assets):
             assets.append({"file": "vercel.json", "data": json.dumps(account_headers)})
+        elif target == "preview" and op == "prototype-" + revision:
+            # Public prototypes use inline assets. Keep the policy outside model control.
+            policy = (
+                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                "img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; "
+                "form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+            )
+            headers = [
+                {"key": "Content-Security-Policy", "value": policy},
+                {"key": "Referrer-Policy", "value": "no-referrer"},
+                {"key": "X-Content-Type-Options", "value": "nosniff"},
+            ]
+            rules = {"headers": [{"source": "/(.*)", "headers": headers}]}
+            assets.append({"file": "vercel.json", "data": json.dumps(rules)})
         payload = {
             "name": project["name"],
             "project": project["id"],

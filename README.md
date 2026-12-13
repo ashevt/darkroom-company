@@ -19,6 +19,8 @@ Darkroom packages **four roles, three skills and a way of working**. [Paperclip]
 
 **Which company is the reference?** On our hosted installation, start in **Darkroom → Darkroom Engineering**. Studio is an independent company. For a new installation, use the versioned [team package](company/COMPANY.md). It contains the reviewed instructions and skills without either company's data or credentials. See [how the hosted profiles differ](docs/paperclip.md).
 
+**Hosted prototype delivery.** In a configured private project the owner can [request a public prototype](docs/native_preview.md) in one Paperclip task. The worker verifies the reviewed HTML and returns a screenshot and a link. This optional profile supports self-contained web prototypes. A fresh team import has no publication rights.
+
 ## Quickstart
 
 Use **one** of the following paths. Import into a fresh test organization first. The [team package](company/COMPANY.md) works independently of our hosted pilot.

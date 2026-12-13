@@ -10,11 +10,13 @@ Open the private host and sign in with Google. Owners and invited members use Pa
 
 **Studio** is a separate company with its own people, work and access. A rename leaves its IDs and history intact. Invite collaborators only there if that is their team. Review existing tasks, memberships, repository grants and the payer before inviting them. Company access can expose earlier work.
 
-**Git** is the source of the portable role guides and skill pins. The four reference agents use native Codex with disposable workspaces. In this profile only PM has assignment permission. All hires require board approval. The agent must still have a reachable Paperclip connection to make the handoff. A delegated task and a run in its history are evidence that a handoff actually happened.
+**Git** is the source of the portable role guides and skill pins. The four reference agents use native Codex in a private project workspace. In this profile only PM has assignment permission. All hires require board approval. The agent must still have a reachable Paperclip connection to make the handoff. A delegated task and a run in its history are evidence that a handoff actually happened.
 
 Darkroom's [staging procedure](../deploy/paperclip/README.md#darkroom) creates no tasks. Use the existing project for ongoing work. [Usage inspection](../deploy/paperclip/README.md#usage-inspection) explains why a zero-dollar display can occur while tokens or subscription quota are consumed.
 
-For a completed example, open the **Pocket Tip breakdown** scope task in Darkroom Engineering. Its closing comment contains the staging link, screenshot, checks and five assignment receipts. Each task's **Result and usage** document also covers recovery runs. The [handoff record](../journal/2026-12-12-breakdown.md) explains where the operator intervened. A fresh import has no example tasks.
+For a public prototype, [give PM one marked task](native_preview.md).
+
+For an earlier supervised example, open the **Pocket Tip breakdown** scope task in Darkroom Engineering. Its closing comment contains the staging link, screenshot, checks and five assignment receipts. Each task's **Result and usage** document also covers recovery runs. The [handoff record](../journal/2026-12-12-breakdown.md) explains where the operator intervened. A fresh import has no example tasks.
 
 For the 1.1 rollout, see [Tasks and execution](native_operations.md#tasks-and-execution). Check the installed version before assuming these settings.
 
@@ -40,9 +42,9 @@ A Studio response displays measured tokens and the estimated model spend for tha
 
 ## Try a mobile design in Darkroom
 
-Choose **Darkroom → New task → Darkroom Engineering** and assign **Product Designer**. Use synthetic data. For example, ask for one self-contained mobile HTML screen that splits a receipt, preserves bad input, and shows who gets the odd cent. Request the source, one Given/When/Then example and the checks run. Read the final task comment after the machine is removed. See [Half & Half](../examples/mobile/README.md) for the result.
+Choose **Darkroom → New task → Darkroom Engineering** and assign **Product Designer**. Use synthetic data. For example, ask for one self-contained mobile HTML screen that splits a receipt, preserves bad input, and shows who gets the odd cent. Request the source, one Given/When/Then example and the checks run. Read the final task comment and the saved image. See [Half & Half](../examples/mobile/README.md) for the result.
 
-Each agent starts from a clean VM on demand. For offline exercises the operator relays the accepted source and example to Developer. Designer and Developer cannot assign tasks. The reference workspace has no shared product checkout or production deployment. Automatic PM handoff requires a separate live test. Keep the exercise in its private project. Verify layout and taps independently in Chromium. The operator records evidence and closes the issue to avoid repeated attempts to resolve its status.
+The [offline rehearsal](../journal/2026-12-12-mobile-design.md) used a disposable VM and manual handoff. For an end-to-end request on the connected project, assign [one task to PM](native_preview.md). PM delegates through Paperclip and the native review stage checks the implementation. The publisher verifies the final revision and attaches a public preview only for marked tasks. Keep the exercise in its private project.
 
 ## Legacy Studio worker commands and chat
 

@@ -42,3 +42,38 @@ def render(name):
         page.locator("span + span").evaluate("(el, name) => el.textContent = name", name)
         page.add_style_tag(path=CSS)
         return page.locator("[data-coordinator-review-panel]").evaluate(MEASURE)
+
+
+EDGES = """inbox => {
+  const bounds = selector => {
+    const rect = inbox.querySelector(selector).getBoundingClientRect();
+    return [Math.round(rect.left), Math.round(rect.right)];
+  };
+  return {
+    toolbar: bounds('[data-canonical-toolbar="inbox"]'),
+    count: bounds('[data-needs-you-summary]'),
+    card: bounds('[data-attention-card]')
+  };
+}"""
+
+
+def measure_feed():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        page = browser.new_page()
+        page.set_content("""
+          <style>
+            .coordinator-needs-you:not([data-coordinator-decision-history]) >
+              :not([role=toolbar],[data-inbox-folders]) {max-width:896px;margin-inline:auto}
+          </style>
+          <main class="coordinator-needs-you">
+            <div role="toolbar" data-canonical-toolbar="inbox">Search</div>
+            <p data-needs-you-summary>1 decision</p>
+            <div><article data-attention-card>Review</article></div>
+          </main>""")
+        page.add_style_tag(path=CSS)
+        sizes = []
+        for width in (1520, 1024, 390):
+            page.set_viewport_size(dict(width=width, height=800))
+            sizes.append(page.locator("main").evaluate(EDGES))
+        return sizes
