@@ -194,13 +194,13 @@ class NativePreview(unittest.TestCase):
 
 
 class PreviewSetup(unittest.TestCase):
-    def test_connected_pm_uses_astra_63_without_changing_studio_or_peers(self):
+    def test_connected_pm_uses_astra_63_for_both_companies(self):
         from deploy.paperclip.autonomy import connected_profile
         from factory.paperclip_codex import profile
 
         pid = str(uuid4())
         studio = profile(pid, "pm", "subscription")
-        self.assertEqual(studio["model"], "gpt-6.2-astra")
+        self.assertEqual(studio["model"], "gpt-6.3-astra")
         pm = connected_profile(pid, "pm")
         self.assertEqual(pm["modelReasoningEffort"], "medium")
         self.assertEqual(

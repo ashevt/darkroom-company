@@ -1,15 +1,19 @@
 """Validate stock Paperclip settings. No launcher, provider or token handling here."""
 
 from decimal import Decimal
+from pathlib import Path
 from uuid import UUID
 
 from .paperclip import PaperclipError
+from .paperclip_accounts import checked_choice
 from .workers import TEAM
 
 
 def workspace(pid):
     return "/var/lib/darkroom-paperclip/projects/" + str(UUID(pid))
 
+
+PM_CODEX = Path("/usr/local/lib/codex/releases/darkroom-0.177.4/bin/codex")
 
 TIMEOUTS = {
     "pm": 1200,
@@ -46,9 +50,12 @@ def profile(pid, role, method="api_key"):
     return {
         "engine": "cli",
         "cwd": workspace(pid),
-        "model": "gpt-6.2-astra"
-        if role == "pm" and method == "subscription"
-        else TEAM[
+        **(
+            {"command": str(PM_CODEX)}
+            if role == "pm" and method == "subscription"
+            else {}
+        ),
+        "model": TEAM[
             {
                 "pm": "PM",
                 "sia": "Reviewer",
@@ -62,25 +69,40 @@ def profile(pid, role, method="api_key"):
         "dangerouslyBypassApprovalsAndSandbox": False,
         "filesystemScope": "workspace",
         # The host scratch directory is outside the sandbox. Each run has a private tmpfs.
-        # Include Paperclip's own sandbox proxy in Codex's shell environment.
-        # The adapter injects it after computing which names child shells inherit.
+        # Declare names for Codex's shell policy. Paperclip supplies the values
+        # inside the sandbox only. A host-side credential probe has no proxy.
         "env": {
             "TMPDIR": "/tmp",
             "TMP": "/tmp",
             "TEMP": "/tmp",
-            "http_proxy": "http://127.0.0.1:31337",
-            "https_proxy": "http://127.0.0.1:31337",
-            "HTTP_PROXY": "http://127.0.0.1:31337",
-            "HTTPS_PROXY": "http://127.0.0.1:31337",
+            "http_proxy": "",
+            "https_proxy": "",
+            "HTTP_PROXY": "",
+            "HTTPS_PROXY": "",
         },
+        "search": True,
         "networkScope": "allowlist",
         "networkAllowlist": [
-            "api.openai.com:443",
-            "chatgpt.com:443",
-            "auth.openai.com:443",
+            "registry.npmjs.org:443",
+            "github.com:443",
+            "api.github.com:443",
+            "codeload.github.com:443",
+            "raw.githubusercontent.com:443",
+            "nextjs.org:443",
+            "react.dev:443",
+            "supabase.com:443",
+            "vercel.com:443",
+            "developer.mozilla.org:443",
         ]
-        if method == "subscription"
-        else ["api.openai.com:443"],
+        + (
+            [
+                "api.openai.com:443",
+                "chatgpt.com:443",
+                "auth.openai.com:443",
+            ]
+            if method == "subscription"
+            else ["api.openai.com:443"]
+        ),
     }
 
 
@@ -199,7 +221,7 @@ def validate(client, team, project, *, migration=False):
         cfg = a["adapterConfig"]
         runtime = a["runtimeConfig"]
         auth = runtime.get("aiConnection") or {}
-        found = [c for c in connections if c["id"] == auth.get("connectionId")]
+        mode = checked_choice(cid, auth, connections)
         heartbeat = runtime["heartbeat"]
         fixed = profile(pid, role, auth.get("method"))
         if (
@@ -234,11 +256,10 @@ def validate(client, team, project, *, migration=False):
                 else (1,)
             )
             or runtime.get("env")
-            or len(found) != 1
-            or binding(cid, found[0]) != auth
+            or auth.get("provider") != "openai"
         ):
             raise PaperclipError("Check native Codex profile for " + role)
-        payers.add(auth["grantId"])
+        payers.add((mode, auth.get("grantId")))
     if len(payers) != 1:
         raise PaperclipError("Inconsistent native payer.")
     return team

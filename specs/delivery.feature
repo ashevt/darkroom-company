@@ -115,3 +115,15 @@ Feature: Delivery management
     When the designer, developer, independent reviewer and PM finish their native assignments
     Then only the matching revision is sent to preview even after a restart
     And a changed page or an agent-created request cannot use this grant
+
+  @covers_DR-3.13
+  Scenario: Prepare the same development tools for author and reviewer
+    Given the private engineering workspace
+    When the two engineering profiles are prepared
+    Then both allow package installation without forcing a sandbox proxy on host probes
+
+  @covers_DR-3.14
+  Scenario: Use personal defaults without copying a manager's account
+    Given the private engineering workspace
+    When the owner requests personal connections for native providers
+    Then the harness keeps its provider and drops the shared grant

@@ -1,5 +1,7 @@
 # Private Paperclip runtime
 
+- [Application setup, personal connections and browser checks](../../docs/applications.md)
+
 For the connected reference team, use the [private project and publication procedure](../../docs/native_preview.md). The disposable VM commands below are for the earlier offline profile.
 
 The base installation projects records into [Paperclip v2026.1207.0](https://github.com/paperclipai/paperclip/releases/tag/v2026.1207.0). The [hosted overlay](../host/native-install.sh) uses native assignments, personal sessions and organization membership. Follow the [host instructions](../host/README.md) and [board guide](../../docs/paperclip.md) for that mode. The following bootstrap notes describe the base service before the overlay.

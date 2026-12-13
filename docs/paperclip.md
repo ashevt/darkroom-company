@@ -26,11 +26,11 @@ The hosted gateway verifies Google first. The [board bridge](../factory/board_au
 
 ## Whose subscription does a task use?
 
-The hosted team binds each agent to a shared OpenAI connection in its own company. An active member who can start the agent and use that connection consumes its quota. An organization grant with no audience restriction permits all active members. Signing into Google, adding a personal subscription or changing the model in chat leaves the agent's shared payer in place. Two distinct company connections can point to the same underlying OpenAI account.
+The two hosted teams currently use company-specific OpenAI connections restricted to the owner. An active member who can start the agent and use that connection consumes its quota. An organization grant with no audience restriction permits all active members. Signing into Google, adding a personal subscription or changing the model in chat leaves the agent's shared payer in place. Two distinct company connections can point to the same underlying OpenAI account.
 
 Before inviting collaborators, review the grant audience, permissions to start work, scheduled runs and every role in the handoff. Subscription use may appear as zero billed dollars. A dollar budget cannot enforce a quota in included tokens.
 
-Paperclip also offers **Responsible user’s default**. A run in this mode uses the personal default of the user Paperclip resolves for it. Missing or incompatible credentials can block the run. A child task, a manual action and a routine can resolve different responsible users. The current Darkroom provisioning and audit expect shared bindings. For personal billing, update the intended company's profile and audit together and verify the whole chain with two separate accounts before inviting users.
+Paperclip also offers **Responsible user’s default**. A run in this mode uses the personal default of the user Paperclip resolves for it. Missing or incompatible credentials can block the run. A child task, a manual action and a routine can resolve different responsible users. The hosted audit accepts a consistent personal binding across delivery roles. Follow the [workspace and account instructions](applications.md) and verify the whole chain with two separate accounts before inviting users.
 
 ## Which adapter is running?
 
@@ -38,7 +38,7 @@ Check **Agents → PM → Harness / Runtime** in the selected company. With **Co
 
 The [connected Darkroom PM](native_preview.md) uses GPT-6.3 Astra at medium reasoning through a pinned Codex CLI 0.177.4. The other three agents use GPT-6.2 Sol at medium reasoning. [Model verification](../journal/2026-12-12-preview.md#pm-runtime-check).
 
-The [Studio rehearsal](../journal/2026-12-12-studio-native.md) uses ChatGPT with GPT-6.2 Astra for PM and GPT-6.2 Sol for the other roles. All use medium reasoning. If reassignment leaves a pending review with no queued or active run, check the latest wake and wait for workspace release. Use the native review action once after cleanup. Never rerun an already approved stage.
+The [earlier Studio rehearsal](../journal/2026-12-12-studio-native.md) used GPT-6.2 Astra. The renamed organization now uses the same GPT-6.3 Astra PM as Darkroom. All use medium reasoning. If reassignment leaves a pending review with no queued or active run, check the latest wake and wait for workspace release. Use the native review action once after cleanup. Never rerun an already approved stage.
 
 The workflow below describes installations still using **Process**. Its special commands, worker-generated reports, API ledger and automatic publication require that worker.
 

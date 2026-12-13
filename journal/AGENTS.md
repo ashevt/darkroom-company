@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 12, 2026. From an isolated worktree to a Git preview](2026-12-12-applications.md)
+
 - [December 12, 2026. A public preview from native assignments](2026-12-12-preview.md)
 
 - [December 12, 2026. What a staging pause cost](2026-12-12-breakdown.md)

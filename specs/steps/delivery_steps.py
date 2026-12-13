@@ -442,3 +442,44 @@ def rejected_delivery(w):
         board.invalidate(change)
         board.sync()
         assert not board.uploads and not board.receipt
+
+
+@given("the private engineering workspace")
+def private_workspace(w):
+    from uuid import uuid4
+
+    w.workspace = str(uuid4())
+
+
+@when("the two engineering profiles are prepared")
+def engineering_profiles(w):
+    from factory.paperclip_codex import profile
+
+    w.profiles = [profile(w.workspace, r, "subscription") for r in ("developer", "reviewer")]
+
+
+@then("both allow package installation without forcing a sandbox proxy on host probes")
+def engineering_ready(w):
+    for p in w.profiles:
+        assert p["networkScope"] == "allowlist"
+        assert "registry.npmjs.org:443" in p["networkAllowlist"]
+        assert not p["env"].get("HTTPS_PROXY") and not p["env"].get("http_proxy")
+        assert not p["dangerouslyBypassApprovalsAndSandbox"]
+        assert p["filesystemScope"] == "workspace"
+
+
+@when("the owner requests personal connections for native providers")
+def select_personal(w):
+    from factory.paperclip_accounts import personal
+
+    w.providers = ("openai", "anthropic", "google")
+    w.bindings = [
+        personal(dict(provider=p, method="subscription", mode="shared", grantId="old", connectionId="old"))
+        for p in w.providers
+    ]
+
+
+@then("the harness keeps its provider and drops the shared grant")
+def verify_personal(w):
+    for provider, binding in zip(w.providers, w.bindings, strict=True):
+        assert binding == dict(mode="responsible_user", provider=provider, method="subscription")

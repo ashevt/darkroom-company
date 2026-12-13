@@ -1,0 +1,27 @@
+#!/bin/bash
+# Use Paperclip's Node distribution. The sandbox has read-only /usr and no /opt.
+set -euo pipefail
+src=/opt/darkroom-paperclip/node
+version=$("$src/bin/node" --version)
+[[ "$version" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+dst="/usr/local/share/darkroom-node-$version"
+for tool in node npm npx; do
+    link=/usr/local/bin/$tool
+    if [[ -e "$link" || -L "$link" ]]; then
+        test "$(readlink "$link")" = "$dst/bin/$tool"
+    fi
+done
+if [[ ! -d "$dst" ]]; then
+    temp=$(mktemp -d /usr/local/share/.darkroom-node.XXXXXXXX)
+    trap 'rm -rf -- "$temp"' EXIT
+    mkdir -p "$temp/node/bin" "$temp/node/lib/node_modules"
+    cp -a "$src"/bin/{node,npm,npx} "$temp/node/bin/"
+    cp -a "$src/lib/node_modules/npm" "$temp/node/lib/node_modules/"
+    chmod -R a+rX,go-w "$temp/node"
+    mv -T "$temp/node" "$dst"
+fi
+for tool in node npm npx; do
+    link=/usr/local/bin/$tool
+    [[ -L "$link" ]] || ln -s "$dst/bin/$tool" "$link"
+    "$link" --version
+done

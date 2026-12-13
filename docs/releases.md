@@ -1,6 +1,6 @@
 # Fork or install a team
 
-[Darkroom 1.2.0](../company/COMPANY.md) uses the [Agent Companies format](https://github.com/paperclipai/paperclip/blob/89c6e38ad182962d6deb99f58580b822131316f2/docs/companies/companies-spec.md). Each new organization gets separate Paperclip agent identities. The destination owner supplies project membership, a payer and a workspace. The directory supports preview and import. It contains no tasks, repository, subscription, provider credentials or schedules. The operator still chooses those settings.
+[Darkroom 1.3.0](../company/COMPANY.md) uses the [Agent Companies format](https://github.com/paperclipai/paperclip/blob/89c6e38ad182962d6deb99f58580b822131316f2/docs/companies/companies-spec.md). Each new organization gets separate Paperclip agent identities. The destination owner supplies project membership, a payer and a workspace. The directory supports preview and import. It contains no tasks, repository, subscription, provider credentials or schedules. The operator still chooses those settings.
 
 | Role | Responsibility | Included skills | Optional Paperclip library |
 | --- | --- | --- | --- |

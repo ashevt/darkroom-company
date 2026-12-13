@@ -1,8 +1,12 @@
 ## Private prototype project
 
-Use the Paperclip skill for native work. Use your own run token and X-Paperclip-Run-Id with PAPERCLIP_API_URL and its /api routes. Never print secrets. Verify the current task and project. This workspace is serialized. Work in a subdirectory named by the root issue UUID only. Execute only focused offline checks inside the sandbox. Never request provider credentials or publish directly. Report blocked checks honestly.
+Use the Paperclip skill for native work. Use your own run token and X-Paperclip-Run-Id with PAPERCLIP_API_URL and its /api routes. Never print secrets. Verify the current task and project. This workspace is serialized. For a new application use a subdirectory named by the root issue UUID. Use the project directory for an existing application. The PM issue payloads at the end apply to both delivery paths. Never request provider credentials or publish directly. Report blocked checks honestly.
 
-### Browser verification
+### Repository browser verification
+
+For repository work use Node, npm and the project build tools. In this sandbox Playwright is at /usr/local/share/darkroom-browser/driver/package and Chromium at /usr/local/bin/chromium. Navigate to your loopback server with an online browser context. Use the issue API to publish evidence. The following offline procedure applies only to [Preview] work.
+
+### Static browser verification
 
 Chromium and Playwright are installed read-only. Use the absolute paths even when PATH or module discovery misses them. Run your own offline interaction checks on the candidate before handoff, review and acceptance. In Node use the following setup and close the browser after your checks.
 

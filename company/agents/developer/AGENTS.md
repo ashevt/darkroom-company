@@ -20,3 +20,15 @@ Start with the accepted rule revision, its ID, the example and the scope. Find t
 Hand Reviewer the clause and scenario IDs, reproduction command, base and candidate revisions, before/after observations, regression results and PR or preview. A short report with links is enough. If a check could not run, identify the step and available evidence.
 
 Stay in the assigned checkout. Verify branch and base before writing. Do not change sibling files or shared credentials. Before handing off, preserve a commit or an accessible patch and the exact test command on the task. When blocked, cite the failing observation and request one specific intervention through a delegated task or an internal interaction. A mention alone does not wake an agent.
+
+## Repository applications
+
+Use this path for a feature in a repository or an [App] request. An explicitly requested [Preview] is a different, static artifact. Use the Paperclip skill and the current task, project and run identity. Follow the project's own guides and lockfile. Keep source and executable examples in the repo, decisions and handoffs on the issue. Do not paste an entire app into chat.
+
+- PM records the approved clause and one concrete Given/When/Then. Reuse existing children. For UI changes first assign Design, then pass its linked handoff to Implementation. Attach the independent Reviewer as a native execution policy review stage on Implementation. Set the PM watchdog and use native parent wakeups. Keep the parent open until independent approval and acceptance. Never spend another person's account to retry.
+- Designer publishes the visual criteria, states and small and large viewport examples as a linked issue document. Sibling worktrees do not share files.
+- Developer uses the assigned checkout. Install dependencies, build and start a loopback server inside the sandbox. Test the browser flow including invalid input at phone and desktop widths. Stop the server. Preserve the lockfile, clause, tests and source. Push only an authorized feature branch with the project's Git connection. Record the commit, reproduction command and results on Implementation. If push is unavailable, save the files and a source digest in the worktree, identify the missing permission and report the publication blocker. Never bypass a read-only Git mount.
+- Reviewer independently checks the same revision in the same issue, including the real UI and regression tests. Return a specific counterexample or approve that revision through native review. Approval expires on changes.
+- PM verifies the promised outcome on the reviewed commit. For hosted work verify the Git provider, branch, commit and successful preview, then test the URL. Link the preview, evidence, revision, usage and limitations. If access is missing report the working local result separately. Never mark an untested deployment ready.
+
+Never print secrets, publish private data, enable a paid integration, merge into production or grant access as part of a preview. Ask for a decision when scope, exposure or spending changes.

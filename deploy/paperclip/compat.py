@@ -24,8 +24,14 @@ SCOPED = """managedPaths: [
                     ],"""
 
 
+# CONNECT transfers ownership of the socket from HTTP to the proxy. A
+# disconnected client can emit EPIPE after pipe() detaches its own handler.
+CONNECT = 'server.on("connect", (request, clientSocket, head) => {'
+GUARDED = CONNECT + '\n        clientSocket.on("error", () => clientSocket.destroy());'
+
+
 def apply(folder):
-    updates = []
+    updates = {}
     for name, file, before, after in (
         (
             "adapter-utils",
@@ -33,6 +39,7 @@ def apply(folder):
             PREFIX + '    "/bin",\n    "/sbin",\n    "/usr",',
             PREFIX + '    "/usr",\n    "/bin",\n    "/sbin",',
         ),
+        ("adapter-utils", "local-process-sandbox.js", CONNECT, GUARDED),
         ("adapter-codex-local", "server/execute.js", ORIGINAL, SCOPED),
     ):
         module = folder / "node_modules/@paperclipai" / name
@@ -42,13 +49,13 @@ def apply(folder):
         ):
             raise RuntimeError("Recheck sandbox compatibility before upgrading")
         source = module / "dist" / file
-        original = source.read_text()
-        if original.count(after) == 1 and before not in original:
+        original = updates.get(source) or source.read_text()
+        if original.count(after) == 1 and before not in original.replace(after, ""):
             continue
         if original.count(before) != 1 or after in original:
             raise RuntimeError("Unexpected sandbox layout")
-        updates.append((source, original.replace(before, after)))
-    for source, content in updates:
+        updates[source] = original.replace(before, after)
+    for source, content in updates.items():
         temporary = source.with_suffix(".js.tmp")
         temporary.write_text(content)
         temporary.chmod(0o644)

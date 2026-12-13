@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
@@ -11,12 +12,15 @@ from factory.paperclip import PAPERCLIP_ROLES, TEAM_NAMES
 from factory.skill_pack import PINS, role_skills
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 NAMES = TEAM_NAMES
 SKILLS = {role: role_skills(role) for role in NAMES}
 
 
-def files(root=ROOT):
+def files(root=ROOT, *, adapter="codex_local"):
+    # Paperclip validates actual availability when previewing the import.
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", adapter):
+        raise ValueError("Use the native Paperclip adapter ID")
     out = {
         "COMPANY.md": f"""---
 schema: agentcompanies/v1
@@ -37,7 +41,7 @@ Install project access, budgets and execution settings separately in the destina
         "schema: paperclip/v1\nschemaVersion: 7\n"
         "company:\n  requireBoardApprovalForNewAgents: true\nagents:\n"
         + "".join(
-            f"  {slug}:\n    adapter:\n      type: codex_local\n      runner: legacy\n"
+            f"  {slug}:\n    adapter:\n      type: {adapter}\n      runner: legacy\n"
             "    runtime:\n      heartbeat:\n        enabled: false\n        wakeOnDemand: false\n"
             f"        maxConcurrentRuns: {2 if slug == 'developer' else 1}\n"
             for slug in sorted(NAMES)
@@ -46,7 +50,9 @@ Install project access, budgets and execution settings separately in the destina
     for slug, name in NAMES.items():
         manager = "null" if slug == "pm" else "pm"
         skills = "".join("  - " + skill + "\n" for skill in SKILLS[slug])
-        out[f"agents/{slug}/AGENTS.md"] = f"""---
+        instructions = (root / "roles" / (slug + ".md")).read_text()
+        out[f"agents/{slug}/AGENTS.md"] = (
+            f"""---
 name: {name}
 slug: {slug}
 title: {name}
@@ -55,7 +61,11 @@ reportsTo: {manager}
 skills:
 {skills}---
 
-""" + (root / "roles" / (slug + ".md")).read_text()
+"""
+            + instructions
+            + "\n"
+            + (root / "roles/application.md").read_text()
+        )
     for slug, pin in PINS.items():
         path = f"skills/{slug}/SKILL.md"
         body = (root / "deploy/paperclip" / path).read_text()
@@ -76,11 +86,12 @@ def drift(folder, source):
     )
 
 
-def archive():
+def archive(*, adapter="codex_local"):
     """Use reviewed input only. ZipInfo defaults to a fixed timestamp."""
     package = files()
     if drift(ROOT / "company", package):
         raise ValueError("Review company package drift before export")
+    package = files(adapter=adapter)
     buf = BytesIO()
     with ZipFile(buf, "w") as bundle:
         for path, body in sorted(package.items()):
@@ -96,6 +107,9 @@ if __name__ == "__main__":
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--zip", action="store_true", help="Write darkroom-team.zip")
+    parser.add_argument(
+        "--adapter", default="codex_local", help="Native import adapter ID"
+    )
     args = parser.parse_args()
     folder = ROOT / "company"
     package = files()
@@ -107,14 +121,17 @@ if __name__ == "__main__":
     changes = drift(folder, package)
     if changes:
         raise SystemExit("Review company package drift: " + ", ".join(changes))
+    package = files(adapter=args.adapter)
     print(
         VERSION,
         hashlib.sha256(json.dumps(package, sort_keys=True).encode()).hexdigest(),
     )
     if args.zip:
-        data = archive()
-        Path("darkroom-team.zip").write_bytes(data)
-        print("darkroom-team.zip", hashlib.sha256(data).hexdigest())
+        data = archive(adapter=args.adapter)
+        suffix = "" if args.adapter == "codex_local" else "-" + args.adapter
+        dest = Path(f"darkroom-team{suffix}.zip")
+        dest.write_bytes(data)
+        print(dest, hashlib.sha256(data).hexdigest())
     if args.preview:
         from factory.paperclip import PaperclipClient
 
@@ -135,7 +152,7 @@ if __name__ == "__main__":
             or preview["envInputs"]
             or len(agents) != len(NAMES)
             or any(
-                a["adapterType"] != "codex_local"
+                a["adapterType"] != args.adapter
                 or a.get("runner") != "legacy"
                 or a["role"] != PAPERCLIP_ROLES[a["slug"]]
                 or sorted(a["skills"]) != sorted(SKILLS[a["slug"]])

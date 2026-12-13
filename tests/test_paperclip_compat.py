@@ -19,6 +19,7 @@ class PinnedSandbox(unittest.TestCase):
             for file in (paths, execute):
                 file.parent.mkdir(parents=True)
             original = compat.PREFIX + '    "/bin",\n    "/sbin",\n    "/usr",\n]'
+            original += "\n" + compat.CONNECT + "\n});"
             paths.write_text(original)
             execute.write_text(compat.ORIGINAL)
             version = '{"version":"2026.1207.0"}'
@@ -31,6 +32,22 @@ class PinnedSandbox(unittest.TestCase):
             compat.apply(root)
             compat.apply(root)
             self.assertEqual(execute.read_text(), compat.SCOPED)
+            self.assertEqual(paths.read_text().count(compat.GUARDED), 1)
+
+            script = """
+const { EventEmitter } = require('node:events');
+const { Socket } = require('node:net');
+const assert = require('node:assert/strict');
+const server = new EventEmitter();
+""" + paths.read_text().split("]\n", 1)[1] + """
+const first = new Socket(), other = new Socket();
+for (const socket of [first, other]) server.emit("connect", {}, socket);
+first.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
+assert.ok(first.destroyed);
+assert.ok(!other.destroyed);
+other.destroy();
+"""
+            subprocess.run(["node", "-e", script], check=True)
             self.assertLess(
                 paths.read_text().index("/usr"), paths.read_text().index("/bin")
             )
@@ -69,7 +86,7 @@ class StudioSettings(unittest.TestCase):
 
         project = "55bc4a48-007e-458a-9001-7f9022257231"
         p = profile(project, "pm", "subscription")
-        self.assertEqual(p["model"], "gpt-6.2-astra")
+        self.assertEqual(p["model"], "gpt-6.3-astra")
         self.assertEqual(profile(project, "pm")["model"], "gpt-6.3-astra")
         self.assertEqual(
             profile(project, "developer", "subscription")["model"], "gpt-6.2-sol"
@@ -78,5 +95,6 @@ class StudioSettings(unittest.TestCase):
         self.assertEqual(p["networkScope"], "allowlist")
         self.assertFalse(p["dangerouslyBypassApprovalsAndSandbox"])
         self.assertEqual(p["env"]["TMPDIR"], "/tmp")
-        self.assertEqual(p["env"]["http_proxy"], "http://127.0.0.1:31337")
-        self.assertFalse(set(p) & {"command", "args", "extraArgs"})
+        self.assertFalse(p["env"].get("http_proxy"))
+        self.assertTrue(p["command"].endswith("/bin/codex"))
+        self.assertFalse(set(p) & {"args", "extraArgs"})

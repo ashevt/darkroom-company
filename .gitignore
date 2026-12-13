@@ -10,3 +10,4 @@ __pycache__/
 *.sqlite3-wal
 
 /darkroom-team.zip
+/darkroom-team-*.zip

@@ -56,6 +56,13 @@ def role_adapter():
 
 
 def studio_guide(role, guide):
+    if role not in TEAM_NAMES:
+        raise PaperclipError("Unknown delivery role.")
+    application = Path(__file__).resolve().parents[1] / "roles/application.md"
+    return f"> Darkroom role source: roles/{role}.md\n\n" + guide.rstrip() + "\n\n" + application.read_text()
+
+
+def legacy_guide(role, guide):
     return (
         f"> Darkroom role template. During delivery the worker reads roles/{role}.md "
         "from the selected product revision. Edit that file in the product repository "

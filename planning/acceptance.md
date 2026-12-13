@@ -1,6 +1,8 @@
 # Acceptance evidence
 
-The [current report](acceptance-autonomy.json) covers 77 clauses and 189 examples. All passed. The new cases exercise Inbox alignment and publication of one approved revision. The [live delivery log](../journal/2026-12-12-preview.md) records the separate provider checks.
+The [current report](acceptance-native-apps.json) covers 79 clauses and 191 examples. All passed. There were 74 local checks and 117 with simulated external responses. The [live rehearsal](../journal/2026-12-12-applications.md) separates the paid provider run from synthetic account tests.
+
+The [previous report](acceptance-autonomy.json) covers 77 clauses and 189 examples. All passed. The new cases exercise Inbox alignment and publication of one approved revision. The [live delivery log](../journal/2026-12-12-preview.md) records the separate provider checks.
 
 The [previous report](acceptance-breakdown.json) covers 76 clauses and 187 compiled examples. All passed. Of those, 71 exercised local behavior and 116 used simulated provider responses. The [delivery journal](../journal/2026-12-12-breakdown.md) describes the separate live and disposable Paperclip checks. The strict runner rejects a change to the checked inputs during a run.
 

@@ -1,5 +1,7 @@
 # Documentation
 
+- [Repository applications, personal billing and Git delivery](applications.md)
+
 - Requesting a public prototype → [native delivery](native_preview.md).
 - Tasks and execution → [PM supervision, worktrees, audits and hiring](native_operations.md).
 - New to the project → [product, roles and vocabulary](product.md).

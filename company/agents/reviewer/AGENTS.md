@@ -20,3 +20,15 @@ You own the technical verdict for one revision. Start with the accepted clause a
 Send new behavior choices to the PM. If the budget is exhausted or no useful new check remains, return a partial result and resumption condition. Technical approval opens product acceptance by the PM.
 
 Check the pending stage and saved revision before issuing a verdict, including after a child completion wake. Review the integrated result against all sibling examples. Do not repeat a recorded verdict. Missing evidence requires changes or a named blocker.
+
+## Repository applications
+
+Use this path for a feature in a repository or an [App] request. An explicitly requested [Preview] is a different, static artifact. Use the Paperclip skill and the current task, project and run identity. Follow the project's own guides and lockfile. Keep source and executable examples in the repo, decisions and handoffs on the issue. Do not paste an entire app into chat.
+
+- PM records the approved clause and one concrete Given/When/Then. Reuse existing children. For UI changes first assign Design, then pass its linked handoff to Implementation. Attach the independent Reviewer as a native execution policy review stage on Implementation. Set the PM watchdog and use native parent wakeups. Keep the parent open until independent approval and acceptance. Never spend another person's account to retry.
+- Designer publishes the visual criteria, states and small and large viewport examples as a linked issue document. Sibling worktrees do not share files.
+- Developer uses the assigned checkout. Install dependencies, build and start a loopback server inside the sandbox. Test the browser flow including invalid input at phone and desktop widths. Stop the server. Preserve the lockfile, clause, tests and source. Push only an authorized feature branch with the project's Git connection. Record the commit, reproduction command and results on Implementation. If push is unavailable, save the files and a source digest in the worktree, identify the missing permission and report the publication blocker. Never bypass a read-only Git mount.
+- Reviewer independently checks the same revision in the same issue, including the real UI and regression tests. Return a specific counterexample or approve that revision through native review. Approval expires on changes.
+- PM verifies the promised outcome on the reviewed commit. For hosted work verify the Git provider, branch, commit and successful preview, then test the URL. Link the preview, evidence, revision, usage and limitations. If access is missing report the working local result separately. Never mark an untested deployment ready.
+
+Never print secrets, publish private data, enable a paid integration, merge into production or grant access as part of a preview. Ask for a decision when scope, exposure or spending changes.

@@ -1,11 +1,14 @@
 """Exercise native import and hire layout against a disposable stock npm server."""
 import os
 import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 from organization_smoke import main
 from playwright.sync_api import expect, sync_playwright
 
-from deploy.paperclip.company import NAMES, SKILLS, archive
+from deploy.paperclip.company import NAMES, SKILLS, archive, files
 from factory.paperclip import PaperclipClient
 from specs.steps.hire_layout import CSS, EDGES, MEASURE
 
@@ -16,6 +19,14 @@ def check(root, url, _):
     )
     api = PaperclipClient(url, config["PAPERCLIP_BOARD_TOKEN"])._request
     source = api("POST", "companies", {"name": "Workshop"})
+    for adapter in ("claude_local", "codex_local"):
+        package = files(adapter=adapter)
+        preview = api("POST", "companies/import/preview", dict(
+            source=dict(type="inline", files=package, expectedFileCount=len(package)),
+            target=dict(mode="new_company"), collisionStrategy="skip",
+        ))
+        assert not preview["errors"] and not preview["envInputs"], preview["errors"]
+        assert [a["adapterType"] for a in preview["manifest"]["agents"]] == [adapter] * 4
     target = "Example Studio"
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -105,6 +116,13 @@ def check(root, url, _):
             assert info["fits"] and info["distinct"] and info["gap"] >= 8, (width, info)
         for hire in hires:
             assert api("GET", "approvals/" + hire["approval"]["id"])["status"] == "pending"
+        # Use the server's own selector and synthetic, offline test credentials.
+        pid_file, = root.rglob("postmaster.pid")
+        subprocess.run([
+            "node", Path(__file__).resolve().parent / "fixtures/paperclip_accounts.mjs",
+            Path(sys.argv[1]).resolve(), pid_file, company["id"], *(a["id"] for a in agents),
+        ], cwd=root, env={"PATH": os.environ["PATH"], "HOME": str(root), "PAPERCLIP_HOME": str(root),
+                        "PAPERCLIP_TELEMETRY_DISABLED": "true"}, check=True)
         print("Native import, assignments, paused state and full-width inbox plus six approval widths passed.")
 
 

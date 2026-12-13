@@ -602,6 +602,26 @@ class Vercel:
             raise ProvisionError(
                 "Invalid Supabase installation or product grant.", provider="Supabase"
             )
+        # Marketplace pricing may belong to the installation. Omitting a
+        # resource plan on a paid installation still uses its paid plan.
+        installations = self.api("/v2/integrations/configurations", view="account")
+        selected = [
+            row for row in installations
+            if row.get("id") == config and row.get("teamId") == self.team
+            and row.get("slug") == "supabase"
+        ]
+        plan = (selected[0].get("billingPlan") or {}) if len(selected) == 1 else {}
+        if (
+            plan.get("scope") != "installation"
+            or plan.get("id") != "free"
+            or plan.get("paymentMethodRequired") is not False
+            or (selected[0].get("vendorBillingPlan") or {}).get("id") != "free"
+        ):
+            raise ProvisionError(
+                "Confirm Marketplace pricing or bind an existing dedicated Supabase store.",
+                provider="Supabase",
+                code=422,
+            )
         name = project["name"] + "-db"
         payload = {
             "name": name,

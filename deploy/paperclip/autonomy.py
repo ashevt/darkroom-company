@@ -7,8 +7,9 @@ from uuid import UUID
 
 from factory.organization import review_issue
 from factory.paperclip import PaperclipClient, reference_agent_ids
+from factory.paperclip_accounts import checked_choice
 from factory.paperclip_codex import (
-    binding,
+    PM_CODEX,
     check_project,
     heartbeat,
     matches_config,
@@ -22,19 +23,13 @@ from .pilot import PLAN, lab_guide, require, role_template
 HERE = Path(__file__).parent
 
 
-PM_CODEX = Path("/usr/local/lib/codex/releases/darkroom-0.177.4/bin/codex")
-
-
 def connected_profile(pid, role):
-    config = profile(pid, role, "subscription")
-    if role == "pm":
-        # The older host CLI rejects this model on a ChatGPT subscription.
-        config.update(model="gpt-6.3-astra", command=str(PM_CODEX))
-    return config
+    return profile(pid, role, "subscription")
 
 
 def guide(role, cid, pid):
     text = (HERE.parents[1] / "roles" / (role + ".md")).read_text().strip()
+    text += "\n\n" + (HERE.parents[1] / "roles/application.md").read_text().strip()
     text += "\n\n" + (HERE / "preview-team.md").read_text().strip()
     if role == "pm":
         ids = reference_agent_ids(cid)
@@ -106,12 +101,13 @@ def inspect(api, cid, pid):
     )
     grants = api("GET", base + "ai-connections")["connections"]
     rows = {}
+    payers = set()
     for role, ident in ids.items():
         path = "agents/" + ident
         agent = api("GET", path)
         runtime = agent["runtimeConfig"]
         auth = runtime["aiConnection"]
-        (grant,) = [c for c in grants if c["id"] == auth["connectionId"]]
+        payers.add((checked_choice(cid, auth, grants), auth.get("grantId")))
         require(
             agent["companyId"] == cid
             and agent["adapterType"] == "codex_local"
@@ -119,7 +115,7 @@ def inspect(api, cid, pid):
             and agent.get("reportsTo") == (None if role == "pm" else ids["pm"])
             and api("GET", path + "/project-access")["projectIds"] in ([], [pid])
             and auth["method"] == "subscription"
-            and binding(cid, grant) == auth
+            and auth.get("provider") == "openai"
             and not runtime.get("env")
             and not runtime["heartbeat"]["enabled"]
             and not agent["permissions"].get("canCreateAgents")
@@ -132,6 +128,7 @@ def inspect(api, cid, pid):
             "Check guide",
         )
         rows[role] = (path, agent, entry)
+    require(len(payers) == 1, "Check payer consistency across roles")
     return project, rows
 
 

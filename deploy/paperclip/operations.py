@@ -11,7 +11,13 @@ from factory import native_sync
 from factory.db import connect
 from factory.growth import MARKETING
 from factory.organization import STAFF, staffing
-from factory.paperclip import PaperclipClient, PaperclipError, _lock, studio_guide
+from factory.paperclip import (
+    PaperclipClient,
+    PaperclipError,
+    _lock,
+    legacy_guide,
+    studio_guide,
+)
 from factory.paperclip_codex import (
     TIMEOUTS,
     heartbeat,
@@ -317,7 +323,8 @@ def configure(client, team, apply=False, *, approved_retry=None):
         current = entry["content"].strip()
         if current != guide.strip():
             require(
-                sha256(current.encode()).hexdigest() == PREVIOUS[role],
+                sha256(current.encode()).hexdigest() == PREVIOUS[role]
+                or current == legacy_guide(role, instructions(role)).strip(),
                 "Review local edits to " + role,
             )
             updates.append(

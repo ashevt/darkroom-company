@@ -68,7 +68,10 @@ class ProductDataTest(unittest.TestCase):
 
     def test_free_marketplace_grant_has_no_paid_or_prepayment_fields(self):
         v = Vercel("test", "team")
-        v.api = MagicMock(return_value={"store": {"id": "store_test"}})
+        plan = dict(id="free", scope="installation", paymentMethodRequired=False)
+        install = dict(id="icfg_ab", teamId="team", slug="supabase",
+                       billingPlan=plan, vendorBillingPlan=plan)
+        v.api = MagicMock(side_effect=[[install], {"store": {"id": "store_test"}}])
         grant = {
             "installation_id": "icfg_ab",
             "product_id": "iap_cd",
@@ -86,6 +89,15 @@ class ProductDataTest(unittest.TestCase):
                 "source",
             },
         )
+        for changes in (
+            dict(teamId="foreign"), dict(slug="other"), dict(billingPlan=None),
+            dict(billingPlan=dict(plan, id="pro")), dict(vendorBillingPlan={"id": "pro"}),
+            dict(billingPlan=dict(plan, paymentMethodRequired=True)),
+        ):
+            v.api = MagicMock(return_value=[dict(install, **changes)])
+            with self.assertRaises(ProvisionError):
+                v.free_product_store({"id": "p", "name": "n"}, grant)
+            v.api.assert_called_once_with("/v2/integrations/configurations", view="account")
         for bad in (
             {**grant, "billingPlanId": "paid"},
             {**grant, "max_monthly_cents": 1},
