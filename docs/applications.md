@@ -15,6 +15,8 @@ Start a fresh issue in the target project. Paperclip selects its workspace for t
 
 ## Give Product Designer an image tool
 
+For a [reference brief](design.md#try-a-reference-brief), prompt preparation needs no image provider. The default render uses only the approved text. To condition generation on an approved provider asset, inspect the selected model's media roles and limits first. Put the role and provider ID in `params.medias`. A Paperclip attachment URL is local to the board.
+
 The hosted Codex profile uses GPT-6.3 Astra with medium reasoning. The portable package leaves model selection to the destination. Review the [designer's skill assignments and examples](design.md).
 
 In **Plugins**, inspect active connections in the target company. With Composio, use Paperclip's test call as Product Designer. Run `COMPOSIO_SEARCH_TOOLS` for **Higgsfield MCP** and verify the active account. Check `COMPOSIO_GET_TOOL_SCHEMAS` for the `HIGGSFIELD_MCP_` actions. The similarly named API-key toolkit has a different contract.

@@ -1,5 +1,7 @@
 # Factory development journal
 
+- [December 13, 2026. From a moodboard to a reusable image prompt](2026-12-13-visual-references.md)
+
 - [December 13, 2026. Teaching the designer when to change the composition](2026-12-13-design-practice.md)
 
 - [December 13, 2026. One product per repository and a design brief before generation](2026-12-13-design.md)

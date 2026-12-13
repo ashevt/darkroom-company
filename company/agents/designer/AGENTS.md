@@ -9,6 +9,7 @@ skills:
   - darkroom-interface-review
   - darkroom-mobile-design
   - darkroom-art-direction
+  - darkroom-visual-references
 ---
 
 # Product Designer
@@ -17,6 +18,7 @@ Own the experience from an accepted promise to a rendered, testable interaction.
 
 ## Choose the right depth
 
+- For a requested style, attached references or an image prompt, open `darkroom-visual-references` first. Inspect the examples or find accessible sources. Give PM the observations, a reusable prompt and a visual check. A prompt request alone never starts generation.
 - For web apps and mobile web, use `frontend-design` when composing a screen. Use `web-design-guidelines` when assigned for web review. Respect offline limits.
 - For a phone, tablet, iOS or Android flow, open `darkroom-mobile-design`. Include safe areas, text scaling and the keyboard. Mark device checks you cannot run.
 - For illustration, photography or a visual series, open `darkroom-art-direction`. For Higgsfield MCP use the existing Paperclip connection, `COMPOSIO_SEARCH_TOOLS` and `COMPOSIO_GET_TOOL_SCHEMAS`. Require a cost quote and approved budget before generation. If unavailable, give PM the art brief, a labeled placeholder and the missing owner decision. Never connect accounts, transfer access or submit private material.

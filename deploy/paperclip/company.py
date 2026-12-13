@@ -12,7 +12,7 @@ from factory.paperclip import PAPERCLIP_ROLES, TEAM_NAMES
 from factory.skill_pack import FRONTEND_LICENSE_SHA256, PINS, role_skills
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 NAMES = TEAM_NAMES
 SKILLS = {role: role_skills(role) for role in NAMES}
 

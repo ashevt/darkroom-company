@@ -32,6 +32,8 @@
 
 Assign frontend-design, darkroom-mobile-design and darkroom-art-direction to Product Designer only. Keep the shared interface review. The designer selects guidance by surface, compares compositions using real copy and documents a change after inspecting the rendered screen. Web handoffs include keyboard recovery and responsive states. Mobile handoffs distinguish native checks from browser evidence and preserve input across layout changes. Artwork must read at its final crop.
 
+Assign darkroom-visual-references to Product Designer only. Given examples, inspect the authorized images in the current project. Given only a style, find a few relevant examples using approved sources and available search. Distinguish viewed images from inaccessible leads. Give each viewed source a purpose, describe what to keep and change, and deliver a reusable prompt with a visual acceptance check. Prompt-only requests stop there. Keep external references and attachments out of provider requests by default. Actual reference inputs require explicit permission, usage rights and model support.
+
 Use Higgsfield MCP through the assigned Composio connection. First confirm the model and obtain a cost-only quote for the proposed settings. Require approval covering the quoted cost before generation. With no authorization, budget or connection, return an art brief and a labeled placeholder. Recover the original job by ID after interruption. Offline tests must stay offline.
 
 Discover existing Paperclip tools in the current company first. Check Higgsfield through Composio when assigned. Missing access requires an owner decision before introducing a different integration. Keep a new connection out of the design workflow.

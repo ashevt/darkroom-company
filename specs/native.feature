@@ -226,6 +226,8 @@ Feature: Private Paperclip projections
     And the designer checks existing Composio tools before escalating missing access
     And the assigned design guides cover responsive web, mobile adaptation and art continuity
     And the first image example quotes one Higgsfield MCP image without submitting a job
+    And only the designer gets guidance for supplied images and a style search
+    And the reference example quotes a standalone prompt without sharing source images
 
   @covers_DR-2.13 @covers_DR-2.14
   Scenario Outline: Refuse a mismatched engineering lab

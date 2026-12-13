@@ -10,7 +10,7 @@
 
 Give the PM a product idea. Agree on one example that would convince you it works. Follow that example through design, implementation, independent review and acceptance on the same revision.
 
-Darkroom packages **four roles, six skills and a way of working**. [Paperclip](https://github.com/paperclipai/paperclip) provides the board, assignments, approvals and budgets. The default harness is [Codex](https://github.com/openai/codex). Paperclip also provides the [native harness and account selectors](docs/applications.md). The product repository keeps the decisions and executable examples that survive the next session.
+Darkroom packages **four roles, seven skills and a way of working**. [Paperclip](https://github.com/paperclipai/paperclip) provides the board, assignments, approvals and budgets. The default harness is [Codex](https://github.com/openai/codex). Paperclip also provides the [native harness and account selectors](docs/applications.md). The product repository keeps the decisions and executable examples that survive the next session.
 
 <p align="center">
   <img src="docs/team.png" width="530" alt="An imported Paperclip organization with PM managing Developer, Product Designer and Reviewer">
@@ -39,7 +39,7 @@ use the pinned loopback quickstart. Verify the generated package and preview
 the import from company/ only. Stop if the name exists, the server is remote,
 the preview requests credentials or it differs from the four expected roles.
 Import once, paused. Verify PM has three reports, all adapters are Codex,
-the six packaged skills are assigned as documented, and no runs started.
+the seven packaged skills are assigned as documented, and no runs started.
 Return the board URL, the checks and any remaining setup. Do not start work,
 copy secrets, approve hires, expose the board or provision paid services.
 ```
@@ -135,4 +135,4 @@ This example uses a disposable organization. Opening the configuration leaves th
 
 [Contributing](CONTRIBUTING.md) · [Acceptance evidence](planning/acceptance.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The portable team is version **1.6.0**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.
+The portable team is version **1.7.0**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.

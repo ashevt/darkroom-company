@@ -121,7 +121,10 @@ class StudioTest(unittest.TestCase):
             self.assertEqual(payload["sharingScope"], "company")
         expected = {
             "p": ["create-prd", "interview-script", "darkroom-interface-review"],
-            "ui": ["frontend-design", "darkroom-interface-review", "darkroom-mobile-design", "darkroom-art-direction"],
+            "ui": [
+                "frontend-design", "darkroom-interface-review", "darkroom-mobile-design",
+                "darkroom-art-direction", "darkroom-visual-references",
+            ],
             "d": ["darkroom-interface-review"],
             "r": ["darkroom-interface-review"],
         }

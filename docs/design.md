@@ -6,8 +6,31 @@ Give [Product Designer](../roles/designer.md) the audience, a real task, one acc
 | --- | --- | --- |
 | Web product | [Frontend Design](../deploy/paperclip/skills/frontend-design/SKILL.md) and optional Vercel Web Design Guidelines | A useful working surface, legible hierarchy and a path back to the previous selection |
 | Phone or tablet | [Mobile Design](../deploy/paperclip/skills/darkroom-mobile-design/SKILL.md) | Reachable controls, readable type and continuity through resize, Back and keyboard changes |
+| A style or supplied examples | [Visual References](../deploy/paperclip/skills/darkroom-visual-references/SKILL.md) | A source for each visual choice and a prompt that works with the actual inputs |
 | Illustration or photography | [Art Direction](../deploy/paperclip/skills/darkroom-art-direction/SKILL.md) | One clear visual idea, continuity with prior assets and a usable crop in the real layout |
 | Final screen | [Interface Review](../deploy/paperclip/skills/darkroom-interface-review/SKILL.md) | A rendered revision, interaction evidence and remaining uncertainty |
+
+## Try a reference brief
+
+Open Product Designer in the project's Paperclip issue. Choose the route that fits the material you have.
+
+**Start with a style**
+
+> I need a 4:5 cover for a story about a raindrop just before it hits a puddle. Aim for soft sculpted 3D. Find two or three examples, show what each contributes and explain one choice you rejected. Keep room for the live title. Give me a standalone Higgsfield prompt only.
+
+Compare the response with the [worked example](../deploy/paperclip/skills/darkroom-visual-references/SKILL.md#worked-example--soft-3d-cover). Look for a specific observation you can check against each image. If the agent can see only a search snippet, expect that limitation to appear alongside the draft. A restricted workspace can still use authorized local examples.
+
+**Start with your own images**
+
+> Use the framing of the first attachment and the material of the second. Change the scene to three folded hills at sunrise. The title needs the top third. Write a prompt that works without uploading either file. Tell me which detail you would keep fixed across five covers.
+
+For a simple check, reverse the two images and repeat in a fresh issue. The mapping of framing and material should change. Remove one image and verify the designer acknowledges the missing input. For a prompt-only task expect zero Higgsfield calls.
+
+**Ask for a render when ready**
+
+> Use prompt v1 from this issue. Quote one 4:5 image and wait for my decision. Keep the references local.
+
+When you authorize generation, name the revision and spending limit. The designer uses the [assigned connection](applications.md#give-product-designer-an-image-tool). For a true image edit, supply an already approved Higgsfield asset in the same project and specify which features must survive. A board attachment does not automatically grant reuse rights or permission to transfer it.
 
 ## Three repeatable review briefs
 
@@ -23,6 +46,7 @@ For a comparison, hide which version produced each candidate. Have the reviewer 
 
 | Source | Decision it informed |
 | --- | --- |
+| [Higgsfield prompt engineering](https://github.com/higgsfield-ai/skills/blob/main/higgsfield-generate/references/prompt-engineering.md) | Describe the scene concretely for a text prompt. For an edit, state the change and what must stay fixed. |
 | [Apple Design Awards 2026](https://developer.apple.com/design/awards/) | Sago Mini Jinja’s Garden demonstrates interaction without required reading. Tide Guide makes the data itself the main visual feature. Use the principles and create original assets. |
 | Apple HIG on [layout](https://developer.apple.com/design/human-interface-guidelines/layout), [typography](https://developer.apple.com/design/human-interface-guidelines/typography), [accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) and [materials](https://developer.apple.com/design/human-interface-guidelines/materials) | Respect safe areas, support Dynamic Type and reserve glass for controls and navigation. Use 44 pt as the team's iOS target. |
 | Android on [adaptive quality](https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2), [insets](https://developer.android.com/develop/ui/compose/system/insets) and [touch targets](https://developer.android.com/guide/topics/ui/accessibility/apps) | Adapt by window size, check system and keyboard overlap and aim for 48 dp. The quality page was updated December 4, 2026 and the latter two pages December 9. |

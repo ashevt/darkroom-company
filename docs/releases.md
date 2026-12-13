@@ -1,11 +1,11 @@
 # Fork or install a team
 
-[Darkroom 1.6.0](../company/COMPANY.md) uses the [Agent Companies format](https://github.com/paperclipai/paperclip/blob/89c6e38ad182962d6deb99f58580b822131316f2/docs/companies/companies-spec.md). Each new organization gets separate Paperclip agent identities. The destination owner supplies project membership, a payer and a workspace. The directory supports preview and import. It contains no tasks, repository, subscription, provider credentials or schedules. The operator still chooses those settings.
+[Darkroom 1.7.0](../company/COMPANY.md) uses the [Agent Companies format](https://github.com/paperclipai/paperclip/blob/89c6e38ad182962d6deb99f58580b822131316f2/docs/companies/companies-spec.md). Each new organization gets separate Paperclip agent identities. The destination owner supplies project membership, a payer and a workspace. The directory supports preview and import. It contains no tasks, repository, subscription, provider credentials or schedules. The operator still chooses those settings.
 
 | Role | Responsibility | Included skills | Optional Paperclip library |
 | --- | --- | --- | --- |
 | [PM](../roles/pm.md) | Scope and final acceptance | Interview, PRD, interface review | |
-| [Product Designer](../roles/designer.md) | [Screen and artwork handoff](design.md) | Frontend Design, Interface review, Mobile Design, Art Direction | Web Design Guidelines |
+| [Product Designer](../roles/designer.md) | [Screen and artwork handoff](design.md) | Frontend Design, Interface review, Mobile Design, Visual References, Art Direction | Web Design Guidelines |
 | [Developer](../roles/developer.md) | Implementation and checks | Interface review | React Best Practices |
 | [Reviewer](../roles/reviewer.md) | Independent technical verdict | Interface review | |
 
@@ -52,7 +52,7 @@ python -m deploy.paperclip.audit --studio "$LOCAL_PROJECT_UUID"
 
 Both commands check required guides, project grants, reporting lines, and assigned skills. Studio also compares the role files in the product's default branch against the release. A nonzero exit needs review. Additional operator choices may remain in Studio. The audit checks configured skills and pinned content. It cannot prove which skills a model chose in a particular conversation.
 
-For a newly provisioned Studio project the six packaged skills ship with setup. To add the two upstream packages on an idle, authorized team use `--studio "$LOCAL_PROJECT_UUID" --add-upstream`. This is an explicit write. It adds missing assignments and validates upstream files. The worker exposes only approved Markdown, including the compiled React reference and the design command reference. It never executes an imported script.
+For a newly provisioned Studio project the seven packaged skills ship with setup. To add the two upstream packages on an idle, authorized team use `--studio "$LOCAL_PROJECT_UUID" --add-upstream`. This is an explicit write. It adds missing assignments and validates upstream files. The worker exposes only approved Markdown, including the compiled React reference and the design command reference. It never executes an imported script.
 
 ## Promote a tested change
 

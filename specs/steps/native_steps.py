@@ -2,6 +2,7 @@
 
 from factory.native_sync import remember, sync_project
 from factory.paperclip import PaperclipError
+from factory.skill_pack import PINS
 
 from . import given, then, when
 
@@ -822,7 +823,7 @@ def pilot_scope(w):
 def pilot_unchanged(w):
     assert w.instance.rows["companies"][0] == {"name": "Active team"}
     assert sorted(w.instance.actions) == sorted(["install", "companies", "projects", "import",
-                                                  "import", "environments", "license"] + ["skills"] * 6 + ["agents", "file", "access-members"] * 4)
+                                                  "import", "environments", "license"] + ["skills"] * len(PINS) + ["agents", "file", "access-members"] * 4)
 
 
 @given("the pilot has no sandbox credentials")
@@ -1020,6 +1021,42 @@ def designer_quote(w):
     assert params["get_cost"] is True and params["count"] == 1
     assert params["prompt"] and params["model"] and "use_unlim" not in params
     assert example["sync_response_to_workbench"] is False
+
+
+def reference_skill(w):
+    return next(s for s in w.instance.rows["skills"] if s["slug"] == "darkroom-visual-references")
+
+
+@then("only the designer gets guidance for supplied images and a style search")
+def designer_references(w):
+    skill = reference_skill(w)
+    assert skill["slug"] in w.instance.rows["file"][1]["content"]
+    owners = [a["role"] for a in w.instance.rows["agents"] if skill["key"] in a["desiredSkills"]]
+    assert owners == ["designer"]
+    assert all(term in skill["markdown"] for term in (
+        "Supplied images", "Style only", "unviewed", "Prompt only", "explicit permission",
+        "image_references", "darkroom-art-direction",
+    ))
+
+
+@then("the reference example quotes a standalone prompt without sharing source images")
+def designer_reference_example(w):
+    import json
+
+    skill = reference_skill(w)["markdown"]
+    example = json.loads(skill.split("```json\n", 1)[1].split("```", 1)[0])
+    tool, = example["tools"]
+    params = tool["arguments"]["params"]
+    assert example == {
+        "tools": [{"tool_slug": "HIGGSFIELD_MCP_GENERATE_IMAGE", "arguments": {"params": params}}],
+        "sync_response_to_workbench": False,
+    }
+    assert set(params) == {"prompt", "aspect_ratio", "count", "get_cost", "model"}
+    assert params["get_cost"] is True and params["count"] == 1 and params["model"]
+    assert params["aspect_ratio"] == "4:5"
+    prompt = params["prompt"].lower()
+    assert all(term in prompt for term in ("cyan", "lavender", "reflection", "top quarter"))
+    assert all(term not in prompt for term in ("http", "github", "attachment", "reference", "microsoft"))
 
 
 @given(r"the engineering lab has (an unapproved image|an external designer project|a designer with coding skills|an unexpected team member)", pattern=True)
