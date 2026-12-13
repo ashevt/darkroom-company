@@ -223,6 +223,7 @@ Feature: Private Paperclip projections
     Then the lab binds all four roles to the pinned engineering image
     And the mobile designer has an independent guide and design skill under the same restrictions
     And only Product Designer receives frontend-design and the image approval instructions
+    And the designer checks existing Composio tools before escalating missing access
 
   @covers_DR-2.13 @covers_DR-2.14
   Scenario Outline: Refuse a mismatched engineering lab

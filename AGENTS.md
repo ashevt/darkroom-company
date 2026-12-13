@@ -2,6 +2,8 @@
 
 Start with one question. Each directory has a short local guide. Follow the relevant branch until you reach the source. For a human introduction, see the [README](README.md).
 
+Check native Paperclip capabilities and the target company's existing connections first, including apps available through Composio. Verify effective access as the intended agent with a read-only check. If the capability is missing, agree on the alternative with the owner before creating a connection, adding an adapter or expanding access. Keep grants within their company.
+
 - Install or fork a team → [release guide](docs/releases.md). Verify the [native UI](tests/company_smoke.py) before changing an adapter default.
 - Product purpose and obligations → [docs](docs/AGENTS.md).
 - New project files and the UI starter → [templates](templates/AGENTS.md).

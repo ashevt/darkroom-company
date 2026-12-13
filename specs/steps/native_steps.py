@@ -976,6 +976,16 @@ def designer_art_direction(w):
     assert all(term in guide for term in ("frontend-design", "Higgsfield", "approved budget", "placeholder"))
 
 
+@then("the designer checks existing Composio tools before escalating missing access")
+def designer_discovers_tools(w):
+    guide = w.instance.rows["file"][1]["content"]
+    assert "current company" in guide and "owner decision" in guide
+    assert guide.index("COMPOSIO_SEARCH_TOOLS") < guide.index("COMPOSIO_GET_TOOL_SCHEMAS")
+    assert "HIGGSFIELD_ESTIMATE_SOUL_V2_COST" in guide
+    assert "HIGGSFIELD_GET_REQUEST_STATUS" in guide
+    assert "mcp.higgsfield.ai" not in guide
+
+
 @given(r"the engineering lab has (an unapproved image|an external designer project|a designer with coding skills|an unexpected team member)", pattern=True)
 def change_lab(w, fault):
     from copy import deepcopy

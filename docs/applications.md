@@ -17,7 +17,11 @@ Start a fresh issue in the target project. Paperclip selects its workspace for t
 
 The hosted Codex profile uses GPT-6.3 Astra with medium reasoning. The portable package leaves model selection to the destination. Assign `frontend-design` for art direction and `darkroom-interface-review` for acceptance.
 
-In **Plugins**, connect `https://mcp.higgsfield.ai/mcp` as an MCP app with personal OAuth. Confirm the account, grant access only to Product Designer and review the exposed tools. Prefer model discovery, cost estimation, image generation and result lookup. Test discovery in the assigned runtime before requesting a paid asset. Each company and responsible user needs its own authorization.
+In **Plugins**, inspect active connections in the target company. Check aggregators even if the service has no separate card. With Composio, use Paperclip's test call as Product Designer. Run `COMPOSIO_SEARCH_TOOLS` for Higgsfield and check for an active connection. Use `COMPOSIO_GET_TOOL_SCHEMAS` to confirm the current style, cost, image and status actions. These read-only checks do not submit an image job.
+
+Verify an actual read such as listing styles, then request a cost estimate with synthetic input. Check the provider response even if the connection is active and the permission decision is allowed. If a read fails, report the integration, operation and sanitized error to the owner. Do not start generation or create a replacement connection.
+
+If access is missing, identify the company and missing permission. Get the owner's decision before adding a different integration. Keep accounts and credentials in their original company. A shared aggregator can expose other applications to the team. Check its audience and action policies separately.
 
 Agree on a credit limit and a brief. Use synthetic inputs. Keep the returned job ID and check it before any retry. Save an approved asset in the product and show it in the rendered screen. If the service or budget is unavailable, use a labeled placeholder. The designer's instructions are a spending procedure. Enforce hard limits at the provider when available.
 

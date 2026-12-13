@@ -135,4 +135,4 @@ This example uses a disposable organization. Opening the configuration leaves th
 
 [Contributing](CONTRIBUTING.md) · [Acceptance evidence](planning/acceptance.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The portable team is version **1.5.0**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.
+The portable team is version **1.5.1**, tested on **Paperclip 2026.1207.0**. The hosted installation has additional operator tools. See the [end-to-end application rehearsal and remaining limits](journal/2026-12-12-applications.md). Original project licensing is pending owner selection.

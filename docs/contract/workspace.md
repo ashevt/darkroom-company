@@ -32,6 +32,8 @@
 
 Assign Anthropic's frontend-design skill to Product Designer only. Keep the shared interface review. A connected designer can request an image through Higgsfield after checking the price against the approved allowance. With no authorization, budget or connection, return an art brief and a labeled placeholder. Offline tests must stay offline.
 
+Discover existing Paperclip tools in the current company first. Check Higgsfield through Composio when assigned. Missing access requires an owner decision before introducing a different integration. Keep a new connection out of the design workflow.
+
 **DR-2.15.** A finished design with a standalone HTML mock shows its rendered mobile screenshot in Paperclip with the source retained separately. Render only in the offline browser sandbox. Reuse the issue attachment on retry. If rendering fails, report that the preview is unavailable and preserve the answer. Never embed active HTML on the board.
 
 **DR-2.16.** Show model usage with each measured answer. Count fresh input, cached input and output exactly once. Distinguish subscription coverage, reported charges, rate-card estimates and missing usage. Group retries under their task while preserving individual receipts. Do not wake agents or spend model quota to publish a receipt.
